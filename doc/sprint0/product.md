@@ -18,25 +18,25 @@ Core functionalities include course creation and management, assignment submissi
 
 #### Q3: Why would your users choose your product? What are they using today to solve their problem/need?
 
-LMS aims to address the diverse needs of a modern educational environment, yet not be so complicated to deter its use. It is a comprehensive solution packaged in a user-friendly design with useful functionalities. LMS will cater to institions seeking a flexible, feature-rich, and inuitive way to empower eductors and students.
+LMS aims to address the diverse needs of a modern educational environment, yet not be so complicated to deter its use. It is a comprehensive solution packaged in a user-friendly design with useful functionalities. LMS will cater to institutions seeking a flexible, feature-rich, and intuitive way to empower educators and students.
 
 Here are some benefits:
 
-- Saves time: Streamlined workflows for managing courses and assignments to reduce administrative overhead for educators and thier content delivery.
-- User-centric design: Intuitive design and interation of navigation and tools.
-- Data/Insights: The ability to use the data from grades and assignments ot provide detailed insight/assessment on the progress and performance for students individually, and the course as a whole.
+- Saves time: Streamlined workflows for managing courses and assignments to reduce administrative overhead for educators and their content delivery.
+- User-centric design: Intuitive design and integration of navigation and tools.
+- Data/Insights: The ability to use the data from grades and assignments to provide detailed insight/assessment on the progress and performance for students individually, and the course as a whole.
 - Personalization: Users can customize their personal experience on the platform and how elements are presented
 
 #### Q4: What does "DONE" means to your Team
 
-We define done as a product that passes the needs of our users (students and educators), serves its purpose in the functionality of the product and passes usabillity testing.
+We define done as a product that passes the needs of our users (students and educators), serves its purpose in the functionality of the product and passes usability testing.
 
 We also define "done" as a whole project, is the completion of all core features, as some listed below:
 
 - Course and assignment management for educators.
 - Grade tracking and progress monitoring for students.
 - Support tools for teaching assistants and administrators.
-- Documentation for users and maintenence.
+- Documentation for users and maintenance.
 
 ### Highlights
 
