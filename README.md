@@ -54,14 +54,18 @@ npm start
 You are ready to go!
 
 ## Contribution
-The project follows the Gitlow model designs.
+The project follows the Git Flow model designs.
 
-- Instead of one **<u>main</u>** branch to track our development process, we have an additional **<u>develop</u>** branch to merge in new features.
-- **<u>Feature #i</u>** branch is for adding individual new features, they should be merged into **<u>develop</u>** branch later on for testing. For tracking purposes, we will not delete the branches after merging.
-- **<u>Release</u>** branch contains the latest stable release, which consists of a decent amount of new features or updates after a fixed amount of time. **<u>Release</u>** branch is based on **<u>develop</u>** branch.
-- **<u>Hotifx</u>** branches are there to patch bugs for production releases. **<u>Hotfix</u>** branches are based on **<u>main</u>** branch instead of **<u>develop</u>** branch, they are merged into **<u>main</u>** and **<u>develop</u>** after new commits.
+- **<u>main</u>** branch contains the production-ready codes, containing the latest stable release. All the well-tested **<u>release</u>** branches should be merged into the **<u>main</u>** branch.
+- **<u>develop</u>** branch is a staging area for the next release, containing all the feature branches that are going to be merged. All the well-tested **<u>Feature #i</u>** branches should be merged into the **<u>develop</u>** branch.
+- **<u>feature #i</u>** branch is for adding individual new features. After individual testing of new features, they should be merged into **<u>develop</u>** branch for further testing. For tracking purposes, we will not delete the branches after merging.
+- **<u>release</u>** branch is created after the **<u>develop</u>** branch is ready for a new release. It allows final adjustments and bug fixes before merging into the **<u>main</u>** branch.
+- **<u>hotifx</u>** branch is created to address a critical bug in the **<u>main</u>** branch. It should be merged back into both **<u>main</u>** and **<u>develop</u>**.
 
-If you have any issues, please create a ticket on github, we will look into it as soon as possible.
+New issues in the tab **<u>Issues</u>** on GitHub can be used to report any bugs in the releases.
+
+Pull Requests can be created in the tab **<u>Pull requests</u>** on GitHub. All the merges must be done through pull requests.
+
 Feel free to do pull requests and contribute to the project!
 
 ## Built with
