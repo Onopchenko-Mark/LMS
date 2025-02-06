@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
+import Button from "@/components/Button";
+import IconButton from "@/components/IconButton";
+import Navigation from "@/components/layout/Navigation";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -24,10 +19,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${inter.className} antialiased bg-white`}>
+        <Navigation />
         {children}
+        {/* Test button appearances */}
+        <div className="flex flex-col px-8 gap-4">
+          <Button text={"Button"} appearanceType="link" />
+          <Button text={"Button"} appearanceType="normal" />
+          <Button text={"Button"} appearanceType="hollow" />
+          <IconButton icon="heart" />
+        </div>
       </body>
     </html>
   );
