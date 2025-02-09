@@ -1,22 +1,19 @@
 import "dotenv/config";
 import { connectToDatabase } from "./db/dbConfig.js";
 import express from "express";
-import session from 'express-session';
 import cors from 'cors';
 import { createServer } from "http";
+import basicsRouter from "./routes/basicsRouter.js";
+import authenticationRouter from "./routes/authenticationRouter.js";
+import { sessionMiddleware, socketWrapper } from './controllers/session.js';
+
 // load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
-const SECRET = process.env.SESSION_SECRET_KEY;
 const FRONTEND_URL = process.env.FRONTEND_URL;
 //config
 const app = express();
-app.use(
-  session({
-    secret: SECRET,
-    resave: false,
-    saveUninitialized: true,
-  })
-);
+//session
+app.use(sessionMiddleware);
 //cors
 const corsConfig = {
   origin: FRONTEND_URL,
@@ -25,7 +22,8 @@ const corsConfig = {
 app.use(cors(corsConfig));
 app.use(express.json());
 // routes
-//app.use('/api/users', usersRouter);
+app.use('/', basicsRouter);
+app.use("/api/auth", authenticationRouter);
 // connect to Mongodb
 connectToDatabase();
 // debug traffic

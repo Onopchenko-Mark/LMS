@@ -1,5 +1,5 @@
-// Configuration setup for the db
-import {mongoose} from "mongoose";
+// database configuration
+import { mongoose } from "mongoose";
 
 export function connectToDatabase() {
   mongoose
