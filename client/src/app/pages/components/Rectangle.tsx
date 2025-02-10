@@ -1,15 +1,15 @@
+import { JSX } from "react";
+
 const Rectangle = ({
-  top,
-  left,
+  className,
   d,
 }: {
-  top: string;
-  left: string;
+  className: string;
   d: string;
-}) => {
+}): JSX.Element => {
   return (
     <svg
-      className={`w-[420px] h-[688px] mt-[${top}] ml-[${left}] absolute fill-none`}
+      className={"fill-none" + className}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 420 688"
     >
