@@ -23,18 +23,28 @@ const Landing_Page = (): JSX.Element => {
         <Button text={"Sign Up"} appearanceType={"hollow"} />
       </div>
 
-      {/* titles */}
       <div className="absolute inset-0 flex items-center justify-center flex-col gap-6">
-        <h1 className="text-[#1C2345] text-[5.56vw] font-normal font-inter text-center">
-          Redefining Coding
-          <br />
-          Education
-        </h1>
-        <h2 className="text-[#8C92A7] text-[0.810vw] font-normal font-inter text-center max-w-[25.8vw]">
-          Create and join interactive online coding courses. Work in teams or
-          solo to solve coding challenges and learn at lightning speed through
-          practice and experience.
-        </h2>
+        {/* titles */}
+        <>
+          <h1 className="text-[#1C2345] text-[5.56vw] font-normal font-inter text-center">
+            Redefining Coding
+            <br />
+            Education
+          </h1>
+          <h2 className="text-[#8C92A7] text-[0.810vw] font-normal font-inter text-center max-w-[25.8vw]">
+            Create and join interactive online coding courses. Work in teams or
+            solo to solve coding challenges and learn at lightning speed through
+            practice and experience.
+          </h2>
+        </>
+
+        {/* search */}
+        <div className="w-[24.4vw] h-[2.28vh] p-4 rounded-lg border-2 border-white/50 flex items-center gap-6">
+          <div className="text-center text-[#8C92A7] text-[0.810vw] font-inter font-light">
+            Find the course that’s right for you
+          </div>
+          <Button text={"Search"} appearanceType={"normal"} />
+        </div>
       </div>
     </div>
   );
