@@ -1,6 +1,7 @@
 import { JSX } from "react";
 import Rectangle from "./components/Rectangle";
 import Button from "@/components/Button";
+import BugOutline from "./components/BugOutline";
 
 const Landing_Page = (): JSX.Element => {
   return (
@@ -49,6 +50,24 @@ const Landing_Page = (): JSX.Element => {
             text={"Search"}
             appearanceType={"normal"}
           />
+        </div>
+
+        {/* floating texts */}
+        <div className="absolute left-[15.3vw] top-[40.4vh] w-[19.2vw] h-[2.38vw] p-4 rounded-full bg-white/40 shadow-[0px_0px_8px_rgba(41,46,72,0.1)] backdrop-blur-4 justify-between items-center flex">
+          <div className="text-center text-[#1C2345] text-[0.926vw] font-inter font-normal">
+            Realtime coding collaboration
+          </div>
+          <div data-svg-wrapper>
+            <BugOutline />
+          </div>
+        </div>
+        <div className="absolute right-[16.3vw] top-[50.8vh] w-[19.2vw] h-[2.38vw] p-4 rounded-full bg-white/40 shadow-[0px_0px_8px_rgba(41,46,72,0.1)] backdrop-blur-4 justify-between items-center flex">
+          <div className="text-center text-[#1C2345] text-[0.926vw] font-inter font-normal">
+            Realtime coding collaboration
+          </div>
+          <div data-svg-wrapper>
+            <BugOutline />
+          </div>
         </div>
       </div>
     </div>
