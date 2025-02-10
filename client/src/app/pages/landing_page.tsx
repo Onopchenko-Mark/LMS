@@ -1,19 +1,41 @@
+import { JSX } from "react";
 import Rectangle from "./components/Rectangle";
+import Button from "@/components/Button";
 
-const Landing_Page = () => {
+const Landing_Page = (): JSX.Element => {
   return (
-    // rectangle
-    <div className="bg-[#F0F4F8] w-full h-full">
-      <Rectangle
-        top={"1.30%"}
-        left={"0.810%"}
-        d={"M419 616.577V102.893L0.5 0.636879V686.909L419 616.577Z"}
-      />
-      <Rectangle
-        top={"17.2%"}
-        left={"73.9%"}
-        d={"M0.5 616.577V102.893L419 0.636879V686.909L0.5 616.577Z"}
-      />
+    <div className="bg-[#F0F4F8] relative min-h-screen w-full">
+      {/* rectangles */}
+      <div className="w-full h-full absolute inset-0 overflow-hidden">
+        <Rectangle
+          className="w-[30vw] h-[80vh] absolute left-[0.81vw] top-[1.3vh]"
+          d={"M419 616.577V102.893L0.5 0.636879V686.909L419 616.577Z"}
+        />
+        <Rectangle
+          className="w-[30vw] h-[80vh] absolute right-[1.82vw] top-[13.3vh]"
+          d={"M0.5 616.577V102.893L419 0.636879V686.909L0.5 616.577Z"}
+        />
+      </div>
+
+      {/* buttons */}
+      <div className="absolute top-4 right-4 flex gap-4">
+        <Button text={"Log In"} appearanceType={"normal"} />
+        <Button text={"Sign Up"} appearanceType={"hollow"} />
+      </div>
+
+      {/* titles */}
+      <div className="absolute inset-0 flex items-center justify-center flex-col gap-6">
+        <h1 className="text-[#1C2345] text-[5.56vw] font-normal font-inter text-center">
+          Redefining Coding
+          <br />
+          Education
+        </h1>
+        <h2 className="text-[#8C92A7] text-[0.810vw] font-normal font-inter text-center max-w-[25.8vw]">
+          Create and join interactive online coding courses. Work in teams or
+          solo to solve coding challenges and learn at lightning speed through
+          practice and experience.
+        </h2>
+      </div>
     </div>
   );
 };
