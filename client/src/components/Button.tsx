@@ -2,6 +2,8 @@
 import { ArrowUpRight } from "lucide-react";
 
 type ButtonProps = {
+  buttonStyles?: string;
+  textStyles?: string;
   text: string;
   appearanceType: "normal" | "hollow" | "link";
   type?: "button" | "submit";
@@ -21,6 +23,8 @@ const appearanceStyles: Record<ButtonProps["appearanceType"], string> = {
 };
 
 const Button = ({
+  buttonStyles,
+  textStyles,
   text,
   appearanceType = "normal",
   type = "button",
@@ -29,13 +33,13 @@ const Button = ({
   return (
     <button
       type={type}
-      className={`${sharedStyles} ${appearanceStyles[appearanceType]}`}
+      className={`${sharedStyles} ${appearanceStyles[appearanceType]} ${buttonStyles}`}
       onClick={onClick}
     >
       <div
         className={`label ${
           appearanceType === "hollow" ? "text-lms-black-600" : "text-lms-white"
-        }`}
+        } ${textStyles}`}
       >
         {text}
       </div>

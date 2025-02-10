@@ -43,7 +43,12 @@ const Landing_Page = (): JSX.Element => {
           <div className="text-center text-[#8C92A7] text-[0.810vw] font-inter font-light">
             Find the course that’s right for you
           </div>
-          <Button text={"Search"} appearanceType={"normal"} />
+          <Button
+            buttonStyles={"w-[6.77vw] h-[1.92vh]"}
+            textStyles={"text-[0.926vw]"}
+            text={"Search"}
+            appearanceType={"normal"}
+          />
         </div>
       </div>
     </div>
