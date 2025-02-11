@@ -12,9 +12,9 @@ export default {
         inter: ["Inter", "sans-serif"],
       },
       boxShadow: {
-        sm: "var(--shadow-sm)",
-        md: "var(--shadow-md)",
-        lg: "var(--shadow-lg)",
+        small: "var(--shadow-sm)",
+        medium: "var(--shadow-md)",
+        large: "var(--shadow-lg)",
       },
       colors: {
         background: "var(--background)",

@@ -3,6 +3,9 @@ import IconButton from "@/components/IconButton";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import NavElement from "./NavElement";
+import { useAuth } from "@/contexts/AuthContext";
+import Button from "@/components/Button";
+import { useRouter } from "next/navigation";
 
 export type NavMenus = "in" | "manage" | "explore";
 
@@ -20,6 +23,8 @@ const Navigation = () => {
     "manage",
     "explore",
   ]);
+  const { user } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     if (collapsed) setNavElementOrder([selected]);
@@ -28,7 +33,7 @@ const Navigation = () => {
 
   // TODO: get username and email from AuthContext
 
-  return (
+  return user ? (
     <div className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex">
       {/* PROFILE SECTION */}
       <div className="self-stretch justify-end items-center gap-8 inline-flex">
@@ -44,7 +49,7 @@ const Navigation = () => {
       </div>
       {/* NAVIGATION OPTIONS */}
       <div className="w-full h-fit relative justify-end items-end gap-3 inline-flex flex-col">
-        <div className="absolute -left-8 top-0 cursor-pointer">
+        <nav className="absolute -left-8 top-0 cursor-pointer">
           {collapsed ? (
             <ChevronUp
               color="var(--black-200)"
@@ -58,7 +63,7 @@ const Navigation = () => {
               onClick={() => setCollapsed(!collapsed)}
             />
           )}
-        </div>
+        </nav>
         {navElementOrder.map((element, index) => (
           <NavElement
             key={index}
@@ -70,6 +75,19 @@ const Navigation = () => {
         ))}
       </div>
     </div>
+  ) : (
+    <nav className="flex gap-4 items-center absolute top-4 right-4 z-50">
+      <Button
+        text={"Log In"}
+        appearanceType={"normal"}
+        onClick={() => router.push("/login")}
+      />
+      <Button
+        text={"Sign Up"}
+        appearanceType={"hollow"}
+        onClick={() => router.push("/signup")}
+      />
+    </nav>
   );
 };
 

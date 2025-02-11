@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Button from "@/components/Button";
-import IconButton from "@/components/IconButton";
+import { AuthProvider } from "@/contexts/AuthContext";
 import Navigation from "@/components/layout/Navigation";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -14,21 +13,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en">
-      <body className={`${inter.className} antialiased bg-white`}>
-        <Navigation />
-        {children}
-        {/* Test button appearances */}
-        <div className="flex flex-col px-8 gap-4">
-          <Button text={"Button"} appearanceType="link" />
-          <Button text={"Button"} appearanceType="normal" />
-          <Button text={"Button"} appearanceType="hollow" />
-          <IconButton icon="heart" />
-        </div>
+      <body className={`${inter.className} antialiased bg-lms-white`}>
+        <AuthProvider>
+          <Navigation />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );
