@@ -92,7 +92,7 @@ export default function SignupForm() {
       </select>
 
       <button type="submit" disabled={submitting}>
-        {submitting ? "Signing Up..." : "Sign Up"}
+        {submitting ? "Signing Up...." : "Sign Up"}
       </button>
     </form>
   );

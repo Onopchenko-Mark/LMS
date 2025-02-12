@@ -79,7 +79,7 @@ export default function LoginPage() {
         <option value="instructor">Instructor</option>
       </select>
       <button type="submit" disabled={submitting}>
-        {submitting ? "Logging In..." : "Log In"}
+        {submitting ? "Logging In...." : "Log In"}
       </button>
     </form>
   );
