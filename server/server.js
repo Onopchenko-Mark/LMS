@@ -4,6 +4,8 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
+import courseRoutes from "./routes/courseRoutes.js";
+
 import authenticationRouter from "./routes/authenticationRouter.js";
 import { sessionMiddleware, socketWrapper } from "./controllers/session.js";
 
@@ -23,7 +25,10 @@ app.use(cors(corsConfig));
 app.use(express.json());
 // routes
 app.use("/api/", basicsRouter);
+app.use("/courses/", courseRoutes);
+
 app.use("/api/auth", authenticationRouter);
+
 // connect to Mongodb
 connectToDatabase();
 // debug traffic

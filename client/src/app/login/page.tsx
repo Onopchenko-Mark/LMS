@@ -44,7 +44,7 @@ export default function LoginPage() {
 
       const data = await response.json();
       localStorage.setItem("token", data.token);
-      router.push("/dashboard");
+      router.push("/currentCourses");
     } catch (err: any) {
       console.error("Login error:", err);
       setError(err.message);
@@ -72,7 +72,7 @@ export default function LoginPage() {
         onChange={(e) => setPassword(e.target.value)}
         required
       />
-      <label htmlFor="role">Role:</label> {/* Add role select */}
+      <label htmlFor="role">Role:</label>
       <select id="role" value={role} onChange={(e) => setRole(e.target.value)}>
         <option value="student">Student</option>
         <option value="ta">TA</option>
