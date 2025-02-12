@@ -11,15 +11,12 @@ router.post("/signup/", async function (req, res, next) {
       return res.status(400).send("Missing required fields");
     }
 
-    const existingUser = await UserModel.findOne({
-      $or: [{ username }, { role }],
-    }); // Check both
+    const existingUser = await UserModel.findOne({ username, role }); // Check BOTH username AND role
+
     if (existingUser) {
-      if (existingUser.username === username && existingUser.role === role) {
-        return res
-          .status(409)
-          .send(`Username ${username} with role ${role} already exists`);
-      }
+      return res
+        .status(409)
+        .send(`Username ${username} with role ${role} already exists`);
     }
 
     const saltRounds = 10;
