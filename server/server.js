@@ -22,7 +22,7 @@ const corsConfig = {
 app.use(cors(corsConfig));
 app.use(express.json());
 // routes
-app.use("/", basicsRouter);
+app.use("/api/", basicsRouter);
 app.use("/api/auth", authenticationRouter);
 // connect to Mongodb
 connectToDatabase();

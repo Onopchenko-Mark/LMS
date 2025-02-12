@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { UserModel } from "../db/userSchema.js";
+import { UserModel } from "../models/userSchema.js";
 import bcrypt from "bcrypt";
 
 const router = Router();
