@@ -1,11 +1,11 @@
 import "dotenv/config";
 import { connectToDatabase } from "./db/dbConfig.js";
 import express from "express";
-import cors from 'cors';
+import cors from "cors";
 import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
 import authenticationRouter from "./routes/authenticationRouter.js";
-import { sessionMiddleware, socketWrapper } from './controllers/session.js';
+import { sessionMiddleware, socketWrapper } from "./controllers/session.js";
 
 // load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
@@ -17,12 +17,12 @@ app.use(sessionMiddleware);
 //cors
 const corsConfig = {
   origin: FRONTEND_URL,
-  credentials: true
+  credentials: true,
 };
 app.use(cors(corsConfig));
 app.use(express.json());
 // routes
-app.use('/', basicsRouter);
+app.use("/", basicsRouter);
 app.use("/api/auth", authenticationRouter);
 // connect to Mongodb
 connectToDatabase();
