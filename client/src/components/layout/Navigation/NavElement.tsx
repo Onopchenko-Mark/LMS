@@ -33,7 +33,6 @@ const NavElement = ({
 
   const Icon = iconMap[icon];
   const link = linkMap[icon];
-  console.log(iconMap[icon], icon);
   const active = selected === icon;
 
   return (

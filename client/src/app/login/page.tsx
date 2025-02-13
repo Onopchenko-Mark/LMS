@@ -9,6 +9,8 @@ import api from "@/utils/axiosInstance";
 import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
+import Select from "@/components/Select";
+import { Options } from "@/constants/options";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -64,6 +66,7 @@ export default function LoginPage() {
             placeholder="Your Username"
             required
           />
+
           <div className="flex flex-col gap-1 w-full">
             <PasswordInput name="password" label="Password" />
             <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
@@ -71,14 +74,12 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="userRole">Role:</label>
-            <select id="userRole" name="userRole">
-              <option value="student">Student</option>
-              <option value="ta">TA</option>
-              <option value="instructor">Instructor</option>
-            </select>
-          </div>
+          <Select
+            label="Role"
+            id="userRole"
+            name="userRole"
+            options={Options}
+          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">

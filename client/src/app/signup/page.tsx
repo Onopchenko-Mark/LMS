@@ -9,6 +9,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import Input from "@/components/Inputs/Input";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
+import { Options } from "@/constants/options";
+import Select from "@/components/Select";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -66,14 +68,12 @@ export default function SignupForm() {
           />
           <PasswordInput name="password" label="Password" />
 
-          <div>
-            <label htmlFor="userRole">Role:</label>
-            <select id="userRole" name="userRole">
-              <option value="student">Student</option>
-              <option value="ta">TA</option>
-              <option value="instructor">Instructor</option>
-            </select>
-          </div>
+          <Select
+            label="Role"
+            id="userRole"
+            name="userRole"
+            options={Options}
+          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">
