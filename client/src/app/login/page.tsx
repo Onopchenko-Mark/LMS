@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, FormEvent} from "react";
+import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
-  const {login} = useAuth();
+  const { login } = useAuth();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -49,7 +49,7 @@ export default function LoginPage() {
 
       login(username, data.email);
       localStorage.setItem("token", data.token);
-      router.push("/in");
+      router.push("/currentCourses");
     } catch (err: any) {
       console.error("Login error:", err);
       setError(err.message);
@@ -77,7 +77,7 @@ export default function LoginPage() {
         onChange={(e) => setPassword(e.target.value)}
         required
       />
-      <label htmlFor="role">Role:</label> {/* Add role select */}
+      <label htmlFor="role">Role:</label>
       <select id="role" value={role} onChange={(e) => setRole(e.target.value)}>
         <option value="student">Student</option>
         <option value="ta">TA</option>

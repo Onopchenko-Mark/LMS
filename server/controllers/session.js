@@ -1,21 +1,23 @@
-import session from "express-session";
-import dotenv from "dotenv";
+// session.js
+async function getSessionConfig() {
+  const session = await import("express-session");
+  const { default: MongoStore } = await import("connect-mongo"); // Destructure default export
 
-dotenv.config();
+  const mongoStore = new MongoStore({
+    // Use the constructor directly
+    mongoUrl: process.env.MONGO_URL,
+    collectionName: "sessions",
+  });
 
-//session config
-export const sessionMiddleware = session({
+  const sessionConfig = session.default({
     secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: true,
-    cookie: {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'strict',
-        maxAge: 60 * 60 * 24 * 14, // 2 weeks
-    }
-})
+    saveUninitialized: false,
+    store: mongoStore, // Use the instantiated MongoStore
+    cookie: { secure: false, httpOnly: true, maxAge: 1000 * 60 * 60 * 24 },
+  });
 
-// wrap express middleware to work with Socket.io
-export const socketWrapper = (expressMiddleware) => (socket, next) => 
-    expressMiddleware(socket.request, {}, next);
+  return sessionConfig;
+}
+
+export default getSessionConfig;
