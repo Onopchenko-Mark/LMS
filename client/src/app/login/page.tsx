@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import toast from "react-hot-toast";
@@ -14,10 +14,12 @@ export default function LoginPage() {
   const router = useRouter();
 
   // Redirect to currentCourses page if user is already logged in
-  if (!loading && user) {
-    router.push("/currentCourses");
-    toast.success("You are already logged in!");
-  }
+  useEffect(() => {
+    if (!loading && user) {
+      router.push("/currentCourses");
+      toast.success("You are already logged in!");
+    }
+  }, [loading, user, router, toast]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,9 +34,9 @@ export default function LoginPage() {
         password,
         role,
       });
+      router.push("/currentCourses");
       login(response.data.username, response.data.email);
       toast.success("Login success!");
-      router.push("/currentCourses");
     } catch (error: any) {
       const errorMessage =
         error.response?.data?.error || "An unexpected error occurred.";

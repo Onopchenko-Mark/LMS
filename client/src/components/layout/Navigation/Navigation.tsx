@@ -23,6 +23,7 @@ const Navigation = () => {
     "manage",
     "explore",
   ]);
+
   const { user } = useAuth();
   const router = useRouter();
 
@@ -31,7 +32,9 @@ const Navigation = () => {
     else setNavElementOrder(["in", "manage", "explore"]);
   }, [collapsed, selected]);
 
-  // TODO: get username and email from AuthContext
+  const handleSettingsClick = () => {
+    router.push("/settings");
+  };
 
   return user ? (
     <div className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex">
@@ -45,7 +48,7 @@ const Navigation = () => {
             <div className="label-sm">email@example.com</div>
           </div>
         </div>
-        <IconButton icon="settings" />
+        <IconButton icon="settings" onClick={() => handleSettingsClick()} />
       </div>
       {/* NAVIGATION OPTIONS */}
       <div className="w-full h-fit relative justify-end items-end gap-3 inline-flex flex-col">
