@@ -11,9 +11,9 @@ import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 
 export default function SignupForm() {
+  const router = useRouter();
   const { loading, user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
-  const router = useRouter();
 
   // Redirect to currentCourses page if user is already logged in
   if (!loading && user) {
@@ -36,9 +36,11 @@ export default function SignupForm() {
       });
       toast.success("Sign up success!");
       router.push("/login");
-    } catch (error: any) {
+    } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "An unexpected error occurred.";
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred.";
       toast.error(errorMessage);
     }
 
