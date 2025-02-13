@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { connectToDatabase } from "./db/dbConfig.js";
+import connectToDatabase from "./db/dbConfig.js";
 import express from "express";
 import cors from "cors";
 import { createServer } from "http";
@@ -35,9 +35,6 @@ async function startServer() {
   app.use("/courses/", courseRoutes);
   app.use("/api/auth", authenticationRouter);
 
-  // Database connection
-  connectToDatabase();
-
   // Debug traffic
   app.use(function (req, res, next) {
     console.log("Server: HTTP request", req.method, req.url, req.body);
@@ -46,7 +43,11 @@ async function startServer() {
 
   createServer(app).listen(PORT, function (err) {
     if (err) console.log(err);
-    else console.log("HTTP server on http://localhost:%s", PORT);
+    else {
+      // Database connection
+      connectToDatabase();
+      console.log("HTTP server on http://localhost:%s", PORT);
+    }
   });
 }
 
