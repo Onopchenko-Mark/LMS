@@ -60,3 +60,8 @@ h3 {
 .label-bold {
   @apply text-base font-semibold font-inter tracking-tighter text-lms-black-600;
 }
+
+/* UTILITY STYLES */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

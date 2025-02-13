@@ -1,6 +1,8 @@
 "use client";
 import api from "@/utils/axiosInstance";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 type User = {
   username: string;
@@ -24,19 +26,36 @@ const AuthContext = createContext<AuthContextType>({
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   const login = (username: string, email: string) => {
     setUser({ username, email });
+    toast.success("Login success!");
+    router.push("/currentCourses");
   };
 
-  const logout = () => {
-    setUser(null);
+  const logout = async () => {
+    try {
+      setLoading(true);
+      await api.get("/signout");
+      setUser(null);
+      toast.success("Logout success!");
+      router.push("/login");
+    } catch (error: any) {
+      if (error.response)
+        toast.error(
+          error.response?.data?.error || "An unexpected error occurred."
+        );
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Check if the user is logged in on the server on page refresh
   useEffect(() => {
     async function checkSession() {
       try {
+        setLoading(true);
         const response = await api.get("/session");
         setUser(response.data.user);
       } catch (error) {

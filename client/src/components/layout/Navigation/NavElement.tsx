@@ -18,7 +18,7 @@ const iconMap: Record<NavMenus, React.FC<React.SVGProps<SVGSVGElement>>> = {
 };
 
 const linkMap: Record<NavMenus, string> = {
-  in: "/in",
+  in: "/currentCourses",
   manage: "/manage",
   explore: "/explore",
 };

@@ -6,6 +6,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import api from "@/utils/axiosInstance";
+import Button from "@/components/Buttons/Button";
+import PasswordInput from "@/components/Inputs/PasswordInput";
+import Input from "@/components/Inputs/Input";
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -17,9 +20,8 @@ export default function LoginPage() {
   useEffect(() => {
     if (!loading && user) {
       router.push("/currentCourses");
-      toast.success("You are already logged in!");
     }
-  }, [loading, user, router, toast]);
+  }, [loading, user, router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,9 +36,7 @@ export default function LoginPage() {
         password,
         role,
       });
-      router.push("/currentCourses");
       login(response.data.username, response.data.email);
-      toast.success("Login success!");
     } catch (error: any) {
       const errorMessage =
         error.response?.data?.error || "An unexpected error occurred.";
@@ -49,17 +49,52 @@ export default function LoginPage() {
   return submitting ? (
     <LoadingSpinner text="Signing you up!" />
   ) : (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="username">Username:</label>
-      <input type="text" id="username" required />
-      <label htmlFor="password">Password:</label>
-      <input type="password" id="password" required />
-      <select id="userRole" name="userRole">
-        <option value="student">Student</option>
-        <option value="ta">TA</option>
-        <option value="instructor">Instructor</option>
-      </select>
-      <button type="submit">Log In</button>
-    </form>
+    <div className="w-full h-screen grid place-content-center bg-lms-white">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"
+      >
+        <h3 className="w-full text-left">Welcome Back!</h3>
+        <div className="flex flex-col gap-6 w-full">
+          <Input
+            type="text"
+            name="username"
+            label="Username"
+            placeholder="Your Username"
+            required
+          />
+          <div className="flex flex-col gap-1 w-full">
+            <PasswordInput name="password" label="Password" />
+            <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
+              Forgot Password?
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="userRole">Role:</label>
+            <select id="userRole" name="userRole">
+              <option value="student">Student</option>
+              <option value="ta">TA</option>
+              <option value="instructor">Instructor</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4 w-full">
+          <Button
+            type="submit"
+            className="w-full label-bold"
+            text={"Log In"}
+            appearanceType={"normal"}
+          />
+          <Button
+            type="submit"
+            className="w-full"
+            text={"Continue with Google"}
+            appearanceType={"hollow"}
+          />
+        </div>
+      </form>
+    </div>
   );
 }

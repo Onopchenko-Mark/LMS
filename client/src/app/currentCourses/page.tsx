@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Define the Course type, matching your backend schema
 interface Course {
@@ -23,7 +24,8 @@ interface Course {
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading } = useAuth();
   const router = useRouter();
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -61,12 +63,19 @@ export default function CoursesPage() {
 
         setCourses([]);
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 
     fetchCourses();
   }, []);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/login");
+      toast.error("You must be logged in to view this page");
+    }
+  }, [isLoading, user, router]);
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -134,7 +143,7 @@ export default function CoursesPage() {
     }
   };
 
-  return loading ? (
+  return isLoading ? (
     <LoadingSpinner text="Loading courses..." />
   ) : (
     <div>
