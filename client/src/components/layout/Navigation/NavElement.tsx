@@ -2,6 +2,7 @@
 import { ChartBarBig, Book, Compass } from "lucide-react";
 import { Dispatch, SetStateAction } from "react";
 import { NavMenus } from "./Navigation";
+import { useRouter } from "next/navigation";
 
 type NavElementProps = {
   icon: NavMenus;
@@ -16,14 +17,22 @@ const iconMap: Record<NavMenus, React.FC<React.SVGProps<SVGSVGElement>>> = {
   explore: Compass,
 };
 
-// TODO: Add link to a page for each NavElement
+const linkMap: Record<NavMenus, string> = {
+  in: "/in",
+  manage: "/manage",
+  explore: "/explore",
+};
+
 const NavElement = ({
   icon,
   label,
   selected,
   setSelected,
 }: NavElementProps) => {
+  const router = useRouter();
+
   const Icon = iconMap[icon];
+  const link = linkMap[icon];
   console.log(iconMap[icon], icon);
   const active = selected === icon;
 
@@ -32,7 +41,10 @@ const NavElement = ({
       className={`h-fit w-full px-4 py-3 bg-white/10 rounded-lg shadow-md inset-shadow-[0px_0px_32px_0px_rgba(255,255,255,0.25)] border-2 border-white/50 justify-start items-center gap-4 inline-flex cursor-pointer ${
         active ? "shadow-lg" : ""
       }`}
-      onClick={() => setSelected(icon)}
+      onClick={() => {
+        setSelected(icon);
+        router.push(link);
+      }}
     >
       <Icon color="var(--purple-600)" />
       <div
