@@ -11,10 +11,9 @@ import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
 
 export default function LoginPage() {
-  const { user, loading, login } = useAuth();
-
-  const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
+  const { user, loading, login } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
 
   // Redirect to currentCourses page if user is already logged in
   useEffect(() => {
@@ -37,9 +36,11 @@ export default function LoginPage() {
         role,
       });
       login(response.data.username, response.data.email);
-    } catch (error: any) {
+    } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "An unexpected error occurred.";
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred.";
       toast.error(errorMessage);
     }
 
