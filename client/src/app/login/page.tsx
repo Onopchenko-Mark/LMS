@@ -49,7 +49,7 @@ export default function LoginPage() {
 
       login(username, data.email);
       localStorage.setItem("token", data.token);
-      router.push("/explore");
+      router.push("/in");
     } catch (err: any) {
       console.error("Login error:", err);
       setError(err.message);
