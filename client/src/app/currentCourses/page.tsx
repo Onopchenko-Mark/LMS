@@ -51,6 +51,7 @@ export default function CoursesPage() {
       try {
         const response = await fetch(`${serverUrl}/courses`, {
           method: "GET",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },
@@ -118,6 +119,7 @@ export default function CoursesPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
           ...newCourseData,
           instructor: "67acf1d7398e8e96bec23d3b", // REPLACE with actual instructor ID logic
