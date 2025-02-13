@@ -10,7 +10,7 @@ async function getSessionConfig() {
   });
 
   const sessionConfig = session.default({
-    secret: "HelpMe",
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: mongoStore, // Use the instantiated MongoStore
