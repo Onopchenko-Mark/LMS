@@ -53,10 +53,11 @@ router.post("/signin", async (req, res) => {
 
     // Success, start session
     req.session.user = {
-      // Store user object for more info in session
+      _id: user._id.toString(), // Store the _id as a string (important!)
       username: user.username,
       role: user.role,
     };
+    console.log(req.session.user);
 
     return res.json({ username: user.username, role: user.role }); // Send back username and role
   } catch (error) {

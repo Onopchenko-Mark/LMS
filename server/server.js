@@ -5,39 +5,49 @@ import cors from "cors";
 import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
 import courseRoutes from "./routes/courseRoutes.js";
-
 import authenticationRouter from "./routes/authenticationRouter.js";
-import { sessionMiddleware, socketWrapper } from "./controllers/session.js";
+import getSessionConfig from "./controllers/session.js"; // Import the function
 
-// load environment variables from .env file
+// Load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
 const FRONTEND_URL = process.env.FRONTEND_URL;
-//config
+
+// Config
 const app = express();
-//session
-app.use(sessionMiddleware);
-//cors
-const corsConfig = {
-  origin: FRONTEND_URL,
-  credentials: true,
-};
-app.use(cors(corsConfig));
-app.use(express.json());
-// routes
-app.use("/api/", basicsRouter);
-app.use("/courses/", courseRoutes);
 
-app.use("/api/auth", authenticationRouter);
+async function startServer() {
+  // Wrap in an async function
+  // Session (await inside the async function)
+  const sessionConfig = await getSessionConfig();
+  app.use(sessionConfig);
 
-// connect to Mongodb
-connectToDatabase();
-// debug traffic
-app.use(function (req, res, next) {
-  console.log("Server: HTTP request", req.method, req.url, req.body);
-  next();
-});
+  // CORS (Configure BEFORE session middleware)
+  const corsConfig = {
+    origin: FRONTEND_URL,
+    credentials: true,
+  };
+  app.use(cors(corsConfig));
 
-createServer(app).listen(PORT, function (err) {
-  if (err) console.log(err);
-  else console.log("HTTP server on http://localhost:%s", PORT);
-});
+  app.use(express.json());
+
+  // Routes (Now have access to req.session)
+  app.use("/api/", basicsRouter);
+  app.use("/courses/", courseRoutes);
+  app.use("/api/auth", authenticationRouter);
+
+  // Database connection
+  connectToDatabase();
+
+  // Debug traffic
+  app.use(function (req, res, next) {
+    console.log("Server: HTTP request", req.method, req.url, req.body);
+    next();
+  });
+
+  createServer(app).listen(PORT, function (err) {
+    if (err) console.log(err);
+    else console.log("HTTP server on http://localhost:%s", PORT);
+  });
+}
+
+startServer(); // Call the async function to start the server

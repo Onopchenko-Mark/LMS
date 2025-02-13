@@ -176,7 +176,7 @@ export default function CoursesPage() {
               style={{
                 border: "1px solid #ccc",
                 padding: "10px",
-                borderRadius: "20px",
+                borderRadius: "5px",
                 cursor: "pointer",
               }}
               onClick={() => handleCourseClick(course._id)}
