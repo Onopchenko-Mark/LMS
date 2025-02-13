@@ -23,11 +23,12 @@ interface Course {
 }
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+
   const { user, loading } = useAuth();
   const router = useRouter();
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newCourseData, setNewCourseData] = useState<
     //Create barebones for use later
@@ -55,11 +56,12 @@ export default function CoursesPage() {
       try {
         const response = await api.get("/courses/");
         setCourses(response.data);
-      } catch (err: any) {
-        if (err.response) {
-          if (err.response.status !== 404)
-            toast.error(err.response?.data?.error || "Something went wrong");
-        } else toast.error(err.message || "Network error");
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred.";
+        toast.error(errorMessage);
 
         setCourses([]);
       } finally {
@@ -75,7 +77,7 @@ export default function CoursesPage() {
       router.push("/login");
       toast.error("You must be logged in to view this page");
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, router, loading]);
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -135,9 +137,12 @@ export default function CoursesPage() {
 
       handleModalClose();
       window.location.reload(); // Or refetch courses
-    } catch (error: any) {
-      console.error("Error creating course:", error);
-      setCreateError(error.message);
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred.";
+      toast.error(errorMessage);
     } finally {
       setCreating(false);
     }
