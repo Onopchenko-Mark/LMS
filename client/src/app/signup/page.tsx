@@ -11,6 +11,7 @@ import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import { Options } from "@/constants/options";
 import Select from "@/components/Select";
+import { AxiosError } from "axios";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -40,8 +41,8 @@ export default function SignupForm() {
       router.push("/login");
     } catch (error) {
       const errorMessage =
-        error instanceof Error
-          ? error.message
+        error instanceof AxiosError
+          ? error.response?.data
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     }

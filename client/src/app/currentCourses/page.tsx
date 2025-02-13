@@ -6,6 +6,7 @@ import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
+import { AxiosError } from "axios";
 
 // Define the Course type, matching your backend schema
 interface Course {
@@ -58,8 +59,8 @@ export default function CoursesPage() {
         setCourses(response.data);
       } catch (error) {
         const errorMessage =
-          error instanceof Error
-            ? error.message
+          error instanceof AxiosError
+            ? error.response?.data
             : "An unexpected error occurred.";
         toast.error(errorMessage);
 
@@ -139,8 +140,8 @@ export default function CoursesPage() {
       window.location.reload(); // Or refetch courses
     } catch (error) {
       const errorMessage =
-        error instanceof Error
-          ? error.message
+        error instanceof AxiosError
+          ? error.response?.data
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     } finally {
