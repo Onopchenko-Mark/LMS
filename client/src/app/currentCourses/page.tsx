@@ -151,7 +151,7 @@ export default function CoursesPage() {
   return isLoading ? (
     <LoadingSpinner text="Loading courses..." />
   ) : (
-    <div>
+    <div className="pt-[20vh] flex items-center justify-center flex-col gap-6">
       <h1>Your Courses</h1>
 
       {courses === null ? (
