@@ -75,10 +75,12 @@ export default function CoursesPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/login");
-      toast.error("You must be logged in to view this page");
+      router.replace("/login");
+      if (!document.referrer.includes("/login")) {
+        toast.error("You must be logged in to view this page");
+      }
     }
-  }, [isLoading, user, router, loading]);
+  }, [loading, user, router]);
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
