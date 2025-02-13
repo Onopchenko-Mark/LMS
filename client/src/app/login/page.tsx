@@ -3,90 +3,61 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import toast from "react-hot-toast";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import api from "@/utils/axiosInstance";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { user, loading, login } = useAuth();
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState("student");
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 
-  const handleSubmit = async (e: FormEvent) => {
+  // Redirect to currentCourses page if user is already logged in
+  if (!loading && user) {
+    router.push("/currentCourses");
+    toast.success("You are already logged in!");
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
+    const username = e.currentTarget.username.value,
+      password = e.currentTarget.password.value,
+      role = e.currentTarget.userRole.value;
 
     try {
-      const response = await fetch(`${serverUrl}/api/signin`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          username,
-          password,
-          role, // Include role in the request
-        }),
+      const response = await api.post("/signin", {
+        username,
+        password,
+        role,
       });
-
-      if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-
-        if (contentType && contentType.includes("application/json")) {
-          const data = await response.json();
-          throw new Error(data.message || "Login failed");
-        } else {
-          const text = await response.text();
-          throw new Error(text || "Login failed");
-        }
-      }
-
-      const data = await response.json();
-
-      login(username, data.email);
-      localStorage.setItem("token", data.token);
+      login(response.data.username, response.data.email);
+      toast.success("Login success!");
       router.push("/currentCourses");
-    } catch (err: any) {
-      console.error("Login error:", err);
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
+    } catch (error: any) {
+      const errorMessage =
+        error.response?.data?.error || "An unexpected error occurred.";
+      toast.error(errorMessage);
     }
+
+    setSubmitting(false);
   };
 
-  return (
+  return submitting ? (
+    <LoadingSpinner text="Signing you up!" />
+  ) : (
     <form onSubmit={handleSubmit}>
-      {error && <p style={{ color: "red" }}>{error}</p>}
       <label htmlFor="username">Username:</label>
-      <input
-        type="text"
-        id="username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        required
-      />
+      <input type="text" id="username" required />
       <label htmlFor="password">Password:</label>
-      <input
-        type="password"
-        id="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <label htmlFor="role">Role:</label>
-      <select id="role" value={role} onChange={(e) => setRole(e.target.value)}>
+      <input type="password" id="password" required />
+      <select id="userRole" name="userRole">
         <option value="student">Student</option>
         <option value="ta">TA</option>
         <option value="instructor">Instructor</option>
       </select>
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Logging In...." : "Log In"}
-      </button>
+      <button type="submit">Log In</button>
     </form>
   );
 }

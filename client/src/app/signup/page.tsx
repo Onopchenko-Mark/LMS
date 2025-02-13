@@ -1,100 +1,65 @@
 "use client";
 
-import { useState, ChangeEvent, FormEvent } from "react";
+import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import api from "@/utils/axiosInstance";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SignupForm() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState("student");
-  const [error, setError] = useState("");
+  const { loading, user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 
-  const handleSubmit = async (e: FormEvent) => {
+  // Redirect to currentCourses page if user is already logged in
+  if (!loading && user) {
+    router.push("/currentCourses");
+    toast.success("You are already logged in!");
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
+    const username = e.currentTarget.username.value,
+      password = e.currentTarget.password.value,
+      role = e.currentTarget.userRole.value;
 
     try {
-      const response = await fetch(`${serverUrl}/api/signup`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          credentials: "include",
-        },
-        body: JSON.stringify({
-          username,
-          password,
-          role,
-        }),
+      await api.post("/signup", {
+        username,
+        password,
+        role,
       });
-
-      if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-
-        if (contentType && contentType.includes("application/json")) {
-          const data = await response.json();
-          throw new Error(data.message || "Signup failed");
-        } else {
-          const text = await response.text();
-          throw new Error(text || "Signup failed");
-        }
-      }
-
+      toast.success("Sign up success!");
       router.push("/login");
-    } catch (err: any) {
-      console.error("Signup error:", err);
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
+    } catch (error: any) {
+      const errorMessage =
+        error.response?.data?.error || "An unexpected error occurred.";
+      toast.error(errorMessage);
     }
+
+    setSubmitting(false);
   };
 
-  const handleInputChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-    if (name === "username") setUsername(value);
-    if (name === "password") setPassword(value);
-    if (name === "role") setRole(value);
-  };
-
-  return (
+  return submitting ? (
+    <LoadingSpinner text="Signing you up!" />
+  ) : (
     <form onSubmit={handleSubmit}>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-
       <label htmlFor="username">Username:</label>
-      <input
-        type="text"
-        id="username"
-        name="username"
-        value={username}
-        onChange={handleInputChange}
-        required
-      />
+      <input type="text" id="username" name="username" required />
 
       <label htmlFor="password">Password:</label>
-      <input
-        type="password"
-        id="password"
-        name="password"
-        value={password}
-        onChange={handleInputChange}
-        required
-      />
+      <input type="password" id="password" name="password" required />
 
-      <label htmlFor="role">Role:</label>
-      <select id="role" name="role" value={role} onChange={handleInputChange}>
+      <label htmlFor="userRole">Role:</label>
+      <select id="userRole" name="userRole">
         <option value="student">Student</option>
         <option value="ta">TA</option>
         <option value="instructor">Instructor</option>
       </select>
 
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Signing Up...." : "Sign Up"}
-      </button>
+      <button type="submit">Sign Up</button>
     </form>
   );
 }
