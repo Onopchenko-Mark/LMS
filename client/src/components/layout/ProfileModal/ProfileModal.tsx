@@ -22,7 +22,7 @@ const ProfileModal = ({ setIsProfileOpen }: ProfileModalProps) => {
           "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",
       }}
     >
-      <div className="px-24 w-[35vw] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
+      <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
         <IconButton
           onClick={() => setIsProfileOpen(false)}
           icon={"close"}
