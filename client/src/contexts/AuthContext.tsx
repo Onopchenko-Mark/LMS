@@ -1,5 +1,6 @@
 "use client";
 import api from "@/utils/axiosInstance";
+import { AxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -41,11 +42,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(null);
       toast.success("Logout success!");
       router.push("/login");
-    } catch (error: any) {
-      if (error.response)
-        toast.error(
-          error.response?.data?.error || "An unexpected error occurred."
-        );
+    } catch (error) {
+      const errorMessage =
+        error instanceof AxiosError
+          ? error.response?.data
+          : "An unexpected error occurred.";
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -60,6 +62,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(response.data.user);
       } catch (error) {
         setUser(null);
+        const errorMessage =
+          error instanceof AxiosError
+            ? error.response?.data
+            : "An unexpected error occurred.";
+        toast.error(errorMessage);
       } finally {
         setLoading(false);
       }
