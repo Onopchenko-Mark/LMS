@@ -56,6 +56,7 @@ router.post("/signin", async (req, res) => {
       _id: user._id.toString(), // Store the _id as a string (important!)
       username: user.username,
       role: user.role,
+      courses: user.courses,
     };
     console.log(req.session.user);
 
@@ -75,6 +76,14 @@ router.get("/signout", (req, res) => {
     }
     res.status(200).json({ message: "Successfully signed out." });
   });
+});
+
+router.get("/session", (req, res) => {
+  if (req.session.user) {
+    res.json({ user: req.session.user }); // Send user info if session exists
+  } else {
+    res.json({ message: "No session found" }); // Indicate no session
+  }
 });
 
 export default router;
