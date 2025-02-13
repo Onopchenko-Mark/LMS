@@ -7,17 +7,6 @@ const LandingPage = () => {
   const [search, setSearch] = useState("");
   return (
     <>
-      {/* rectangles */}
-      {/* <div className="w-full h-full absolute inset-0 overflow-hidden">
-      <Rectangle
-        className="w-[30vw] h-[80vh] absolute left-[0.81vw] top-[1.3vh]"
-        d={"M419 616.577V102.893L0.5 0.636879V686.909L419 616.577Z"}
-      />
-      <Rectangle
-        className="w-[30vw] h-[80vh] absolute right-[1.82vw] top-[13.3vh]"
-        d={"M0.5 616.577V102.893L419 0.636879V686.909L0.5 616.577Z"}
-      />
-    </div> */}
       <div className="pt-[20vh] flex items-center justify-center flex-col gap-6">
         {/* Title */}
         <h1 className="text-center">

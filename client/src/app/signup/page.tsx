@@ -6,11 +6,17 @@ import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import api from "@/utils/axiosInstance";
 import { useAuth } from "@/contexts/AuthContext";
+import Input from "@/components/Inputs/Input";
+import PasswordInput from "@/components/Inputs/PasswordInput";
+import Button from "@/components/Buttons/Button";
+import { Options } from "@/constants/options";
+import Select from "@/components/Select";
+import { AxiosError } from "axios";
 
 export default function SignupForm() {
+  const router = useRouter();
   const { loading, user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
-  const router = useRouter();
 
   // Redirect to currentCourses page if user is already logged in
   if (!loading && user) {
@@ -33,9 +39,11 @@ export default function SignupForm() {
       });
       toast.success("Sign up success!");
       router.push("/login");
-    } catch (error: any) {
+    } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "An unexpected error occurred.";
+        error instanceof AxiosError
+          ? error.response?.data
+          : "An unexpected error occurred.";
       toast.error(errorMessage);
     }
 
@@ -45,21 +53,45 @@ export default function SignupForm() {
   return submitting ? (
     <LoadingSpinner text="Signing you up!" />
   ) : (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="username">Username:</label>
-      <input type="text" id="username" name="username" required />
+    <div className="w-full h-screen grid place-content-center bg-lms-white">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"
+      >
+        <h3 className="w-full text-left">Create account</h3>
+        <div className="flex flex-col gap-6 w-full">
+          <Input
+            type="text"
+            name="username"
+            label="Username"
+            placeholder="Your Username"
+            required
+          />
+          <PasswordInput name="password" label="Password" />
 
-      <label htmlFor="password">Password:</label>
-      <input type="password" id="password" name="password" required />
+          <Select
+            label="Role"
+            id="userRole"
+            name="userRole"
+            options={Options}
+          />
+        </div>
 
-      <label htmlFor="userRole">Role:</label>
-      <select id="userRole" name="userRole">
-        <option value="student">Student</option>
-        <option value="ta">TA</option>
-        <option value="instructor">Instructor</option>
-      </select>
-
-      <button type="submit">Sign Up</button>
-    </form>
+        <div className="flex flex-col gap-4 w-full">
+          <Button
+            type="submit"
+            className="w-full label-bold"
+            text={"Sign Up"}
+            appearanceType={"normal"}
+          />
+          <Button
+            type="submit"
+            className="w-full"
+            text={"Continue with Google"}
+            appearanceType={"hollow"}
+          />
+        </div>
+      </form>
+    </div>
   );
 }

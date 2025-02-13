@@ -19,9 +19,5 @@
   "bugs": {
     "url": "https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w25-project-lms/issues"
   },
-  "homepage": "https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w25-project-lms#readme",
-  "dependencies": {
-    "axios": "^1.7.9",
-    "react-hot-toast": "^2.5.1"
-  }
+  "homepage": "https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w25-project-lms#readme"
 }

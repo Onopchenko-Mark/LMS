@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
+// import { useAuth } from "@/contexts/AuthContext";
+import { AxiosError } from "axios";
 
 // Define the Course type, matching your backend schema
 interface Course {
@@ -22,10 +24,12 @@ interface Course {
 }
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+
+  // const { user, loading } = useAuth();
+  const router = useRouter();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newCourseData, setNewCourseData] = useState<
     //Create barebones for use later
@@ -53,20 +57,35 @@ export default function CoursesPage() {
       try {
         const response = await api.get("/courses/");
         setCourses(response.data);
-      } catch (err: any) {
-        if (err.response) {
-          if (err.response.status !== 404)
-            toast.error(err.response?.data?.error || "Something went wrong");
-        } else toast.error(err.message || "Network error");
+      } catch (error) {
+        if (error instanceof AxiosError) {
+          setCourses([]);
 
-        setCourses([]);
+          if (error.status !== 404) {
+            const errorMessage =
+              error instanceof AxiosError
+                ? error.response?.data
+                : "An unexpected error occurred.";
+            toast.error(errorMessage);
+          }
+        }
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 
     fetchCourses();
   }, []);
+
+  {
+    /* TODO: There is a bug need to be fixed. */
+  }
+  // useEffect(() => {
+  //   if (!loading && !user) {
+  //     router.replace("/login");
+  //     toast.error("You must be logged in to view this page");
+  //   }
+  // }, [loading, user, router]);
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -126,18 +145,21 @@ export default function CoursesPage() {
 
       handleModalClose();
       window.location.reload(); // Or refetch courses
-    } catch (error: any) {
-      console.error("Error creating course:", error);
-      setCreateError(error.message);
+    } catch (error) {
+      const errorMessage =
+        error instanceof AxiosError
+          ? error.response?.data
+          : "An unexpected error occurred.";
+      toast.error(errorMessage);
     } finally {
       setCreating(false);
     }
   };
 
-  return loading ? (
+  return isLoading ? (
     <LoadingSpinner text="Loading courses..." />
   ) : (
-    <div>
+    <div className="pt-[20vh] flex items-center justify-center flex-col gap-6">
       <h1>Your Courses</h1>
 
       {courses === null ? (

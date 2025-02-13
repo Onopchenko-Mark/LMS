@@ -18,7 +18,7 @@ const iconMap: Record<NavMenus, React.FC<React.SVGProps<SVGSVGElement>>> = {
 };
 
 const linkMap: Record<NavMenus, string> = {
-  in: "/in",
+  in: "/currentCourses",
   manage: "/manage",
   explore: "/explore",
 };
@@ -33,7 +33,6 @@ const NavElement = ({
 
   const Icon = iconMap[icon];
   const link = linkMap[icon];
-  console.log(iconMap[icon], icon);
   const active = selected === icon;
 
   return (
