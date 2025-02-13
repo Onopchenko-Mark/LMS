@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, ChangeEvent, FormEvent } from "react";
+import { useState, FormEvent} from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
+  const {login} = useAuth();
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("student");
@@ -43,8 +46,10 @@ export default function LoginPage() {
       }
 
       const data = await response.json();
+
+      login(username, data.email);
       localStorage.setItem("token", data.token);
-      router.push("/dashboard");
+      router.push("/explore");
     } catch (err: any) {
       console.error("Login error:", err);
       setError(err.message);
