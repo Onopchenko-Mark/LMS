@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { useAuth } from "@/contexts/AuthContext";
+// import { useAuth } from "@/contexts/AuthContext";
 import { AxiosError } from "axios";
 
 // Define the Course type, matching your backend schema
@@ -26,7 +26,7 @@ interface Course {
 export default function CoursesPage() {
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 
-  const { user, loading } = useAuth();
+  // const { user, loading } = useAuth();
   const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,13 +58,17 @@ export default function CoursesPage() {
         const response = await api.get("/courses/");
         setCourses(response.data);
       } catch (error) {
-        const errorMessage =
-          error instanceof AxiosError
-            ? error.response?.data
-            : "An unexpected error occurred.";
-        toast.error(errorMessage);
+        if (error instanceof AxiosError) {
+          setCourses([]);
 
-        setCourses([]);
+          if (error.status !== 404) {
+            const errorMessage =
+              error instanceof AxiosError
+                ? error.response?.data
+                : "An unexpected error occurred.";
+            toast.error(errorMessage);
+          }
+        }
       } finally {
         setIsLoading(false);
       }
@@ -73,14 +77,15 @@ export default function CoursesPage() {
     fetchCourses();
   }, []);
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login");
-      if (!document.referrer.includes("/login")) {
-        toast.error("You must be logged in to view this page");
-      }
-    }
-  }, [loading, user, router]);
+  {
+    /* TODO: There is a bug need to be fixed. */
+  }
+  // useEffect(() => {
+  //   if (!loading && !user) {
+  //     router.replace("/login");
+  //     toast.error("You must be logged in to view this page");
+  //   }
+  // }, [loading, user, router]);
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);

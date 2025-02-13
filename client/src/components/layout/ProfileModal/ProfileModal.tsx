@@ -4,16 +4,17 @@ import IconButton from "@/components/Buttons/IconButton";
 import Input from "@/components/Inputs/Input";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import TextArea from "@/components/Inputs/TextArea";
-import { useAuth } from "@/contexts/AuthContext";
 import { Dispatch, SetStateAction } from "react";
 
 type ProfileModalProps = {
   setIsProfileOpen: Dispatch<SetStateAction<boolean>>;
+  handleLogout: () => void;
 };
 
-const ProfileModal = ({ setIsProfileOpen }: ProfileModalProps) => {
-  const { logout } = useAuth();
-
+const ProfileModal = ({
+  setIsProfileOpen,
+  handleLogout,
+}: ProfileModalProps) => {
   return (
     <div
       className="absolute w-full h-full backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
@@ -62,7 +63,7 @@ const ProfileModal = ({ setIsProfileOpen }: ProfileModalProps) => {
           <Button
             text="Sign Out"
             appearanceType="hollow"
-            onClick={() => logout()}
+            onClick={handleLogout}
           />
           <Button text="Save Changes" appearanceType={"normal"} />
         </div>

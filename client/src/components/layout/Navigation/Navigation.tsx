@@ -26,13 +26,23 @@ const Navigation = () => {
     ? [selected]
     : ["in", "manage", "explore"];
 
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
+
+  const handleLogOut = () => {
+    logout();
+    setIsProfileOpen(false);
+  };
 
   return user ? (
     <>
       {/* Profile Modal */}
-      {isProfileOpen && <ProfileModal setIsProfileOpen={setIsProfileOpen} />}
+      {isProfileOpen && (
+        <ProfileModal
+          handleLogout={handleLogOut}
+          setIsProfileOpen={setIsProfileOpen}
+        />
+      )}
       {/* Navigation */}
       <div className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40">
         {/* PROFILE SECTION */}
