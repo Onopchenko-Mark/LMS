@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import api from "@/utils/axiosInstance";
+import toast from "react-hot-toast";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 // Define the Course type, matching your backend schema
 interface Course {
@@ -19,9 +22,8 @@ interface Course {
 }
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState<Course[] | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const router = useRouter();
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,31 +51,15 @@ export default function CoursesPage() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const response = await fetch(`${serverUrl}/courses`, {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (!response.ok) {
-          const contentType = response.headers.get("content-type");
-
-          if (contentType && contentType.includes("application/json")) {
-            const data = await response.json();
-            throw new Error(data.message || "Failed to fetch courses");
-          } else {
-            const text = await response.text();
-            throw new Error(text || "Failed to fetch courses");
-          }
-        }
-
-        const data = await response.json();
-        setCourses(data);
+        const response = await api.get("/courses/");
+        setCourses(response.data);
       } catch (err: any) {
-        console.error("Error fetching courses:", err);
-        setError(err.message);
+        if (err.response) {
+          if (err.response.status !== 404)
+            toast.error(err.response?.data?.error || "Something went wrong");
+        } else toast.error(err.message || "Network error");
+
+        setCourses([]);
       } finally {
         setLoading(false);
       }
@@ -148,15 +134,9 @@ export default function CoursesPage() {
     }
   };
 
-  if (loading) {
-    return <div>Loading courses...</div>;
-  }
-
-  if (error) {
-    return <div style={{ color: "red" }}>Error: {error}</div>;
-  }
-
-  return (
+  return loading ? (
+    <LoadingSpinner text="Loading courses..." />
+  ) : (
     <div>
       <h1>Your Courses</h1>
 

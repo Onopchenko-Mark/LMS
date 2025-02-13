@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { Toaster } from "react-hot-toast";
 import Navigation from "@/components/layout/Navigation";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -23,6 +24,8 @@ export default function RootLayout({
           <Navigation />
           {children}
         </AuthProvider>
+        {/* Toaster is for react-hot-toast popup notifications to be usable anywhere in the app */}
+        <Toaster />
       </body>
     </html>
   );
