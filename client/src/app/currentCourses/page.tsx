@@ -48,6 +48,8 @@ export default function CoursesPage() {
       try {
         const response = await api.get("/courses/");
         setCourses(response.data);
+
+        toast.error("test");
       } catch (error) {
         if (error instanceof AxiosError) {
           setCourses([]);
@@ -104,11 +106,12 @@ export default function CoursesPage() {
     setNewCourseData({ ...newCourseData, [e.target.name]: e.target.value });
   };
 
-  const handleCreateCourse = async () => {
-    setCreating(true);
+  const handleCreateCourse = async (e: React.FormEvent) => {
+    e.preventDefault(); // keep here cuz we want to show error message otherwise. We already have a page reload below
+    //setCreating(true);
 
     try {
-      const response = await fetch(`${serverUrl}/courses`, {
+      const response = await fetch(`${serverUrl}/api/courses`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -116,9 +119,9 @@ export default function CoursesPage() {
         credentials: "include",
         body: JSON.stringify({
           ...newCourseData,
-          instructor: "67acf1d7398e8e96bec23d3b", // REPLACE with actual instructor ID logic
         }),
       });
+      console.log("test");
 
       if (!response.ok) {
         const contentType = response.headers.get("content-type");
@@ -134,14 +137,13 @@ export default function CoursesPage() {
 
       handleModalClose();
       window.location.reload(); // Or refetch courses
+      //setCreating(false);
     } catch (error) {
       const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data
+        error instanceof Error
+          ? error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
-    } finally {
-      setCreating(false);
     }
   };
 
