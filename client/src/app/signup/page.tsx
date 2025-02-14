@@ -10,8 +10,9 @@ import Input from "@/components/Inputs/Input";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import { RoleOptions } from "@/constants/options";
-import Select from "@/components/Select";
+import Select from "@/components/Inputs/Select";
 import { AxiosError } from "axios";
+import Link from "next/link";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function SignupForm() {
     } catch (error) {
       const errorMessage =
         error instanceof AxiosError
-          ? error.response?.data
+          ? error.response?.data?.message || error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     }
@@ -53,7 +54,13 @@ export default function SignupForm() {
   return submitting ? (
     <LoadingSpinner text="Signing you up!" />
   ) : (
-    <div className="w-full h-screen grid place-content-center bg-lms-white">
+    <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
+      <Link
+        href="/"
+        className="text--sm text-lms-black-300 font-medium underline underline-offset-1"
+      >
+        {"< Home"}
+      </Link>
       <form
         onSubmit={handleSubmit}
         className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"

@@ -8,7 +8,7 @@ router.post("/signup/", async function (req, res, next) {
     const { username, password, role } = req.body;
     // error handling
     if (!username || !password || !role) {
-      return res.status(400).json({ error: "Missing required fields" });
+      return res.status(400).json({ message: "Missing required fields" });
     }
 
     const existingUser = await UserModel.findOne({ username, role }); // Check BOTH username AND role
@@ -16,7 +16,7 @@ router.post("/signup/", async function (req, res, next) {
     if (existingUser) {
       return res
         .status(409)
-        .json({ error: "User with that username already exists" });
+        .json({ message: "User with that username already exists" });
     }
 
     const saltRounds = 10;
@@ -32,7 +32,7 @@ router.post("/signup/", async function (req, res, next) {
     return res.status(201).json({ username, role }); // 201 Created status code
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -42,13 +42,13 @@ router.post("/signin", async (req, res) => {
 
     const user = await UserModel.findOne({ username, role });
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     const validPassword = await bcrypt.compare(password, user.hash);
 
     if (!validPassword) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     // Success, start session
@@ -63,7 +63,7 @@ router.post("/signin", async (req, res) => {
     return res.json({ username: user.username, role: user.role }); // Send back username and role
   } catch (error) {
     console.error("Error during signin:", error); // More specific error message
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -72,7 +72,7 @@ router.get("/signout", (req, res) => {
     // handling
     if (err) {
       console.error("Error during signout:", err);
-      return res.status(500).json({ error: "Error signing out" });
+      return res.status(500).json({ message: "Error signing out" });
     }
     res.status(200).json({ message: "Successfully signed out." });
   });

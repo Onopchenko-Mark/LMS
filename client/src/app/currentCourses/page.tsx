@@ -8,7 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 // import { useAuth } from "@/contexts/AuthContext";
 import { AxiosError } from "axios";
 import Input from "@/components/Inputs/Input";
-import Select from "@/components/Select";
+import Select from "@/components/Inputs/Select";
 import { CourseOptions } from "@/constants/options";
 import Button from "@/components/Buttons/Button";
 import TextArea from "@/components/Inputs/TextArea";
@@ -55,7 +55,7 @@ export default function CoursesPage() {
           if (error.status !== 404) {
             const errorMessage =
               error instanceof AxiosError
-                ? error.response?.data
+                ? error.message
                 : "An unexpected error occurred.";
             toast.error(errorMessage);
           }
@@ -104,11 +104,12 @@ export default function CoursesPage() {
     setNewCourseData({ ...newCourseData, [e.target.name]: e.target.value });
   };
 
-  const handleCreateCourse = async () => {
-    setCreating(true);
+  const handleCreateCourse = async (e: React.FormEvent) => {
+    e.preventDefault(); // keep here cuz we want to show error message otherwise. We already have a page reload below
+    //setCreating(true);
 
     try {
-      const response = await fetch(`${serverUrl}/courses`, {
+      const response = await fetch(`${serverUrl}/api/courses`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -116,7 +117,6 @@ export default function CoursesPage() {
         credentials: "include",
         body: JSON.stringify({
           ...newCourseData,
-          instructor: "67acf1d7398e8e96bec23d3b", // REPLACE with actual instructor ID logic
         }),
       });
 
@@ -134,14 +134,13 @@ export default function CoursesPage() {
 
       handleModalClose();
       window.location.reload(); // Or refetch courses
+      //setCreating(false);
     } catch (error) {
       const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data
+        error instanceof Error
+          ? error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
-    } finally {
-      setCreating(false);
     }
   };
 
