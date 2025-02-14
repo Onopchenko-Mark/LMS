@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Course } from "@/schema/Course";
+import { Course } from "@/schema/course";
 
 type CourseCardProps = {
   course: Course;

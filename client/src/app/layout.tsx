@@ -4,7 +4,6 @@ import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "react-hot-toast";
 import Navigation from "@/components/layout/Navigation";
-import ProfileModal from "@/components/layout/ProfileModal/ProfileModal";
 
 const inter = Inter({ subsets: ["latin"] });
 
