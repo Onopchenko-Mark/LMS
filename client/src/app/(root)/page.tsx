@@ -2,6 +2,7 @@
 import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
+import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");
@@ -40,6 +41,12 @@ const LandingPage = () => {
           text="Experience-driven learning"
           icon={"lightbulb"}
         />
+      </div>
+
+      <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6 pt-24">
+        <ExploreCourseCard />
+        <ExploreCourseCard />
+        <ExploreCourseCard />
       </div>
     </>
   );

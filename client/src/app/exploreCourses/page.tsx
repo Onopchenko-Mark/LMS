@@ -1,6 +1,6 @@
 "use client";
 
-import ManageCoursePreview from "@/components/CourseCards/ExploreCourseCard";
+import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 import SearchBar from "@/components/Inputs/SearchBar";
 import { useState } from "react";
 
@@ -23,9 +23,9 @@ const ExplorePage = () => {
       {/*TODO: Add Searched Courses Here*/}
 
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
-        <ManageCoursePreview />
-        <ManageCoursePreview />
-        <ManageCoursePreview />
+        <ExploreCourseCard />
+        <ExploreCourseCard />
+        <ExploreCourseCard />
       </div>
     </div>
   );

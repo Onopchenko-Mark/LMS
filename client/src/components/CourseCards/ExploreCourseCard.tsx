@@ -4,7 +4,7 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 
-const ManageCoursePreview = () => {
+const ExploreCourseCard = () => {
   return (
     <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
       {/* ICONS */}
@@ -48,4 +48,4 @@ const ManageCoursePreview = () => {
   );
 };
 
-export default ManageCoursePreview;
+export default ExploreCourseCard;

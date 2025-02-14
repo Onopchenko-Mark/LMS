@@ -1,3 +1,3 @@
-import ManageCoursePreview from "./ExploreCourseCard";
+import ExploreCourseCard from "./ExploreCourseCard";
 
-export default { ManageCoursePreview };
+export default { ExploreCourseCard };
