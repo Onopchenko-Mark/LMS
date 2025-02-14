@@ -10,7 +10,7 @@ import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
 import Select from "@/components/Select";
-import { Options } from "@/constants/options";
+import { RoleOptions } from "@/constants/options";
 import { AxiosError } from "axios";
 
 export default function LoginPage() {
@@ -79,7 +79,7 @@ export default function LoginPage() {
             label="Role"
             id="userRole"
             name="userRole"
-            options={Options}
+            options={RoleOptions}
           />
         </div>
 

@@ -7,6 +7,11 @@ import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
 // import { useAuth } from "@/contexts/AuthContext";
 import { AxiosError } from "axios";
+import Input from "@/components/Inputs/Input";
+import Select from "@/components/Select";
+import { CourseOptions } from "@/constants/options";
+import Button from "@/components/Buttons/Button";
+import TextArea from "@/components/Inputs/TextArea";
 
 // Define the Course type, matching your backend schema
 interface Course {
@@ -50,7 +55,6 @@ export default function CoursesPage() {
     type: "public",
   });
   const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -103,7 +107,6 @@ export default function CoursesPage() {
       description: "",
       type: "public",
     });
-    setCreateError(null);
   };
 
   const handleInputChange = (
@@ -116,7 +119,6 @@ export default function CoursesPage() {
 
   const handleCreateCourse = async () => {
     setCreating(true);
-    setCreateError(null);
 
     try {
       const response = await fetch(`${serverUrl}/courses`, {
@@ -203,108 +205,70 @@ export default function CoursesPage() {
         </div>
       )}
 
-      <button
-        style={{
-          position: "fixed",
-          bottom: "20px",
-          right: "20px",
-          backgroundColor: "#007bff",
-          color: "white",
-          padding: "10px 15px",
-          borderRadius: "10px",
-          cursor: "pointer",
-        }}
-        onClick={handleCreateCourseClick}
-      >
-        Create Course
-      </button>
+      <div className="fixed bottom-4 right-4">
+        <Button
+          text={"Create Course"}
+          type={"button"}
+          appearanceType={"normal"}
+          onClick={handleCreateCourseClick}
+        />
+      </div>
 
       {/* Modal */}
       {isModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: "white",
-              padding: "20px",
-              borderRadius: "10px",
-            }}
-          >
-            <h3>Create New Course</h3>
-            {createError && <p style={{ color: "red" }}>{createError}</p>}
-            <form>
-              <label htmlFor="courseID">Course ID:</label>
-              <br />
-              <input
-                type="text"
-                id="courseID"
-                name="courseID"
-                value={newCourseData.courseID}
-                onChange={handleInputChange}
-                required
-              />
-              <br />
-              <br />
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
+            <h3 className="w-full text-center">Create New Course</h3>
+            {/* {createError && <p style={{ color: "red" }}>{createError}</p>} */}
+            <form onSubmit={handleCreateCourse}>
+              <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
+                <Input
+                  type="text"
+                  name="courseID"
+                  label="Course ID"
+                  value={newCourseData.courseID}
+                  onChange={handleInputChange}
+                  required
+                />
 
-              <label htmlFor="name">Course Name:</label>
-              <br />
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={newCourseData.name}
-                onChange={handleInputChange}
-                required
-              />
-              <br />
-              <br />
+                <Input
+                  type="text"
+                  name="name"
+                  label="Course Name"
+                  value={newCourseData.name}
+                  onChange={handleInputChange}
+                  required
+                />
 
-              <label htmlFor="description">Description:</label>
-              <br />
-              <textarea
-                id="description"
-                name="description"
-                value={newCourseData.description}
-                onChange={handleInputChange}
-              />
-              <br />
-              <br />
+                <TextArea
+                  label={"Description"}
+                  name={"description"}
+                  value={newCourseData.description}
+                  onChange={handleInputChange}
+                />
 
-              <label htmlFor="type">Type:</label>
-              <br />
-              <select
-                id="type"
-                name="type"
-                value={newCourseData.type}
-                onChange={handleInputChange}
-              >
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
-              <br />
-              <br />
+                <Select
+                  label="Type"
+                  id="type"
+                  name="type"
+                  value={newCourseData.type}
+                  onChange={handleInputChange}
+                  options={CourseOptions}
+                />
 
-              <button
-                type="button"
-                onClick={handleCreateCourse}
-                disabled={creating}
-              >
-                {creating ? "Creating..." : "Create Course"}
-              </button>
-              <button type="button" onClick={handleModalClose}>
-                Cancel
-              </button>
+                <Button
+                  text={creating ? "Creating..." : "Create Course"}
+                  appearanceType={"normal"}
+                  type="submit"
+                />
+
+                <Button
+                  text={"Cancel"}
+                  appearanceType={"hollow"}
+                  type="button"
+                  onClick={handleModalClose}
+                />
+              </div>
             </form>
           </div>
         </div>
