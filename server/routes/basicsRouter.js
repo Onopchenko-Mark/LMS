@@ -74,7 +74,7 @@ router.get("/signout", (req, res) => {
       console.error("Error during signout:", err);
       return res.status(500).json({ error: "Error signing out" });
     }
-    res.status(200).json({ message: "Successfully signed out." });
+    res.status(200).json({ error: "Successfully signed out." });
   });
 });
 
@@ -82,7 +82,7 @@ router.get("/session", (req, res) => {
   if (req.session.user) {
     res.json({ user: req.session.user }); // Send user info if session exists
   } else {
-    res.json({ message: "No session found" }); // Indicate no session
+    res.json({ error: "No session found" }); // Indicate no session
   }
 });
 
