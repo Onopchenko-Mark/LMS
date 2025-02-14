@@ -13,7 +13,7 @@ import { CourseOptions } from "@/constants/options";
 import Button from "@/components/Buttons/Button";
 import TextArea from "@/components/Inputs/TextArea";
 import CourseCard from "@/components/CourseCard";
-import { Course } from "@/schema/Course";
+import { Course } from "@/schema/course";
 
 export default function CoursesPage() {
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
