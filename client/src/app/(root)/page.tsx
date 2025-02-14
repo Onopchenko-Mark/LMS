@@ -1,5 +1,5 @@
 "use client";
-import SearchBar from "@/components/SearchBar";
+import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
 

@@ -8,7 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 // import { useAuth } from "@/contexts/AuthContext";
 import { AxiosError } from "axios";
 import Input from "@/components/Inputs/Input";
-import Select from "@/components/Select";
+import Select from "@/components/Inputs/Select";
 import { CourseOptions } from "@/constants/options";
 import Button from "@/components/Buttons/Button";
 import TextArea from "@/components/Inputs/TextArea";
