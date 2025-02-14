@@ -12,21 +12,8 @@ import Select from "@/components/Select";
 import { CourseOptions } from "@/constants/options";
 import Button from "@/components/Buttons/Button";
 import TextArea from "@/components/Inputs/TextArea";
-
-// Define the Course type, matching your backend schema
-interface Course {
-  _id: string;
-  courseID: string;
-  name: string;
-  description?: string;
-  type: string;
-  instructor: { _id: string; username: string };
-  students: [{ _id: string; username: string }];
-  tas: [{ _id: string; username: string }];
-  assignments: [{ _id: string; title: string }];
-  posts: [{ _id: string; title: string }];
-  createdAt: string;
-}
+import CourseCard from "@/components/CourseCard";
+import { Course } from "@/schema/Course";
 
 export default function CoursesPage() {
   const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL;
@@ -169,37 +156,13 @@ export default function CoursesPage() {
       ) : courses.length === 0 ? (
         <div>No courses found.</div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "20px",
-          }}
-        >
-          {courses.map((course) => (
-            <div
-              key={course._id}
-              style={{
-                border: "1px solid #ccc",
-                padding: "10px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}
-              onClick={() => handleCourseClick(course._id)}
-            >
-              <div
-                style={{
-                  backgroundColor: "#eee",
-                  height: "150px",
-                  marginBottom: "10px",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              ></div>
-              <h3>{course.name}</h3>
-              <p>{course.description}</p>
-              <p>Lessons Complete: {"N/A"}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          {courses.map((course, index) => (
+            <div key={index}>
+              <CourseCard
+                course={course}
+                onClick={() => handleCourseClick(course._id)}
+              />
             </div>
           ))}
         </div>
@@ -219,7 +182,6 @@ export default function CoursesPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
             <h3 className="w-full text-center">Create New Course</h3>
-            {/* {createError && <p style={{ color: "red" }}>{createError}</p>} */}
             <form onSubmit={handleCreateCourse}>
               <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
                 <Input
