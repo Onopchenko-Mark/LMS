@@ -1,0 +1,50 @@
+"use client";
+import { Heart, Pencil, X, Eye, Archive, Settings, Bell } from "lucide-react";
+import { FC, SVGProps } from "react";
+
+type IconType =
+  | "heart"
+  | "edit"
+  | "close"
+  | "eye"
+  | "archive"
+  | "settings"
+  | "bell";
+
+const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
+  heart: Heart,
+  edit: Pencil,
+  close: X,
+  eye: Eye,
+  archive: Archive,
+  settings: Settings,
+  bell: Bell,
+};
+
+type IconButtonProps = {
+  icon: IconType;
+  onClick?: () => void;
+  className?: string;
+  ariaLabel?: string; // Accessibility support
+};
+
+const IconButton: React.FC<IconButtonProps> = ({
+  icon,
+  onClick,
+  className = "",
+  ariaLabel,
+}) => {
+  const Icon = iconMap[icon];
+
+  return (
+    <button
+      onClick={onClick}
+      className={`h-fit w-fit p-1.5 bg-white/60 rounded shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:bg-white/80 active:scale-95 ${className}`}
+      aria-label={ariaLabel || icon}
+    >
+      <Icon color="var(--purple-600)" />
+    </button>
+  );
+};
+
+export default IconButton;

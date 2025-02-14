@@ -3,19 +3,65 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* COLORS (also used in tsconfig)*/
+  --white: #f0f4f8;
+
+  --purple-500: #6870c0;
+  --purple-600: #565da1;
+
+  --black-100: #8c92a7;
+  --black-200: #606c97;
+  --black-300: #323a60;
+  --black-400: #2c3357;
+  --black-500: #1c2345;
+  --black-600: #292e4a;
+
+  --success-green: #2fb359;
+
+  /* DROP SHADOWS */
+  --shadow-sm: 0px 2px 4px 0px rgba(104, 112, 192, 0.35);
+  --shadow-md: 0px 0px 8px 0px rgba(104, 112, 192, 0.35);
+  --shadow-lg: 0px 0px 12px 0px rgba(104, 112, 192, 0.5);
+
+  /* INSET SHADOWS */
+  /* --inset-shadow:  */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Global Reset */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+/* Text Styles */
+h1 {
+  @apply text-8xl font-inter tracking-tight text-lms-black-600;
+}
+
+h2 {
+  @apply text-6xl font-medium font-inter tracking-tighter text-lms-black-600;
+}
+
+h3 {
+  @apply text-3xl font-medium font-inter tracking-tighter text-lms-black-600;
+}
+
+.label-sm {
+  @apply text-sm font-light font-inter tracking-tighter text-lms-black-100;
+}
+
+.label {
+  @apply text-base font-inter tracking-tighter text-lms-black-600;
+}
+
+.label-bold {
+  @apply text-base font-semibold font-inter tracking-tighter text-lms-black-600;
+}
+
+/* UTILITY STYLES */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

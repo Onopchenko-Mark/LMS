@@ -1,0 +1,259 @@
+import { Router } from "express";
+import { CourseModel } from "../models/courseSchema.js"; // Import your Course model
+import { AssignmentModel } from "../models/assignmentSchema.js"; // Import your assignment model
+import { UserModel } from "../models/userSchema.js"; // Import your Course model
+
+const router = Router();
+
+// Create a new course
+router.post("/", async (req, res) => {
+  try {
+    const { courseID, ...otherCourseData } = req.body;
+
+    // Authorization Check (Instructor Only)
+    if (req.session.user.role !== "instructor") {
+      return res
+        .status(403)
+        .json({ message: "Only instructors can create courses" });
+    }
+
+    // Check if a course with the given courseID already exists
+    const existingCourse = await CourseModel.findOne({ courseID });
+
+    if (existingCourse) {
+      return res
+        .status(400)
+        .json({ message: "Course with this ID already exists" });
+    }
+
+    // Create the new course (with instructor info)
+    const newCourse = new CourseModel({
+      courseID,
+      ...otherCourseData,
+      instructor: req.session.user._id,
+    });
+
+    await newCourse.save();
+    res.status(201).json(newCourse);
+  } catch (error) {
+    console.error("Error creating course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get all courses (For courses as a student)
+router.get("/", async (req, res) => {
+  try {
+    // Check if the user is logged in and has courses
+    if (
+      !req.session.user ||
+      !req.session.user.courses ||
+      req.session.user.courses.length === 0
+    ) {
+      return res
+        .status(404)
+        .json({ message: "No courses found for this user" }); // Or 204 No Content if preferred
+    }
+
+    // Find courses that are in the user's courses array
+    const courses = await CourseModel.find({
+      _id: { $in: req.session.user.courses },
+    });
+
+    if (!courses || courses.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No courses found for this user" });
+    }
+
+    res.json(courses);
+  } catch (error) {
+    console.error("Error getting courses:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// IMPLEMENT MORE WHEN WE CREATE COURSES PAGE
+// Get a specific course by ID
+router.get("/:id", async (req, res) => {
+  try {
+    const course = await CourseModel.findById(req.params.id)
+      .populate("instructor") // Populate instructor details
+      .populate("students") // Populate students details
+      .populate("tas") // Populate TAs details
+      .populate("assignments") // Populate assignments details
+      .populate("posts"); // Populate posts details
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+    res.json(course);
+  } catch (error) {
+    console.error("Error getting course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update a course
+router.put("/:id", async (req, res) => {
+  try {
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      req.params.id,
+      req.body, // Update with data from the request body
+      { new: true, runValidators: true } // Return the updated course and validate
+    );
+    if (!updatedCourse) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+    res.json(updatedCourse);
+  } catch (error) {
+    console.error("Error updating course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Delete a course
+router.delete("/:id", async (req, res) => {
+  try {
+    const course = await CourseModel.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    if (
+      !req.session.user ||
+      course.instructor.toString() !== req.session.user._id.toString()
+    ) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to delete this course" });
+    }
+
+    // Delete the course (now that authorization is confirmed)
+    const deletedCourse = await CourseModel.findByIdAndDelete(req.params.id);
+
+    if (!deletedCourse) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Add a student to a course
+router.post("/:id/students/:studentId", async (req, res) => {
+  try {
+    // Find the course to check instructor
+    const course = await CourseModel.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization (Instructor Match)
+    if (
+      !req.session.user ||
+      course.instructor.toString() !== req.session.user._id.toString()
+    ) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to modify this course" });
+    }
+
+    const studentId = req.params.studentId;
+
+    // Verify the studentId and role
+    const studentUser = await UserModel.findById(studentId);
+    if (!studentUser || studentUser.role !== "student") {
+      return res
+        .status(400)
+        .json({ message: "Invalid studentId. User is not a student." });
+    }
+
+    if (course.students.includes(studentId)) {
+      return res
+        .status(400)
+        .json({ message: "Student already enrolled in this course." });
+    }
+
+    // Add the student to the course AND the course to the student
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      req.params.id,
+      { $push: { students: studentId } },
+      { new: true, runValidators: true }
+    ).populate("students");
+
+    if (!updatedCourse) {
+      return res.status(500).json({ message: "Failed to update course" }); // More specific message
+    }
+
+    await UserModel.findByIdAndUpdate(
+      studentId,
+      { $push: { courses: req.params.id } },
+      { new: true, runValidators: true }
+    );
+
+    res.json(updatedCourse);
+  } catch (error) {
+    console.error("Error adding student to course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Remove a student from a course
+router.delete("/:id/students/:studentId", async (req, res) => {
+  try {
+    // Find the course to check instructor
+    const course = await CourseModel.findById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization Check (Instructor Match)
+    if (
+      !req.session.user ||
+      course.instructor.toString() !== req.session.user._id.toString()
+    ) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to modify this course" });
+    }
+
+    const { studentId } = req.params;
+
+    // Verify that the student is actually in the course's students array
+    if (!course.students.includes(studentId)) {
+      return res
+        .status(400)
+        .json({ message: "Student is not enrolled in this course." });
+    }
+
+    // Remove student from the course and the course from the student's courses
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      req.params.id,
+      { $pull: { students: studentId } },
+      { new: true, runValidators: true }
+    ).populate("students"); // Populate after update
+
+    if (!updatedCourse) {
+      return res.status(500).json({ message: "Failed to update course" }); // More specific message
+    }
+
+    // Remove the course from the student's courses array
+    await UserModel.findByIdAndUpdate(
+      studentId,
+      { $pull: { courses: req.params.id } },
+      { new: true, runValidators: true }
+    );
+
+    res.json(updatedCourse); // Send back the updated course
+  } catch (error) {
+    console.error("Error removing student from course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+export default router;
