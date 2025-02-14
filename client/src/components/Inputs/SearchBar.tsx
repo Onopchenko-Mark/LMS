@@ -1,6 +1,6 @@
 "use client";
 
-import Button from "./Buttons/Button";
+import Button from "../Buttons/Button";
 
 type SearchBarProps = {
   placeholder: string;

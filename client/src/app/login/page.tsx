@@ -9,9 +9,10 @@ import api from "@/utils/axiosInstance";
 import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
-import Select from "@/components/Select";
+import Select from "@/components/Inputs/Select";
 import { RoleOptions } from "@/constants/options";
 import { AxiosError } from "axios";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,7 +54,14 @@ export default function LoginPage() {
   return submitting ? (
     <LoadingSpinner text="Signing you up!" />
   ) : (
-    <div className="w-full h-screen grid place-content-center bg-lms-white">
+    <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
+      <Link
+        href="/"
+        className="text--sm text-lms-black-300 font-medium underline underline-offset-1"
+      >
+        {"< Home"}
+      </Link>
+
       <form
         onSubmit={handleSubmit}
         className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"

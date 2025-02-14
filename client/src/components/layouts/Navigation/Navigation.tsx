@@ -5,7 +5,7 @@ import { useState } from "react";
 import NavElement from "./NavElement";
 import { useAuth } from "@/contexts/AuthContext";
 import Button from "@/components/Buttons/Button";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "../ProfileModal/ProfileModal";
 import LinkButton from "@/components/Buttons/LinkButton";
 
@@ -17,10 +17,22 @@ const NavElementLabel: Record<NavMenus, string> = {
   explore: "Explore Courses",
 };
 
+const pagesMap: Record<string, NavMenus> = {
+  "/currentCourses": "in",
+  "/manageCourses": "manage",
+  "/exploreCourses": "explore",
+};
+
 const Navigation = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [selected, setSelected] = useState<NavMenus>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  // Set selected based on current path
+  const currentPath = usePathname();
+  const selectedFromPath = pagesMap[currentPath];
+  if (selectedFromPath && selected !== selectedFromPath)
+    setSelected(selectedFromPath);
 
   const navElementOrder: NavMenus[] = collapsed
     ? [selected]
