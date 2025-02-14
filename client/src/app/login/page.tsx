@@ -42,7 +42,7 @@ export default function LoginPage() {
     } catch (error) {
       const errorMessage =
         error instanceof AxiosError
-          ? error.response?.data
+          ? error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     }

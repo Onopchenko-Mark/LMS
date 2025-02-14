@@ -48,8 +48,6 @@ export default function CoursesPage() {
       try {
         const response = await api.get("/courses/");
         setCourses(response.data);
-
-        toast.error("test");
       } catch (error) {
         if (error instanceof AxiosError) {
           setCourses([]);
@@ -57,7 +55,7 @@ export default function CoursesPage() {
           if (error.status !== 404) {
             const errorMessage =
               error instanceof AxiosError
-                ? error.response?.data
+                ? error.message
                 : "An unexpected error occurred.";
             toast.error(errorMessage);
           }
@@ -121,7 +119,6 @@ export default function CoursesPage() {
           ...newCourseData,
         }),
       });
-      console.log("test");
 
       if (!response.ok) {
         const contentType = response.headers.get("content-type");
