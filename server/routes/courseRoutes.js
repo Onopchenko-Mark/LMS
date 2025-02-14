@@ -14,7 +14,7 @@ router.post("/", async (req, res) => {
     if (req.session.user.role !== "instructor") {
       return res
         .status(403)
-        .json({ error: "Only instructors can create courses" });
+        .json({ message: "Only instructors can create courses" });
     }
 
     // Check if a course with the given courseID already exists
@@ -23,7 +23,7 @@ router.post("/", async (req, res) => {
     if (existingCourse) {
       return res
         .status(400)
-        .json({ error: "Course with this ID already exists" });
+        .json({ message: "Course with this ID already exists" });
     }
 
     // Create the new course (with instructor info)
@@ -37,7 +37,7 @@ router.post("/", async (req, res) => {
     res.status(201).json(newCourse);
   } catch (error) {
     console.error("Error creating course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -50,7 +50,9 @@ router.get("/", async (req, res) => {
       !req.session.user.courses ||
       req.session.user.courses.length === 0
     ) {
-      return res.status(404).json({ error: "No courses found for this user" }); // Or 204 No Content if preferred
+      return res
+        .status(404)
+        .json({ message: "No courses found for this user" }); // Or 204 No Content if preferred
     }
 
     // Find courses that are in the user's courses array
@@ -59,13 +61,15 @@ router.get("/", async (req, res) => {
     });
 
     if (!courses || courses.length === 0) {
-      return res.status(404).json({ error: "No courses found for this user" });
+      return res
+        .status(404)
+        .json({ message: "No courses found for this user" });
     }
 
     res.json(courses);
   } catch (error) {
     console.error("Error getting courses:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -81,12 +85,12 @@ router.get("/:id", async (req, res) => {
       .populate("posts"); // Populate posts details
 
     if (!course) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
     res.json(course);
   } catch (error) {
     console.error("Error getting course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -99,12 +103,12 @@ router.put("/:id", async (req, res) => {
       { new: true, runValidators: true } // Return the updated course and validate
     );
     if (!updatedCourse) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
     res.json(updatedCourse);
   } catch (error) {
     console.error("Error updating course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -113,7 +117,7 @@ router.delete("/:id", async (req, res) => {
   try {
     const course = await CourseModel.findById(req.params.id);
     if (!course) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
 
     // Authorization check: Ensure user is the instructor
@@ -123,20 +127,20 @@ router.delete("/:id", async (req, res) => {
     ) {
       return res
         .status(403)
-        .json({ error: "You are not authorized to delete this course" });
+        .json({ message: "You are not authorized to delete this course" });
     }
 
     // Delete the course (now that authorization is confirmed)
     const deletedCourse = await CourseModel.findByIdAndDelete(req.params.id);
 
     if (!deletedCourse) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
 
     res.status(204).end();
   } catch (error) {
     console.error("Error deleting course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -146,7 +150,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
     // Find the course to check instructor
     const course = await CourseModel.findById(req.params.id);
     if (!course) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
 
     // Authorization (Instructor Match)
@@ -156,7 +160,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
     ) {
       return res
         .status(403)
-        .json({ error: "You are not authorized to modify this course" });
+        .json({ message: "You are not authorized to modify this course" });
     }
 
     const studentId = req.params.studentId;
@@ -166,13 +170,13 @@ router.post("/:id/students/:studentId", async (req, res) => {
     if (!studentUser || studentUser.role !== "student") {
       return res
         .status(400)
-        .json({ error: "Invalid studentId. User is not a student." });
+        .json({ message: "Invalid studentId. User is not a student." });
     }
 
     if (course.students.includes(studentId)) {
       return res
         .status(400)
-        .json({ error: "Student already enrolled in this course." });
+        .json({ message: "Student already enrolled in this course." });
     }
 
     // Add the student to the course AND the course to the student
@@ -183,7 +187,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
     ).populate("students");
 
     if (!updatedCourse) {
-      return res.status(500).json({ error: "Failed to update course" }); // More specific message
+      return res.status(500).json({ message: "Failed to update course" }); // More specific message
     }
 
     await UserModel.findByIdAndUpdate(
@@ -195,7 +199,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
     res.json(updatedCourse);
   } catch (error) {
     console.error("Error adding student to course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -205,7 +209,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
     // Find the course to check instructor
     const course = await CourseModel.findById(req.params.id);
     if (!course) {
-      return res.status(404).json({ error: "Course not found" });
+      return res.status(404).json({ message: "Course not found" });
     }
 
     // Authorization Check (Instructor Match)
@@ -215,7 +219,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
     ) {
       return res
         .status(403)
-        .json({ error: "You are not authorized to modify this course" });
+        .json({ message: "You are not authorized to modify this course" });
     }
 
     const { studentId } = req.params;
@@ -224,7 +228,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
     if (!course.students.includes(studentId)) {
       return res
         .status(400)
-        .json({ error: "Student is not enrolled in this course." });
+        .json({ message: "Student is not enrolled in this course." });
     }
 
     // Remove student from the course and the course from the student's courses
@@ -235,7 +239,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
     ).populate("students"); // Populate after update
 
     if (!updatedCourse) {
-      return res.status(500).json({ error: "Failed to update course" }); // More specific message
+      return res.status(500).json({ message: "Failed to update course" }); // More specific message
     }
 
     // Remove the course from the student's courses array
@@ -248,7 +252,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
     res.json(updatedCourse); // Send back the updated course
   } catch (error) {
     console.error("Error removing student from course:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message });
   }
 });
 

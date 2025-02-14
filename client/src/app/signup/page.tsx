@@ -42,7 +42,7 @@ export default function SignupForm() {
     } catch (error) {
       const errorMessage =
         error instanceof AxiosError
-          ? error.response?.data?.error || error.message
+          ? error.response?.data?.message || error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     }

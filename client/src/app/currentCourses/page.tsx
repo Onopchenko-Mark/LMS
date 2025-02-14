@@ -55,7 +55,7 @@ export default function CoursesPage() {
           if (error.status !== 404) {
             const errorMessage =
               error instanceof AxiosError
-                ? error.response?.data?.error || error.message
+                ? error.message
                 : "An unexpected error occurred.";
             toast.error(errorMessage);
           }
@@ -125,7 +125,7 @@ export default function CoursesPage() {
 
         if (contentType && contentType.includes("application/json")) {
           const data = await response.json();
-          throw new Error(data.error || "Failed to create course");
+          throw new Error(data.message || "Failed to create course");
         } else {
           const text = await response.text();
           throw new Error(text || "Failed to create course");
@@ -137,8 +137,8 @@ export default function CoursesPage() {
       //setCreating(false);
     } catch (error) {
       const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data?.error || error.message
+        error instanceof Error
+          ? error.message
           : "An unexpected error occurred.";
       toast.error(errorMessage);
     }
