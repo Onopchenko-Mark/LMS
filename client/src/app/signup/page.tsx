@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Input from "@/components/Inputs/Input";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
-import { Options } from "@/constants/options";
+import { RoleOptions } from "@/constants/options";
 import Select from "@/components/Select";
 import { AxiosError } from "axios";
 
@@ -73,7 +73,7 @@ export default function SignupForm() {
             label="Role"
             id="userRole"
             name="userRole"
-            options={Options}
+            options={RoleOptions}
           />
         </div>
 

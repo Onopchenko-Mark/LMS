@@ -32,7 +32,7 @@ async function startServer() {
 
   // Routes (Now have access to req.session)
   app.use("/api/", basicsRouter);
-  app.use("/courses", courseRoutes);
+  app.use("/api/courses", courseRoutes);
   app.use("/api/auth", authenticationRouter);
 
   // Debug traffic
