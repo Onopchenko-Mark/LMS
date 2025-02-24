@@ -29,12 +29,14 @@ export default function SignupForm() {
     e.preventDefault();
     setSubmitting(true);
     const username = e.currentTarget.username.value,
+      email = e.currentTarget.email.value,
       password = e.currentTarget.password.value,
       role = e.currentTarget.userRole.value;
 
     try {
       await api.post("/signup", {
         username,
+        email,
         password,
         role,
       });
@@ -72,6 +74,13 @@ export default function SignupForm() {
             name="username"
             label="Username"
             placeholder="Your Username"
+            required
+          />
+          <Input
+            type="text"
+            name="email"
+            label="Email"
+            placeholder="Your Email"
             required
           />
           <PasswordInput name="password" label="Password" />
