@@ -93,7 +93,7 @@ router.get("/public", async (req, res) => {
 });
 
 // Get all courses I am managing
-rrouter.get("/managing", async (req, res) => {
+router.get("/managing", async (req, res) => {
   try {
     // Authentication: Check if user is logged in
     if (!req.session.user) {
