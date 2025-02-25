@@ -30,15 +30,13 @@ export default function SignupForm() {
     setSubmitting(true);
     const username = e.currentTarget.username.value,
       email = e.currentTarget.email.value,
-      password = e.currentTarget.password.value,
-      role = e.currentTarget.userRole.value;
+      password = e.currentTarget.password.value;
 
     try {
       await api.post("/signup", {
         username,
         email,
         password,
-        role,
       });
       toast.success("Sign up success!");
       router.push("/login");
@@ -84,13 +82,6 @@ export default function SignupForm() {
             required
           />
           <PasswordInput name="password" label="Password" />
-
-          <Select
-            label="Role"
-            id="userRole"
-            name="userRole"
-            options={RoleOptions}
-          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">

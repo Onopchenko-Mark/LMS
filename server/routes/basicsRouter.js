@@ -5,9 +5,9 @@ import bcrypt from "bcrypt";
 const router = Router();
 router.post("/signup/", async function (req, res, next) {
   try {
-    const { username, email, password, role } = req.body;
+    const { username, email, password } = req.body;
     // error handling
-    if (!username || !email || !password || !role) {
+    if (!username || !email || !password) {
       return res.status(400).json({ message: "Missing required fields" });
     }
     //check if valid email
@@ -18,7 +18,7 @@ router.post("/signup/", async function (req, res, next) {
       }
     }
 
-    const existingUser = await UserModel.findOne({ email, role }); // Check BOTH email AND role
+    const existingUser = await UserModel.findOne({ email }); // Check BOTH email
 
     if (existingUser) {
       return res
@@ -33,11 +33,10 @@ router.post("/signup/", async function (req, res, next) {
       username,
       email,
       hash: hashedPassword,
-      role,
     });
     await newUser.save();
 
-    return res.status(201).json({ username, role }); // 201 Created status code
+    return res.status(201).json({ username }); // 201 Created status code
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: error.message });
@@ -46,9 +45,9 @@ router.post("/signup/", async function (req, res, next) {
 
 router.post("/signin", async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email, password } = req.body;
 
-    const user = await UserModel.findOne({ email, role });
+    const user = await UserModel.findOne({ email });
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
@@ -64,7 +63,6 @@ router.post("/signin", async (req, res) => {
       _id: user._id.toString(), // Store the _id as a string (important!)
       username: user.username,
       email: user.email,
-      role: user.role,
       courses: user.courses,
     };
     console.log(req.session.user);
@@ -72,8 +70,7 @@ router.post("/signin", async (req, res) => {
     return res.json({
       username: user.username,
       email: user.email,
-      role: user.role,
-    }); // Send back username and role
+    }); // Send back username
   } catch (error) {
     console.error("Error during signin:", error); // More specific error message
     res.status(500).json({ message: error.message });
@@ -101,7 +98,7 @@ router.get("/session", (req, res) => {
 
 router.patch("/users/me", async function (req, res, next) {
   try {
-    // 1. Authentication: Check if user is logged in (session exists)
+    // Authentication: Check if user is logged in (session exists)
     if (!req.session.user) {
       return res.status(401).json({
         message: "Unauthorized: Please sign in to update your profile.",
@@ -110,13 +107,11 @@ router.patch("/users/me", async function (req, res, next) {
 
     const userId = req.session.user._id; // Get user ID from session
 
-    // 2. Extract and validate data from request body
+    // Extract and validate data from request body
     const { name, email, about, password } = req.body; // Get fields from request body
     const updates = {}; // Object to hold updates to apply
 
-    console.log("Received password:", password);
-
-    // --- Validation and Sanitization (basic example, enhance as needed) ---
+    //  Validation and Sanitization
     if (name) {
       if (typeof name !== "string" || name.trim() === "") {
         return res
@@ -125,8 +120,19 @@ router.patch("/users/me", async function (req, res, next) {
       }
       updates.username = name; // Assuming 'username' field in your model is for name
     }
+
     if (email) {
-      if (typeof email !== "string" || !email.includes("@")) {
+      const existingUserWithEmail = await UserModel.findOne({ email });
+      if (existingUserWithEmail) {
+        return res.status(409).json({
+          message: "Email is either already in use or taken by another user.",
+        });
+      }
+      if (
+        typeof email !== "string" ||
+        !email.includes("@") ||
+        existingUserWithEmail
+      ) {
         // Basic email validation
         return res.status(400).json({ message: "Invalid email format." });
       }
@@ -143,7 +149,6 @@ router.patch("/users/me", async function (req, res, next) {
       if (typeof password !== "string") {
         return res.status(400).json({ message: "Password error" });
       }
-      console.log("TESTTTTT");
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(password, saltRounds); // Hash new password
       updates.hash = hashedPassword;
@@ -156,7 +161,7 @@ router.patch("/users/me", async function (req, res, next) {
         .json({ message: "Profile updated successfully (no changes made)." });
     }
 
-    // 3. Find and Update User in Database
+    // Find and Update User in Database
     const user = await UserModel.findByIdAndUpdate(
       userId,
       { $set: updates }, // Use $set to update only provided fields
@@ -167,14 +172,18 @@ router.patch("/users/me", async function (req, res, next) {
       return res.status(404).json({ message: "User not found." }); // Should not happen if session is valid, but handle just in case
     }
 
-    // 4. Respond with Success
+    // Update Session data
+    req.session.user.username = user.username; // Update username in session
+    req.session.user.email = user.email; // Update email in session
+    req.session.user.about = user.about_me;
+
+    // response
     return res.status(200).json({
       message: "Profile updated successfully!",
       user: {
         username: user.username,
         email: user.email,
         about: user.about,
-        role: user.role,
         courses: user.courses,
       },
     });

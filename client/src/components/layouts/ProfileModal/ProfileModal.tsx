@@ -13,8 +13,8 @@ import toast from "react-hot-toast";
 interface ProfileUpdateData {
   name: string;
   email: string;
-  about?: string; // Optional 'about' field
-  password?: string; // Optional 'password' field
+  about?: string;
+  password?: string;
 }
 
 type ProfileModalProps = {
@@ -114,9 +114,10 @@ const ProfileModal = ({
           </form>
 
           <div className="w-full h-fit flex flex-col gap-2">
-            <input
+            <Input
+              label={"Password"}
+              name={"password"}
               required
-              className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] justify-start label items-center gap-2.5 inline-flex"
               placeholder="**************"
               type="password"
               value={passwordInputValue} // Bind state value

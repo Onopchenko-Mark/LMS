@@ -30,14 +30,12 @@ export default function LoginPage() {
     e.preventDefault();
     setSubmitting(true);
     const email = e.currentTarget.email.value,
-      password = e.currentTarget.password.value,
-      role = e.currentTarget.userRole.value;
+      password = e.currentTarget.password.value;
 
     try {
       const response = await api.post("/signin", {
         email,
         password,
-        role,
       });
       login(response.data.username, response.data.email);
     } catch (error) {
@@ -82,13 +80,6 @@ export default function LoginPage() {
               Forgot Password?
             </div>
           </div>
-
-          <Select
-            label="Role"
-            id="userRole"
-            name="userRole"
-            options={RoleOptions}
-          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">
