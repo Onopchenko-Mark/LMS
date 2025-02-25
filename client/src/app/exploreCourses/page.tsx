@@ -23,9 +23,14 @@ const ExplorePage = () => {
       {/*TODO: Add Searched Courses Here*/}
 
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
-        <ExploreCourseCard />
-        <ExploreCourseCard />
-        <ExploreCourseCard />
+        <ExploreCourseCard
+          title={""}
+          description={""}
+          prerequisities={["typescript"]}
+          price={0}
+          lessons={0}
+          duration={""}
+        />
       </div>
     </div>
   );
