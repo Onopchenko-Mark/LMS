@@ -73,7 +73,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// NEW ENDPOINT: Get all public courses
+// Get all public courses
 router.get("/public", async (req, res) => {
   try {
     const publicCourses = await CourseModel.find({ type: "public" });
@@ -84,9 +84,39 @@ router.get("/public", async (req, res) => {
         .json({ message: "No public courses found." });
     }
 
+    // Respond with the courses
     res.json(publicCourses);
   } catch (error) {
     console.error("Error getting public courses:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get all courses I am managing
+rrouter.get("/managing", async (req, res) => {
+  try {
+    // Authentication: Check if user is logged in
+    if (!req.session.user) {
+      return res.status(401).json({ message: "Unauthorized: Please sign in." });
+    }
+
+    const instructorId = req.session.user._id; // Get instructor ID from session
+
+    // Find courses where the instructor field matches the logged-in user's ID
+    const instructorCourses = await CourseModel.find({
+      instructor: instructorId,
+    });
+
+    if (!instructorCourses || instructorCourses.length === 0) {
+      return res
+        .status(204) // No Content - successful request, but no courses found for this instructor
+        .json({ message: "No courses found for this instructor." });
+    }
+
+    // Respond with the courses
+    res.json(instructorCourses);
+  } catch (error) {
+    console.error("Error getting instructor courses:", error);
     res.status(500).json({ message: error.message });
   }
 });
