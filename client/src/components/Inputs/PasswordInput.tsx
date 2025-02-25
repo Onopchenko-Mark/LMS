@@ -3,6 +3,8 @@ import { FC } from "react";
 type PasswordInputProps = {
   // value: string;
   // onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  value?: string; // Allow external control
+  onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void; // Handle input changes
   name?: string;
   label?: string;
   className?: string;
@@ -11,6 +13,8 @@ type PasswordInputProps = {
 const PasswordInput: FC<PasswordInputProps> = ({
   // value,
   // onChange,
+  value = "", // Default empty string
+  onChange,
   name = "password",
   label = "Password",
   className = "",

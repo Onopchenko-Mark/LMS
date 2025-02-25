@@ -11,11 +11,11 @@ router.post("/", async (req, res) => {
     const { courseID, ...otherCourseData } = req.body;
 
     // Authorization Check (Instructor Only)
-    if (req.session.user.role !== "instructor") {
-      return res
-        .status(403)
-        .json({ message: "Only instructors can create courses" });
-    }
+    // if (req.session.user.role !== "instructor") {
+    //   return res
+    //     .status(403)
+    //     .json({ message: "Only instructors can create courses" });
+    // }
 
     // Check if a course with the given courseID already exists
     const existingCourse = await CourseModel.findOne({ courseID });
@@ -51,8 +51,8 @@ router.get("/", async (req, res) => {
       req.session.user.courses.length === 0
     ) {
       return res
-        .status(404)
-        .json({ message: "No courses found for this user" }); // Or 204 No Content if preferred
+        .status(204)
+        .json({ message: "No courses found for this user" });
     }
 
     // Find courses that are in the user's courses array
@@ -69,6 +69,54 @@ router.get("/", async (req, res) => {
     res.json(courses);
   } catch (error) {
     console.error("Error getting courses:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get all public courses
+router.get("/public", async (req, res) => {
+  try {
+    const publicCourses = await CourseModel.find({ type: "public" });
+
+    if (!publicCourses || publicCourses.length === 0) {
+      return res
+        .status(204) // No Content - request was successful, but no content to send back
+        .json({ message: "No public courses found." });
+    }
+
+    // Respond with the courses
+    res.json(publicCourses);
+  } catch (error) {
+    console.error("Error getting public courses:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get all courses I am managing
+router.get("/managing", async (req, res) => {
+  try {
+    // Authentication: Check if user is logged in
+    if (!req.session.user) {
+      return res.status(401).json({ message: "Unauthorized: Please sign in." });
+    }
+
+    const instructorId = req.session.user._id; // Get instructor ID from session
+
+    // Find courses where the instructor field matches the logged-in user's ID
+    const instructorCourses = await CourseModel.find({
+      instructor: instructorId,
+    });
+
+    if (!instructorCourses || instructorCourses.length === 0) {
+      return res
+        .status(204) // No Content - successful request, but no courses found for this instructor
+        .json({ message: "No courses found for this instructor." });
+    }
+
+    // Respond with the courses
+    res.json(instructorCourses);
+  } catch (error) {
+    console.error("Error getting instructor courses:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -165,9 +213,9 @@ router.post("/:id/students/:studentId", async (req, res) => {
 
     const studentId = req.params.studentId;
 
-    // Verify the studentId and role
+    // Verify the studentId
     const studentUser = await UserModel.findById(studentId);
-    if (!studentUser || studentUser.role !== "student") {
+    if (!studentUser) {
       return res
         .status(400)
         .json({ message: "Invalid studentId. User is not a student." });
