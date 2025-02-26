@@ -8,7 +8,7 @@ type ExploreCourseCardProps = {
   title: string;
   // imageSrc: string;
   description: string;
-  prerequisities: string[];
+  prerequisites: string[];
   price: number;
   level?: string;
   lessons: number;
@@ -18,7 +18,7 @@ type ExploreCourseCardProps = {
 const ExploreCourseCard = ({
   title,
   description,
-  prerequisities,
+  prerequisites,
   price,
   level,
   lessons,
@@ -31,7 +31,7 @@ const ExploreCourseCard = ({
   return (
     <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
       {/* PREREQUISITE ICONS */}
-      <CardPrerequisites prerequisites={prerequisities} />
+      <CardPrerequisites prerequisites={prerequisites} />
 
       {/* HEART ICON */}
       <IconButton icon={"heart"} className="absolute top-4 right-4" />

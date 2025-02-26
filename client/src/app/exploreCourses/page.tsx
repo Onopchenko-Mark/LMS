@@ -36,7 +36,7 @@ const ExplorePage = () => {
               <ExploreCourseCard
                 title={course.name}
                 description={course.description ? course.description : ""}
-                prerequisities={["typescript"]}
+                prerequisites={["typescript"]}
                 price={0}
                 lessons={0}
                 duration={"1 week"}
