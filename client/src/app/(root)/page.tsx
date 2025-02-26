@@ -30,6 +30,7 @@ const LandingPage = () => {
           placeholder={"Find the course that's right for you"}
           onChange={(e) => setSearch(e.target.value)}
           value={search}
+          onClick={() => setSearch("")}
         />
 
         {/* Floating Texts */}

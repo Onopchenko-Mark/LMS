@@ -5,10 +5,16 @@ import Button from "../Buttons/Button";
 type SearchBarProps = {
   placeholder: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onClick: () => void;
   value: string;
 };
 
-const SearchBar = ({ placeholder, onChange, value }: SearchBarProps) => {
+const SearchBar = ({
+  placeholder,
+  onChange,
+  onClick,
+  value,
+}: SearchBarProps) => {
   // the -5 is to adjust the spacing of the input field
   const placeholderLength = placeholder.length - 5;
   return (
@@ -20,7 +26,7 @@ const SearchBar = ({ placeholder, onChange, value }: SearchBarProps) => {
         value={value}
         onChange={onChange}
       />
-      <Button text={"Search"} appearanceType={"normal"} />
+      <Button text={"Search"} appearanceType={"normal"} onClick={onClick} />
     </div>
   );
 };
