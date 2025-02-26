@@ -1,5 +1,6 @@
 "use client";
 
+import CreateCourseCard from "@/components/CourseCards/CreateCourseCard";
 import ManageCourseCard from "@/components/CourseCards/ManageCourseCard";
 import { useFetchManagingCourses } from "@/hooks/useFetchManagingCourses";
 import { Course } from "@/schema/course";
@@ -36,7 +37,12 @@ const ManagePage = () => {
       <div className="ml-[10vw]">
         <h3>Draft Courses</h3>
 
-        {/* TODO: Draft Courses */}
+        <div className="grid grid-cols-4 gap-6">
+          {/* TODO: Navigation to Create Course Page */}
+          <CreateCourseCard onClick={() => {}} />
+
+          {/* TODO: Draft Courses */}
+        </div>
       </div>
 
       <div className="ml-[10vw]">
