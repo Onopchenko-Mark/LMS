@@ -2,33 +2,14 @@
 
 import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 import SearchBar from "@/components/Inputs/SearchBar";
+import { useFetchPublicCourses } from "@/hooks/useFetchPublicCourses";
 import { Course } from "@/schema/course";
-import api from "@/utils/axiosInstance";
-import { AxiosError } from "axios";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { useState } from "react";
 
 const ExplorePage = () => {
   const [search, setSearch] = useState<string>("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
-  const [publicCourses, setPublicCourses] = useState<Course[]>([]);
-
-  useEffect(() => {
-    const getPublicCourses = async () => {
-      try {
-        const response = await api.get("/courses/public");
-        setPublicCourses(response.data ? response.data : []);
-      } catch (error) {
-        const errorMessage =
-          error instanceof AxiosError
-            ? error.response?.data?.message || error.message
-            : "An unexpected error occurred.";
-        toast.error(errorMessage);
-      }
-    };
-
-    getPublicCourses();
-  }, []);
+  const publicCourses = useFetchPublicCourses();
 
   return (
     <div className="pt-[20vh] flex items-center justify-center flex-col gap-24">
@@ -45,8 +26,6 @@ const ExplorePage = () => {
         />
       </header>
 
-      {/*TODO: Add Searched Courses Here*/}
-
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
         {publicCourses
           .filter((course: Course) =>
@@ -60,7 +39,7 @@ const ExplorePage = () => {
                 prerequisities={["typescript"]}
                 price={0}
                 lessons={0}
-                duration={""}
+                duration={"1 week"}
               />
             </div>
           ))}

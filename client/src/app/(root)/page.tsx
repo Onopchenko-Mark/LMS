@@ -3,11 +3,14 @@ import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
 import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
-import ManageCourseCard from "@/components/CourseCards/ManageCourseCard";
-import CurrentCourseCard from "@/components/CourseCards/CurrentCourseCard";
+import { useFetchPublicCourses } from "@/hooks/useFetchPublicCourses";
+import { Course } from "@/schema/course";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");
+  const [bufferSearch, setBufferSearch] = useState<string>("");
+  const publicCourses = useFetchPublicCourses();
+
   return (
     <>
       <div className="pt-[20vh] flex items-center justify-center flex-col gap-6">
@@ -28,9 +31,9 @@ const LandingPage = () => {
 
         <SearchBar
           placeholder={"Find the course that's right for you"}
-          onChange={(e) => setSearch(e.target.value)}
-          value={search}
-          onClick={() => setSearch("")}
+          onChange={(e) => setBufferSearch(e.target.value)}
+          value={bufferSearch}
+          onClick={() => setSearch(bufferSearch)}
         />
 
         {/* Floating Texts */}
@@ -47,32 +50,22 @@ const LandingPage = () => {
       </div>
 
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6 pt-24">
-        <ExploreCourseCard
-          title={"Sample Course"}
-          description={
-            "blah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blahblah blah blah"
-          }
-          prerequisities={["typescript"]}
-          price={49}
-          lessons={2}
-          duration={"4 weeks"}
-        />
-        <ManageCourseCard
-          title={"Sample Course"}
-          status={"Draft"}
-          students={121}
-          price={49}
-          level="Beginner"
-          lessons={12}
-          duration={"4 weeks"}
-        />
-        <CurrentCourseCard
-          title={"Sample Course"}
-          description={"asdfsdfasdfsadfasdfsadfsafsfas"}
-          lessonsComplete={10}
-          lessons={20}
-          notifications={0}
-        />
+        {publicCourses
+          .filter((course: Course) =>
+            course.name.toLowerCase().includes(search.toLowerCase())
+          )
+          .map((course: Course, index: number) => (
+            <div key={index}>
+              <ExploreCourseCard
+                title={course.name}
+                description={course.description ? course.description : ""}
+                prerequisities={["typescript"]}
+                price={0}
+                lessons={0}
+                duration={"1 week"}
+              />
+            </div>
+          ))}
       </div>
     </>
   );
