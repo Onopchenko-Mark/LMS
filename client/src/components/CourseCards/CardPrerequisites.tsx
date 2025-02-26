@@ -27,7 +27,7 @@ const CardPrerequisites = ({ prerequisites }: CardPrerequisitesProps) => {
   }, [prerequisites]);
 
   return (
-    <div className="absolute z-50 top-4 left-4 flex flex-col gap-2 items-center w-10">
+    <div className="absolute top-4 left-4 flex flex-col gap-2 items-center w-10">
       {imageSrcs.slice(0, 3).map((imageSrc, index) => (
         <div
           className="w-full aspect-square bg-white/60 p-1 outline outline-white/50 rounded-sm shadow-small backdrop-blur-lg before:absolute before:z-10 before:inset-0 before:shadow-[inset_0px_0px_8_rgba(255,255,255,0.9)]"

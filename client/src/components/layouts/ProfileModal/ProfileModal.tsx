@@ -2,7 +2,6 @@
 import Button from "@/components/Buttons/Button";
 import IconButton from "@/components/Buttons/IconButton";
 import Input from "@/components/Inputs/Input";
-import PasswordInput from "@/components/Inputs/PasswordInput";
 import TextArea from "@/components/Inputs/TextArea";
 import { Dispatch, SetStateAction, useState } from "react";
 import api from "@/utils/axiosInstance";
@@ -29,7 +28,7 @@ const ProfileModal = ({
   // Define handleSaveProfile inside the component scope
   const handleSaveProfile = async (profileData: ProfileUpdateData) => {
     try {
-      const response = await api.patch("/users/me", profileData); // Use api instance
+      await api.patch("/users/me", profileData); // Use api instance
       toast.success("Profile updated successfully!");
       setIsProfileOpen(false); // Close the modal after saving
     } catch (error) {
@@ -63,7 +62,7 @@ const ProfileModal = ({
 
   return (
     <div
-      className="absolute w-full h-full backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
+      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
       style={{
         background:
           "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",

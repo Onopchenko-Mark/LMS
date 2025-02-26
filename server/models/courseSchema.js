@@ -38,6 +38,16 @@ const courseSchema = new Schema({
     },
   ],
   createdAt: { type: Date, default: Date.now },
+  startDate: { type: Date },
+  endDate: {
+    type: Date,
+    validate: [
+      function (value) {
+        return this.startDate && value > this.startDate;
+      },
+      "End date must be after start date",
+    ],
+  },
 });
 
 courseSchema.pre("save", function (next) {
