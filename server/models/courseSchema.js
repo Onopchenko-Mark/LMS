@@ -37,7 +37,6 @@ const courseSchema = new Schema({
       ref: "Post",
     },
   ],
-  createdAt: { type: Date, default: Date.now },
   startDate: { type: Date },
   endDate: {
     type: Date,
@@ -48,6 +47,8 @@ const courseSchema = new Schema({
       "End date must be after start date",
     ],
   },
+
+  timestamps: true, // Enable timestamps here (tracks createdAt, and updatedAt)
 });
 
 courseSchema.pre("save", function (next) {
