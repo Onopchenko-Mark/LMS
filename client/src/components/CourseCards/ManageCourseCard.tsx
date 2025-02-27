@@ -5,6 +5,7 @@ import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 
 type ManageCourseCardProps = {
+  courseId: string;
   title: string;
   // imageSrc: string;
   status: "Draft" | "Published" | "Archived";
@@ -18,6 +19,7 @@ type ManageCourseCardProps = {
 };
 
 const ManageCourseCard = ({
+  courseId,
   title,
   status,
   students,
@@ -91,7 +93,7 @@ const ManageCourseCard = ({
               2025-06-23
             </div>
           </div>
-          <LinkButton text={"Enter"} href={"/course"} />
+          <LinkButton text={"Enter"} href={`/course/${courseId}`} />
         </div>
       </div>
     </div>

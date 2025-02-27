@@ -22,6 +22,7 @@ const ManagePage = () => {
           {managingCourses.map((course, index) => (
             <div key={index}>
               <ManageCourseCard
+                courseId={course._id}
                 title={course.name}
                 status={"Published"}
                 students={course.students.length}

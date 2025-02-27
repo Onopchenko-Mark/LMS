@@ -63,6 +63,7 @@ const LandingPage = () => {
                 price={0}
                 lessons={0}
                 duration={"1 week"}
+                courseId={course._id}
               />
             </div>
           ))}

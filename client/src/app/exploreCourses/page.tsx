@@ -34,6 +34,7 @@ const ExplorePage = () => {
           .map((course: Course, index: number) => (
             <div key={index}>
               <ExploreCourseCard
+                courseId={course._id}
                 title={course.name}
                 description={course.description ? course.description : ""}
                 prerequisites={["typescript"]}

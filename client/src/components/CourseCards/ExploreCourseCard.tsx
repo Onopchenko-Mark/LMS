@@ -5,6 +5,7 @@ import DetailsRow from "./DetailsRow";
 import CardPrerequisites from "./CardPrerequisites";
 
 type ExploreCourseCardProps = {
+  courseId: string;
   title: string;
   // imageSrc: string;
   description: string;
@@ -16,6 +17,7 @@ type ExploreCourseCardProps = {
 };
 
 const ExploreCourseCard = ({
+  courseId,
   title,
   description,
   prerequisites,
@@ -67,7 +69,7 @@ const ExploreCourseCard = ({
             <DetailsRow text={duration} icon={"duration"} />
           </div>
           {/* BUTTON SECTION */}
-          <LinkButton text={"Enrol Now"} href={"/course"} />
+          <LinkButton text={"Enrol Now"} href={`/course/${courseId}`} />
         </div>
       </div>
     </div>
