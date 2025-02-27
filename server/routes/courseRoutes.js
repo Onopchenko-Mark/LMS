@@ -147,8 +147,8 @@ router.put("/:id", async (req, res) => {
   try {
     const updatedCourse = await CourseModel.findByIdAndUpdate(
       req.params.id,
-      req.body, // Update with data from the request body
-      { new: true, runValidators: true, timestamps: true } // Return the updated course and validate
+      { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
+      { new: true, runValidators: true } // Return the updated course and validate
     );
     if (!updatedCourse) {
       return res.status(404).json({ message: "Course not found" });
