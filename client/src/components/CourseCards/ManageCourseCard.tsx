@@ -91,7 +91,7 @@ const ManageCourseCard = ({
               2025-06-23
             </div>
           </div>
-          <LinkButton text={"Enrol Now"} href={"/course"} />
+          <LinkButton text={"Enter"} href={"/course"} />
         </div>
       </div>
     </div>

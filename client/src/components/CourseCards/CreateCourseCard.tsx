@@ -20,9 +20,9 @@ const CreateCourseCard = ({ onClick }: CreateCourseCardProps) => {
             <path
               d="M48 20V76M20 48H76"
               stroke="#6870C0"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
           </svg>
         </div>

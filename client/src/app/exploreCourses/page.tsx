@@ -12,7 +12,7 @@ const ExplorePage = () => {
   const publicCourses = useFetchPublicCourses();
 
   return (
-    <div className="pt-[20vh] flex items-center justify-center flex-col gap-24">
+    <div className="pt-[20vh] pb-[20vh] flex items-center justify-center flex-col gap-24">
       {/* title */}
       <header className="flex items-center justify-center flex-col gap-6">
         <h1 className="text-center">Explore Courses</h1>
