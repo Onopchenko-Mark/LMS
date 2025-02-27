@@ -16,6 +16,7 @@ type ManageCourseCardProps = {
   level?: "Beginner" | "Intermediate" | "Advanced";
   lessons: number;
   duration: string;
+  updatedDate: string;
 };
 
 const ManageCourseCard = ({
@@ -29,6 +30,7 @@ const ManageCourseCard = ({
   level,
   lessons,
   duration,
+  updatedDate,
 }: ManageCourseCardProps) => {
   return (
     <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
@@ -90,7 +92,7 @@ const ManageCourseCard = ({
             <History color="var(--black-100)" />
             <div className="label-sm">
               Updated: <br />
-              2025-06-23
+              {updatedDate}
             </div>
           </div>
           <LinkButton text={"Enter"} href={`/course/${courseId}`} />

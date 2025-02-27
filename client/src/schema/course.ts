@@ -10,4 +10,5 @@ export type Course = {
   assignments: [{ _id: string; title: string }];
   posts: [{ _id: string; title: string }];
   createdAt: string;
+  updatedAt: string;
 };

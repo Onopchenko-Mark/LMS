@@ -34,6 +34,7 @@ export default function CoursesPage() {
       | "assignments"
       | "posts"
       | "createdAt"
+      | "updatedAt"
     >
   >({
     courseID: "",

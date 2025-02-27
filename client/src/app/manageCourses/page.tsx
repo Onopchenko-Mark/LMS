@@ -7,16 +7,17 @@ import { Course } from "@/schema/course";
 
 const ManagePage = () => {
   const managingCourses: Course[] = useFetchManagingCourses();
+  console.log(managingCourses);
 
   return (
     <div className="pt-[20vh] pb-[20vh] flex flex-col gap-24">
       {/* title */}
       <header className="flex items-center justify-center flex-col gap-6">
-        <h1 className="text-center">Explore Courses</h1>
+        <h1 className="text-center">Courses You Managing</h1>
       </header>
 
       <div className="ml-[10vw] mr-[10vw]">
-        <h3>Courses You Managing</h3>
+        <h3>Published Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
           {managingCourses.map((course, index) => (
@@ -29,6 +30,9 @@ const ManagePage = () => {
                 price={0}
                 lessons={0}
                 duration={""}
+                updatedDate={
+                  course.updatedAt ? course.updatedAt.split("T")[0] : ""
+                }
               />
             </div>
           ))}
