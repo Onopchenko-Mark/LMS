@@ -37,7 +37,6 @@ const courseSchema = new Schema({
       ref: "Post",
     },
   ],
-  createdAt: { type: Date, default: Date.now },
   startDate: { type: Date },
   endDate: {
     type: Date,
@@ -48,6 +47,9 @@ const courseSchema = new Schema({
       "End date must be after start date",
     ],
   },
+
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
 });
 
 courseSchema.pre("save", function (next) {

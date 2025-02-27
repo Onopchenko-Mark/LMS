@@ -34,6 +34,7 @@ export default function CoursesPage() {
       | "assignments"
       | "posts"
       | "createdAt"
+      | "updatedAt"
     >
   >({
     courseID: "",
@@ -41,7 +42,7 @@ export default function CoursesPage() {
     description: "",
     type: "public",
   });
-  const [creating, setCreating] = useState(false);
+  const [creating] = useState(false);
 
   useEffect(() => {
     const fetchCourses = async () => {

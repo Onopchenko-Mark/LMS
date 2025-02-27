@@ -12,7 +12,7 @@ const ExplorePage = () => {
   const publicCourses = useFetchPublicCourses();
 
   return (
-    <div className="pt-[20vh] flex items-center justify-center flex-col gap-24">
+    <div className="pt-[20vh] pb-[20vh] flex items-center justify-center flex-col gap-24">
       {/* title */}
       <header className="flex items-center justify-center flex-col gap-6">
         <h1 className="text-center">Explore Courses</h1>
@@ -34,6 +34,7 @@ const ExplorePage = () => {
           .map((course: Course, index: number) => (
             <div key={index}>
               <ExploreCourseCard
+                courseId={course._id}
                 title={course.name}
                 description={course.description ? course.description : ""}
                 prerequisites={["typescript"]}
