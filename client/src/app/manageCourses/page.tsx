@@ -7,7 +7,6 @@ import { Course } from "@/schema/course";
 
 const ManagePage = () => {
   const managingCourses: Course[] = useFetchManagingCourses();
-  console.log(managingCourses);
 
   return (
     <div className="pt-[20vh] pb-[20vh] flex flex-col gap-24">
