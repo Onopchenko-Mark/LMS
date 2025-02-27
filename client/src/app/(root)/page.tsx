@@ -49,7 +49,7 @@ const LandingPage = () => {
         />
       </div>
 
-      <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6 pt-24">
+      <div className="pb-[20vh] w-full h-fit grid grid-cols-3 px-[10%] gap-6 pt-24">
         {publicCourses
           .filter((course: Course) =>
             course.name.toLowerCase().includes(search.toLowerCase())

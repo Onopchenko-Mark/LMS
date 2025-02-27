@@ -15,10 +15,10 @@ const ManagePage = () => {
         <h1 className="text-center">Explore Courses</h1>
       </header>
 
-      <div className="ml-[10vw]">
-        <h3>Published Courses</h3>
+      <div className="ml-[10vw] mr-[10vw]">
+        <h3>Courses You Managing</h3>
 
-        <div className="grid grid-cols-4 gap-6">
+        <div className="w-full h-fit grid grid-cols-3 gap-6">
           {managingCourses.map((course, index) => (
             <div key={index}>
               <ManageCourseCard
