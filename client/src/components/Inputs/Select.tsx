@@ -1,24 +1,27 @@
-import { TextareaHTMLAttributes } from "react";
+import { FC } from "react";
+import InputWrapper from "./InputWrapper";
+import { SelectInputProps } from "./types";
 
-type SelectProps = {
-  label: string;
-  id: string;
-  name: string;
-  options: { value: string; label: string }[];
-} & TextareaHTMLAttributes<HTMLSelectElement>;
-
-const Select = ({ label, id, name, options, ...props }: SelectProps) => {
+const Select: FC<SelectInputProps> = ({
+  label,
+  name,
+  required,
+  extendedLabel,
+  description,
+  options,
+  ...props
+}) => {
   return (
-    <div className="flex flex-col gap-1 w-full">
-      <label
-        className="label-sm text-lms-black-600 font-semibold"
-        htmlFor="userRole"
-      >
-        {label}
-      </label>
+    <InputWrapper
+      label={label}
+      name={name}
+      required={required}
+      extendedLabel={extendedLabel}
+      description={description}
+    >
       <select
         className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] label"
-        id={id}
+        id={name}
         name={name}
         {...props}
       >
@@ -28,7 +31,7 @@ const Select = ({ label, id, name, options, ...props }: SelectProps) => {
           </option>
         ))}
       </select>
-    </div>
+    </InputWrapper>
   );
 };
 

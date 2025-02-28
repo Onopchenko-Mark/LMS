@@ -37,7 +37,7 @@ const NavElement = ({
 
   return (
     <div
-      className={`h-fit w-full px-4 py-3 bg-white/10 rounded-lg shadow-md inset-shadow-[0px_0px_32px_0px_rgba(255,255,255,0.25)] border-2 border-white/50 justify-start items-center gap-4 inline-flex cursor-pointer ${
+      className={`relative h-fit w-full px-4 py-3 bg-white/10 rounded-lg shadow-md inset-shadow-[0px_0px_32px_0px_rgba(255,255,255,0.25)] backdrop-blur-md border-2 border-white/50 justify-start items-center gap-4 inline-flex cursor-pointer before:z-10 before:content-[''] before:absolute before:inset-0 before:shadow-[inner_0px_0px_32px_rgba(255,255,255,0.9)] ${
         active ? "shadow-lg" : ""
       }`}
       onClick={() => {

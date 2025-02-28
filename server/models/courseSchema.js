@@ -7,6 +7,7 @@ const courseSchema = new Schema({
   name: { type: String, required: true },
   description: { type: String, trim: true },
   type: { type: String, default: "public" },
+  price: { type: Number, default: 0 },
 
   instructor: {
     type: Schema.Types.ObjectId, // Use Schema.Types.ObjectId
@@ -25,6 +26,18 @@ const courseSchema = new Schema({
       ref: "User",
     },
   ],
+  difficulty: {
+    type: String,
+    enum: ["Beginner", "Intermediate", "Advanced"], // Restrict values
+    default: "Beginner",
+  },
+  prerequisites: [
+    {
+      type: Schema.Types.ObjectId,
+      ref: "Course", // Reference the Course model itself
+    },
+  ],
+
   assignments: [
     {
       type: Schema.Types.ObjectId,

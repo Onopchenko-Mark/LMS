@@ -1,11 +1,9 @@
 import Image from "next/image";
 import IconButton from "../Buttons/IconButton";
-import LinkButton from "../Buttons/LinkButton";
-import DetailsRow from "./DetailsRow";
 import ProgressBar from "../ProgressBar";
 import { Layers2 } from "lucide-react";
 
-type ExploreCourseCardProps = {
+type CurrentCourseCardProps = {
   title: string;
   // imageSrc: string;
   description: string;
@@ -14,13 +12,13 @@ type ExploreCourseCardProps = {
   notifications: number;
 };
 
-const ExploreCourseCard = ({
+const CurrentCourseCard = ({
   title,
   description,
   notifications,
   lessons,
   lessonsComplete,
-}: ExploreCourseCardProps) => {
+}: CurrentCourseCardProps) => {
   // Crops very long descriptions
   description =
     description.length >= 70 ? `${description.slice(0, 67)}...` : description;
@@ -69,4 +67,4 @@ const ExploreCourseCard = ({
   );
 };
 
-export default ExploreCourseCard;
+export default CurrentCourseCard;

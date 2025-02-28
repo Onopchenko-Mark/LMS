@@ -50,7 +50,7 @@ h3 {
 }
 
 .label-sm {
-  @apply text-sm font-light font-inter tracking-tighter text-lms-black-100;
+  @apply text-sm font-medium font-inter tracking-tighter text-lms-black-100;
 }
 
 .label {

@@ -14,6 +14,7 @@ type ExploreCourseCardProps = {
   level?: string;
   lessons: number;
   duration: string;
+  className?: string;
 };
 
 const ExploreCourseCard = ({
@@ -25,13 +26,16 @@ const ExploreCourseCard = ({
   level,
   lessons,
   duration,
+  className,
 }: ExploreCourseCardProps) => {
   // Crops very long descriptions
   description =
     description.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   return (
-    <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
+    <div
+      className={`${className} w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large`}
+    >
       {/* PREREQUISITE ICONS */}
       <CardPrerequisites prerequisites={prerequisites} />
 
@@ -51,8 +55,12 @@ const ExploreCourseCard = ({
         {/* TITLE SECTION */}
         <div className="flex w-full justify-between items-start gap-4">
           <div className="h-fit flex-col justify-start items-start flex gap-2">
-            <h3 className="text-lms-purple-500">{title}</h3>
-            <div className="label-sm text-lms-black-200">{description}</div>
+            <h3 className="text-lms-purple-500 text-wrap break-words whitespace-normal break-all">
+              {title}
+            </h3>
+            <div className="label-sm text-lms-black-200 text-wrap break-words whitespace-normal break-all">
+              {description}
+            </div>
           </div>
           <h3 className="text-lms-purple-500 font-semibold">${price}</h3>
         </div>
