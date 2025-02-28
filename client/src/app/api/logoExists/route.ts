@@ -2,8 +2,8 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 
-// Checks if a given image exists inside of the public folder
-// used in CardPrerequisites.tsx component, for instance
+// Checks if a given image exists inside of the 'public/images/logos' folder
+// used in CardPrerequisites.tsx component for instance
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const name = searchParams.get("name");
