@@ -43,7 +43,7 @@ const ManagePage = () => {
 
         <div className="grid grid-cols-4 gap-6">
           {/* TODO: Navigation to Create Course Page */}
-          <CreateCourseCard onClick={() => {}} />
+          <CreateCourseCard />
 
           {/* TODO: Draft Courses */}
         </div>
