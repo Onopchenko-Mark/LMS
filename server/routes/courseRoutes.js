@@ -324,10 +324,16 @@ router.post("/:id/join", async (req, res) => {
     }
 
     // Check if the user is already enrolled
-    if (course.students.includes(userId)) {
+    if (
+      course.students.includes(userId) ||
+      course.instructor.toString() === userId
+    ) {
       return res
         .status(409)
-        .json({ message: "You are already enrolled in this course." }); // 409 Conflict
+        .json({
+          message:
+            "You cannot join this course as you are already enrolled or you are the instructor.",
+        }); // 409 Conflict - Already enrolled or instructor
     }
 
     // Enroll the student in the course AND add course to student's courses
