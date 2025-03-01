@@ -1,12 +1,12 @@
-type CreateCourseCardProps = {
-  onClick: () => void;
-};
+import { useRouter } from "next/navigation";
 
-const CreateCourseCard = ({ onClick }: CreateCourseCardProps) => {
+const CreateCourseCard = () => {
+  const router = useRouter();
+
   return (
     <button
       className="relative w-full h-full overflow-hidden grid rounded-xl shadow-[0px_0px_8px_rgba(104,112,192,0.30)] justify-center items-center gap-2.5 border-[2px] border-[#565DA1]"
-      onClick={onClick}
+      onClick={() => router.push("/createCourse")}
     >
       <div className="flex flex-col justify-start items-center">
         <div data-svg-wrapper className="relative">

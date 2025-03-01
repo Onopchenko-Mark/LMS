@@ -42,7 +42,6 @@ const CreateCoursePage = () => {
             <TextArea
               label="Description"
               name="description"
-              type="text"
               required
               extendedLabel="50 words max"
               placeholder="This course teaches ..."
@@ -155,6 +154,7 @@ const CreateCoursePage = () => {
           lessons={0}
           duration={""}
           className="sticky top-[10vh]"
+          courseId={""}
         />
       </div>
     </main>
