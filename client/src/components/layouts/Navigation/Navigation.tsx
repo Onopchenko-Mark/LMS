@@ -29,6 +29,7 @@ const Navigation = () => {
   const [selected, setSelected] = useState<NavMenus>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
+  const [username, setUsername] = useState<string>("");
 
   // Set selected based on current path
   const currentPath = usePathname();
@@ -43,22 +44,24 @@ const Navigation = () => {
   const { user, logout } = useAuth();
   const router = useRouter();
 
-  // Fetch user profile to get profile picture
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      try {
-        const response = await api.get("/session");
-        if (response.data && response.data.user) {
-          const userData = response.data.user;
-          setProfilePicture(userData.profilePicture || null); // Set base64 profile picture
-        }
-      } catch (error) {
-        console.error("Failed to load profile information.");
+  // Function to fetch user profile
+  const fetchUserProfile = async () => {
+    try {
+      const response = await api.get("/session");
+      if (response.data && response.data.user) {
+        const userData = response.data.user;
+        setProfilePicture(userData.profilePicture || null); // Set profile picture
+        setUsername(userData.username); // Set username
       }
-    };
+    } catch (error) {
+      console.error("Failed to load profile information.");
+    }
+  };
 
+  useEffect(() => {
     if (user) {
-      fetchUserProfile();
+      setUsername(user.username); // Set initial username from user object
+      fetchUserProfile(); // Fetch latest profile info
     }
   }, [user]);
 
@@ -74,6 +77,7 @@ const Navigation = () => {
         <ProfileModal
           handleLogout={handleLogOut}
           setIsProfileOpen={setIsProfileOpen}
+          refreshUserProfile={fetchUserProfile}
         />
       )}
       {/* Navigation */}
@@ -93,8 +97,8 @@ const Navigation = () => {
                 <div className="w-full h-full bg-[#d9d9d9]" />
               )}
             </div>
-
-            <div className="label-bold">{user.username}</div>
+            <div className="label-bold">{username}</div>{" "}
+            {/* Render local username state */}
           </div>
 
           <IconButton icon="settings" onClick={() => setIsProfileOpen(true)} />

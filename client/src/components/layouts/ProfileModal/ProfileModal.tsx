@@ -26,11 +26,13 @@ interface UserProfileData {
 type ProfileModalProps = {
   setIsProfileOpen: Dispatch<SetStateAction<boolean>>;
   handleLogout: () => void;
+  refreshUserProfile: () => Promise<void>;
 };
 
 const ProfileModal = ({
   setIsProfileOpen,
   handleLogout,
+  refreshUserProfile, // The refresh function
 }: ProfileModalProps) => {
   const handleSaveProfile = async (formData: FormData) => {
     try {
@@ -41,6 +43,7 @@ const ProfileModal = ({
       });
       toast.success("Profile updated successfully!");
       setIsProfileOpen(false);
+      await refreshUserProfile(); // Refresh the user profile after updating
     } catch (error) {
       const errorMessage =
         error instanceof AxiosError
