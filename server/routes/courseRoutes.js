@@ -10,13 +10,6 @@ router.post("/", async (req, res) => {
   try {
     const { courseID, ...otherCourseData } = req.body;
 
-    // Authorization Check (Instructor Only)
-    // if (req.session.user.role !== "instructor") {
-    //   return res
-    //     .status(403)
-    //     .json({ message: "Only instructors can create courses" });
-    // }
-
     // Check if a course with the given courseID already exists
     const existingCourse = await CourseModel.findOne({ courseID });
 
@@ -76,7 +69,7 @@ router.get("/", async (req, res) => {
 // Get all public courses
 router.get("/public", async (req, res) => {
   try {
-    const publicCourses = await CourseModel.find({ type: "public" });
+    const publicCourses = await CourseModel.find({ visibility: "public" });
 
     if (!publicCourses || publicCourses.length === 0) {
       return res
@@ -300,6 +293,72 @@ router.delete("/:id/students", async (req, res) => {
     res.json(updatedCourse); // Send back the updated course
   } catch (error) {
     console.error("Error removing student from course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Allow a student to join a course if the Course Visibility is Public
+router.post("/:id/join", async (req, res) => {
+  try {
+    // Authentication: Check if user is logged in
+    if (!req.session.user) {
+      return res
+        .status(401)
+        .json({ message: "Unauthorized: Please sign in to join a course." });
+    }
+
+    const userId = req.session.user._id; // Get user ID from session
+    const courseId = req.params.id; // Get course ID from params
+
+    // Find the course
+    const course = await CourseModel.findById(courseId);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found." });
+    }
+
+    // Check if the course is public
+    if (course.visibility !== "public") {
+      return res.status(400).json({
+        message: "This course is not public and cannot be joined directly.",
+      });
+    }
+
+    // Check if the user is already enrolled
+    if (course.students.includes(userId)) {
+      return res
+        .status(409)
+        .json({ message: "You are already enrolled in this course." }); // 409 Conflict
+    }
+
+    // Enroll the student in the course AND add course to student's courses
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      courseId,
+      { $push: { students: userId } },
+      { new: true, runValidators: true }
+    ).populate("students"); // Populate students for response
+    if (!updatedCourse) {
+      return res.status(500).json({ message: "Failed to enroll in course." });
+    }
+
+    await UserModel.findByIdAndUpdate(
+      userId,
+      { $push: { courses: courseId } },
+      { new: true, runValidators: true }
+    );
+
+    // update session data MIGHT NOT NEED
+    // if (req.session.user.courses) {
+    //   req.session.user.courses.push(courseId); // Add course ID to session courses array
+    // } else {
+    //   req.session.user.courses = [courseId]; // Initialize courses array in session if it doesn't exist
+    // }
+    // Respond with success (
+    res.status(200).json({
+      message: "Successfully enrolled in the course!",
+      course: updatedCourse,
+    });
+  } catch (error) {
+    console.error("Error joining public course:", error);
     res.status(500).json({ message: error.message });
   }
 });
