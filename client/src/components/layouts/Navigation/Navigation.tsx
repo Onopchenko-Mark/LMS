@@ -1,13 +1,14 @@
 "use client";
 import IconButton from "@/components/Buttons/IconButton";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import NavElement from "./NavElement";
 import { useAuth } from "@/contexts/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "../ProfileModal/ProfileModal";
 import LinkButton from "@/components/Buttons/LinkButton";
+import api from "@/utils/axiosInstance";
 
 export type NavMenus = "in" | "manage" | "explore";
 
@@ -27,6 +28,7 @@ const Navigation = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [selected, setSelected] = useState<NavMenus>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [profilePicture, setProfilePicture] = useState<string | null>(null);
 
   // Set selected based on current path
   const currentPath = usePathname();
@@ -40,6 +42,25 @@ const Navigation = () => {
 
   const { user, logout } = useAuth();
   const router = useRouter();
+
+  // Fetch user profile to get profile picture
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const response = await api.get("/session");
+        if (response.data && response.data.user) {
+          const userData = response.data.user;
+          setProfilePicture(userData.profilePicture || null); // Set base64 profile picture
+        }
+      } catch (error) {
+        console.error("Failed to load profile information.");
+      }
+    };
+
+    if (user) {
+      fetchUserProfile();
+    }
+  }, [user]);
 
   const handleLogOut = () => {
     logout();
@@ -60,8 +81,18 @@ const Navigation = () => {
         {/* PROFILE SECTION */}
         <div className="self-stretch justify-end items-center gap-8 inline-flex">
           <div className="justify-start items-center gap-2 flex">
-            {/* TODO: profile image goes here */}
-            <div className="w-10 h-10 bg-[#d9d9d9] rounded-full" />
+            {/* Profile Image */}
+            <div className="w-10 h-10 rounded-full overflow-hidden">
+              {profilePicture ? (
+                <img
+                  src={profilePicture} // Use base64-encoded profile picture or image URL
+                  alt="Profile Picture"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-[#d9d9d9]" />
+              )}
+            </div>
 
             <div className="label-bold">{user.username}</div>
           </div>

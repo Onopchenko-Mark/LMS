@@ -3,17 +3,24 @@ import Button from "@/components/Buttons/Button";
 import IconButton from "@/components/Buttons/IconButton";
 import Input from "@/components/Inputs/Input";
 import TextArea from "@/components/Inputs/TextArea";
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
 
-// Define the type for profileData to fix the 'any' type error
 interface ProfileUpdateData {
   name: string;
   email: string;
-  about?: string;
+  about_me?: string;
   password?: string;
+  profilePicture?: File | null;
+}
+
+interface UserProfileData {
+  username: string;
+  email: string;
+  about_me: string;
+  profilePicture?: string | null;
 }
 
 type ProfileModalProps = {
@@ -25,12 +32,15 @@ const ProfileModal = ({
   setIsProfileOpen,
   handleLogout,
 }: ProfileModalProps) => {
-  // Define handleSaveProfile inside the component scope
-  const handleSaveProfile = async (profileData: ProfileUpdateData) => {
+  const handleSaveProfile = async (formData: FormData) => {
     try {
-      await api.patch("/users/me", profileData); // Use api instance
+      await api.patch("/users/me", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
       toast.success("Profile updated successfully!");
-      setIsProfileOpen(false); // Close the modal after saving
+      setIsProfileOpen(false);
     } catch (error) {
       const errorMessage =
         error instanceof AxiosError
@@ -40,24 +50,84 @@ const ProfileModal = ({
     }
   };
 
-  // Define state variables for input fields - You'll need to add these for a functional form
+  // Define state variables
   const [nameInputValue, setNameInputValue] = useState("");
   const [emailInputValue, setEmailInputValue] = useState("");
   const [aboutTextAreaValue, setAboutTextAreaValue] = useState("");
   const [passwordInputValue, setPasswordInputValue] = useState("");
+  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(
+    null
+  );
+  const [profilePicturePreview, setProfilePicturePreview] = useState<
+    string | null
+  >(null);
+  const [currentNameInputValue, setCurrentNameInputValue] = useState("");
+  const [currentEmailInputValue, setCurrentEmailInputValue] = useState("");
+  const [currentAboutTextAreaValue, setCurrentAboutTextAreaValue] =
+    useState("");
+  const [currentUserProfile, setCurrentUserProfile] =
+    useState<UserProfileData | null>(null);
 
-  // Example form submission logic (you'll need to adapt to your form to collect input values and call handleSaveProfile)
-  const onSubmit = (event: React.FormEvent) => {
-    // Type the event
-    event.preventDefault(); // Prevent default form submission
-    const profileData: ProfileUpdateData = {
-      // Apply the type here as well for clarity and type safety
-      name: nameInputValue,
-      email: emailInputValue,
-      about: aboutTextAreaValue,
-      password: passwordInputValue, // Include password if you intend to send it, even if empty for no password change
+  // Fetch the user profile
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const response = await api.get("/session");
+        if (response.data && response.data.user) {
+          const userData = response.data.user;
+          setCurrentUserProfile(userData);
+          setCurrentNameInputValue(userData.username || "Your Name");
+          setCurrentEmailInputValue(userData.email || "youremail@example.com");
+          setCurrentAboutTextAreaValue(userData.about_me || "I am...");
+
+          // Set the profile picture preview if present
+          if (userData.profilePicture) {
+            setProfilePicturePreview(userData.profilePicture);
+          } else {
+            setProfilePicturePreview(null);
+          }
+        } else {
+          toast.error("Could not load profile information.");
+        }
+      } catch (error) {
+        toast.error("Failed to load profile information.");
+      }
     };
-    handleSaveProfile(profileData);
+
+    fetchUserProfile();
+  }, []);
+
+  const handleProfilePictureChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setProfilePictureFile(file);
+      setProfilePicturePreview(URL.createObjectURL(file)); // For preview
+    } else {
+      setProfilePictureFile(null);
+      setProfilePicturePreview(
+        currentUserProfile?.profilePicture
+          ? `/profile-images/${currentUserProfile.profilePicture}`
+          : null
+      );
+    }
+  };
+
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+
+    const formData = new FormData();
+    formData.append("name", nameInputValue);
+    formData.append("email", emailInputValue);
+    formData.append("about_me", aboutTextAreaValue);
+    formData.append("password", passwordInputValue);
+
+    if (profilePictureFile) {
+      formData.append("profilePicture", profilePictureFile);
+    }
+
+    handleSaveProfile(formData);
   };
 
   return (
@@ -77,11 +147,31 @@ const ProfileModal = ({
         <h3 className="w-full text-center">My Profile</h3>
         <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
           <div className="flex-col justify-start items-start gap-2 flex">
-            {/* TODO: replace with profile picture */}
-            <div className="w-[200px] h-[200px] bg-[#d9d9d9] rounded-full" />
-            <div className="w-full text-center label text-lms-purple-600 underline cursor-pointer">
-              Edit Profile Photo
+            <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
+              {profilePicturePreview ? (
+                <img
+                  src={profilePicturePreview} // base64 image source
+                  alt="Profile Preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-[#d9d9d9]" />
+              )}
             </div>
+            <label
+              htmlFor="profilePictureInput"
+              className="w-full text-center label text-lms-purple-600 underline cursor-pointer"
+            >
+              Edit Profile Photo
+            </label>
+            <input
+              type="file"
+              id="profilePictureInput"
+              name="profilePicture"
+              accept="image/*"
+              className="hidden"
+              onChange={handleProfilePictureChange}
+            />
           </div>
           <form
             onSubmit={onSubmit}
@@ -89,14 +179,14 @@ const ProfileModal = ({
           >
             <Input
               name="name"
-              placeholder="Your Name"
+              placeholder={currentNameInputValue}
               label={"Name"}
               value={nameInputValue}
               onChange={(e) => setNameInputValue(e.target.value)}
             />
             <Input
               name="email"
-              placeholder="youremail@example.com"
+              placeholder={currentEmailInputValue}
               label={"Email"}
               value={emailInputValue}
               onChange={(e) => setEmailInputValue(e.target.value)}
@@ -105,24 +195,21 @@ const ProfileModal = ({
             <TextArea
               label={"About You"}
               name={"about"}
-              placeholder="I am a..."
+              placeholder={currentAboutTextAreaValue}
               rows={3}
               value={aboutTextAreaValue}
               onChange={(e) => setAboutTextAreaValue(e.target.value)}
             />
           </form>
-
-          <div className="w-full h-fit flex flex-col gap-2">
+          <div className="w-full h-fit flex justify-center items-center gap-4">
             <Input
               label={"Password"}
               name={"password"}
               required
               placeholder="**************"
               type="password"
-              value={passwordInputValue} // Bind state value
-              onChange={(e) => {
-                setPasswordInputValue(e.target.value);
-              }}
+              value={passwordInputValue}
+              onChange={(e) => setPasswordInputValue(e.target.value)}
             />
 
             {/*<div className="label-sm text-lms-black-200 font-medium w-full text-right cursor-pointer underline underline-offset-1">
@@ -138,7 +225,7 @@ const ProfileModal = ({
           />
           <Button
             text="Save Changes"
-            appearanceType={"normal"}
+            appearanceType="normal"
             onClick={onSubmit}
           />
         </div>

@@ -1,7 +1,15 @@
 import { Router } from "express";
 import { UserModel } from "../models/userSchema.js";
 import bcrypt from "bcrypt";
+import multer from "multer";
 
+const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'images/profiles' with random names
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const router = Router();
 router.post("/signup/", async function (req, res, next) {
   try {
@@ -64,6 +72,8 @@ router.post("/signin", async (req, res) => {
       username: user.username,
       email: user.email,
       courses: user.courses,
+      about_me: user.about_me,
+      profilePicture: user.profilePicture,
     };
     console.log(req.session.user);
 
@@ -88,108 +98,85 @@ router.get("/signout", (req, res) => {
   });
 });
 
-router.get("/session", (req, res) => {
-  if (req.session.user) {
-    res.json({ user: req.session.user }); // Send user info if session exists
-  } else {
-    res.json({ message: "No session found" }); // Indicate no session
-  }
-});
-
-router.patch("/users/me", async function (req, res, next) {
+// Grab user information through session
+router.get("/session", async (req, res) => {
   try {
-    // Authentication: Check if user is logged in (session exists)
-    if (!req.session.user) {
-      return res.status(401).json({
-        message: "Unauthorized: Please sign in to update your profile.",
-      });
-    }
+    const user = await UserModel.findById(req.session.user._id);
 
-    const userId = req.session.user._id; // Get user ID from session
-
-    // Extract and validate data from request body
-    const { name, email, about, password } = req.body; // Get fields from request body
-    const updates = {}; // Object to hold updates to apply
-
-    //  Validation and Sanitization
-    if (name) {
-      if (typeof name !== "string" || name.trim() === "") {
-        return res
-          .status(400)
-          .json({ message: "Name must be a non-empty string." });
+    let profilePicture = null;
+    if (user && user.profilePicture) {
+      const profilePicturePath = path.join(
+        __dirname,
+        "..",
+        "images/profiles",
+        user.profilePicture
+      );
+      if (fs.existsSync(profilePicturePath)) {
+        const fileBuffer = fs.readFileSync(profilePicturePath);
+        profilePicture = `data:image/jpeg;base64,${fileBuffer.toString(
+          "base64"
+        )}`;
       }
-      updates.username = name; // Assuming 'username' field in your model is for name
     }
 
-    if (email) {
-      const existingUserWithEmail = await UserModel.findOne({ email });
-      if (existingUserWithEmail) {
-        return res.status(409).json({
-          message: "Email is either already in use or taken by another user.",
-        });
-      }
-      if (
-        typeof email !== "string" ||
-        !email.includes("@") ||
-        existingUserWithEmail
-      ) {
-        // Basic email validation
-        return res.status(400).json({ message: "Invalid email format." });
-      }
-      updates.email = email;
-    }
-    if (about) {
-      if (typeof about !== "string") {
-        // Just check it's a string
-        return res.status(400).json({ message: "About should be text." });
-      }
-      updates.about_me = about; // Assuming 'about' field exists in your model
-    }
-    if (password) {
-      if (typeof password !== "string") {
-        return res.status(400).json({ message: "Password error" });
-      }
-      const saltRounds = 10;
-      const hashedPassword = await bcrypt.hash(password, saltRounds); // Hash new password
-      updates.hash = hashedPassword;
-    }
-
-    // If no updates are provided, just return success (no changes made)
-    if (Object.keys(updates).length === 0) {
-      return res
-        .status(200)
-        .json({ message: "Profile updated successfully (no changes made)." });
-    }
-
-    // Find and Update User in Database
-    const user = await UserModel.findByIdAndUpdate(
-      userId,
-      { $set: updates }, // Use $set to update only provided fields
-      { new: true, runValidators: true }
-    );
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found." }); // Should not happen if session is valid, but handle just in case
-    }
-
-    // Update Session data
-    req.session.user.username = user.username; // Update username in session
-    req.session.user.email = user.email; // Update email in session
-    req.session.user.about = user.about_me;
-
-    // response
-    return res.status(200).json({
-      message: "Profile updated successfully!",
+    res.json({
       user: {
+        _id: user._id.toString(),
         username: user.username,
         email: user.email,
-        about: user.about,
-        courses: user.courses,
+        about_me: user.about_me,
+        profilePicture: profilePicture, // Send base64-encoded profile picture
       },
     });
   } catch (error) {
-    console.error("Error updating profile:", error);
-    res.status(500).json({ message: error.message }); // Or a more generic error message for security in production
+    res.status(500).json({ error: "Failed to get user information." });
+  }
+});
+
+// Update user profile
+router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
+  try {
+    const { name, email, about_me, password } = req.body;
+
+    // Find the user by ID from the session
+    const user = await UserModel.findById(req.session.user._id);
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    // Update user profile data
+    if (name) user.username = name;
+    if (email) user.email = email;
+    if (about_me) user.about_me = about_me;
+
+    // If a new profile picture is uploaded, update it
+    if (req.file) {
+      const oldProfilePicturePath = path.join(
+        __dirname,
+        "..",
+        "images/profiles",
+        user.profilePicture
+      );
+
+      // Remove the old profile picture if it exists
+      if (fs.existsSync(oldProfilePicturePath)) {
+        fs.unlinkSync(oldProfilePicturePath);
+      }
+
+      user.profilePicture = req.file.filename;
+    }
+
+    // If password is provided, hash it and update
+    if (password) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      user.password = hashedPassword;
+    }
+
+    await user.save();
+    res.status(200).json({ message: "Profile updated successfully!" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update profile." });
   }
 });
 

@@ -6,7 +6,11 @@ const userSchema = new Schema({
   email: { type: String, required: true },
   hash: { type: String, required: true }, //hashed password
   //role: { type: String, required: true },
-  avatar: { type: String, default: "defaultAvatar.png", required: false },
+  profilePicture: {
+    type: String,
+    default: "defaultAvatar.png",
+    required: false,
+  },
   about_me: { type: String, default: "Hello!", required: true },
   register_date: { type: Date, default: Date.now, required: true },
   courses: [{ type: Schema.Types.ObjectId, ref: "Course" }],
