@@ -6,7 +6,7 @@ const courseSchema = new Schema({
   courseID: { type: String, required: true },
   name: { type: String, required: true },
   description: { type: String, trim: true },
-  type: { type: String, default: "public" },
+  visibility: { type: String, default: "public" },
   price: { type: Number, default: 0 },
 
   instructor: {
