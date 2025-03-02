@@ -138,7 +138,7 @@ router.put("/:id", async (req, res) => {
   try {
     const updatedCourse = await CourseModel.findByIdAndUpdate(
       req.params.id,
-      req.body, // Update with data from the request body
+      { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
       { new: true, runValidators: true } // Return the updated course and validate
     );
     if (!updatedCourse) {
@@ -184,7 +184,7 @@ router.delete("/:id", async (req, res) => {
 });
 
 // Add a student to a course
-router.post("/:id/students/:studentId", async (req, res) => {
+router.post("/:id/students", async (req, res) => {
   try {
     // Find the course to check instructor
     const course = await CourseModel.findById(req.params.id);
@@ -202,7 +202,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
         .json({ message: "You are not authorized to modify this course" });
     }
 
-    const studentId = req.params.studentId;
+    const { studentId } = req.body; // Get studentId from request body
 
     // Verify the studentId
     const studentUser = await UserModel.findById(studentId);
@@ -243,7 +243,7 @@ router.post("/:id/students/:studentId", async (req, res) => {
 });
 
 // Remove a student from a course
-router.delete("/:id/students/:studentId", async (req, res) => {
+router.delete("/:id/students", async (req, res) => {
   try {
     // Find the course to check instructor
     const course = await CourseModel.findById(req.params.id);
@@ -261,7 +261,7 @@ router.delete("/:id/students/:studentId", async (req, res) => {
         .json({ message: "You are not authorized to modify this course" });
     }
 
-    const { studentId } = req.params;
+    const { studentId } = req.body; // Get studentId from request body
 
     // Verify that the student is actually in the course's students array
     if (!course.students.includes(studentId)) {

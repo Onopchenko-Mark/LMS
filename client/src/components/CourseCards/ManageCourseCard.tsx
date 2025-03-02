@@ -79,7 +79,7 @@ const ManageCourseCard = ({ course }: ManageCourseCardProps) => {
               {updatedAt}
             </div>
           </div>
-          <LinkButton text={"Enrol Now"} href={"/course"} />
+          <LinkButton text={"Enter"} href={`/course/${courseId}`} />
         </div>
       </div>
     </div>

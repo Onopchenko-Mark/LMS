@@ -1,5 +1,4 @@
 import { FC, TextareaHTMLAttributes } from "react";
-import { TextInputProps } from "./types";
 import InputWrapper from "./InputWrapper";
 
 type TextAreaProps = {

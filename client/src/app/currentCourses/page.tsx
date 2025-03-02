@@ -19,6 +19,7 @@ export default function CoursesPage() {
   const { user, loading } = useAuth();
   const checkAuth = useAuthRedirect({ user, loading });
 
+
   useEffect(() => {
     const fetchCourses = async () => {
       try {
@@ -64,14 +65,15 @@ export default function CoursesPage() {
         </div>
       )}
 
-      <div className="fixed bottom-4 right-4">
+      {/* REMOVE LATER */}
+      {/* <div className="fixed bottom-4 right-4">
         <Button
           text={"Create Course"}
           type={"button"}
           appearanceType={"normal"}
           onClick={() => router.push("/createCourse")}
         />
-      </div>
+      </div> */}
     </div>
   );
 }
