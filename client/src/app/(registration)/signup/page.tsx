@@ -13,6 +13,7 @@ import { RoleOptions } from "@/constants/options";
 import Select from "@/components/Inputs/Select";
 import { AxiosError } from "axios";
 import Link from "next/link";
+import handleAxiosError from "@/utils/handleAxiosError";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -41,11 +42,7 @@ export default function SignupForm() {
       toast.success("Sign up success!");
       router.push("/login");
     } catch (error) {
-      const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data?.message || error.message
-          : "An unexpected error occurred.";
-      toast.error(errorMessage);
+      handleAxiosError(error);
     }
 
     setSubmitting(false);

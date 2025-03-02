@@ -11,9 +11,8 @@ const userSchema = new Schema({
     default: "defaultAvatar.png",
     required: false,
   },
-  about_me: { type: String, default: "Hello!", required: true },
+  about: { type: String, default: "Hello!", required: true },
   register_date: { type: Date, default: Date.now, required: true },
-  courses: [{ type: Schema.Types.ObjectId, ref: "Course" }],
 });
 
 export const UserModel = mongoose.model("User", userSchema);

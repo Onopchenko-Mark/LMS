@@ -1,5 +1,4 @@
 import { FC, TextareaHTMLAttributes } from "react";
-import { TextInputProps } from "./types";
 import InputWrapper from "./InputWrapper";
 
 type TextAreaProps = {
@@ -30,6 +29,7 @@ const TextArea: FC<TextAreaProps> = ({
         id={name}
         name={name}
         className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] justify-start label items-center gap-2.5 inline-flex"
+        required={required}
         {...props}
       />
     </InputWrapper>

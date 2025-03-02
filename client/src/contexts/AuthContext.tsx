@@ -1,14 +1,11 @@
 "use client";
+import { User } from "@/schema/user";
 import api from "@/utils/axiosInstance";
+import handleAxiosError from "@/utils/handleAxiosError";
 import { AxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-
-type User = {
-  username: string;
-  email: string;
-};
 
 type AuthContextType = {
   user: User | null;
@@ -29,47 +26,47 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const login = (username: string, email: string) => {
-    setUser({ username, email });
-    toast.success("Login success!");
-    router.push("/currentCourses");
+  const login = async (email: string, password: string) => {
+    setLoading(true);
+    try {
+      const response = await api.post("/signin", {
+        email,
+        password,
+      });
+      setUser({ ...response.data });
+      toast.success("Login success!");
+      router.push("/currentCourses");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setLoading(false);
   };
 
   const logout = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
       await api.get("/signout");
       setUser(null);
       toast.success("Logout success!");
       router.push("/login");
     } catch (error) {
-      const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data
-          : "An unexpected error occurred.";
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
+      handleAxiosError(error);
     }
+    setLoading(false);
   };
 
   // Check if the user is logged in on the server on page refresh
   useEffect(() => {
     async function checkSession() {
+      setLoading(true);
       try {
-        setLoading(true);
         const response = await api.get("/session");
         setUser(response.data.user);
       } catch (error) {
         setUser(null);
-        const errorMessage =
-          error instanceof AxiosError
-            ? error.response?.data
-            : "An unexpected error occurred.";
-        toast.error(errorMessage);
-      } finally {
-        setLoading(false);
+        handleAxiosError(error);
       }
+      setLoading(false);
     }
     checkSession();
   }, []);

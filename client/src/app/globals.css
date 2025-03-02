@@ -25,6 +25,9 @@
 
   /* INSET SHADOWS */
   /* --inset-shadow:  */
+
+  /* PADDING */
+  --padding-page: 10vh 10%;
 }
 
 /* Global Reset */

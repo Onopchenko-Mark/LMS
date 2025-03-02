@@ -22,7 +22,8 @@ const Input: FC<TextInputProps> = ({
       <input
         id={name}
         name={name}
-        className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] label "
+        className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] label"
+        required={required}
         {...props}
       />
     </InputWrapper>

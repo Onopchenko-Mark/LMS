@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { CourseModel } from "../models/courseSchema.js"; // Import your Course model
-import { AssignmentModel } from "../models/assignmentSchema.js"; // Import your assignment model
+import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import your Course model
+import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import your assignment model
 import { UserModel } from "../models/userSchema.js"; // Import your Course model
 
 const router = Router();
@@ -8,20 +8,24 @@ const router = Router();
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { courseID, ...otherCourseData } = req.body;
+    const { title, ...otherCourseData } = req.body;
 
-    // Check if a course with the given courseID already exists
-    const existingCourse = await CourseModel.findOne({ courseID });
+    // Check if the user is logged in
+    if (!req.session.user)
+      return res.status(401).json({ message: "Unauthorized: Please sign in." });
+
+    // Check if a course with the given name already exists
+    const existingCourse = await CourseModel.findOne({ title });
 
     if (existingCourse) {
       return res
         .status(400)
-        .json({ message: "Course with this ID already exists" });
+        .json({ message: "Course with this title already exists" });
     }
 
     // Create the new course (with instructor info)
     const newCourse = new CourseModel({
-      courseID,
+      title,
       ...otherCourseData,
       instructor: req.session.user._id,
     });
@@ -38,24 +42,17 @@ router.post("/", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     // Check if the user is logged in and has courses
-    if (
-      !req.session.user ||
-      !req.session.user.courses ||
-      req.session.user.courses.length === 0
-    ) {
-      return res
-        .status(204)
-        .json({ message: "No courses found for this user" });
-    }
+    if (!req.session.user)
+      return res.status(401).json({ message: "Unauthorized: Please sign in." });
 
-    // Find courses that are in the user's courses array
+    // Find courses where the user is a student
     const courses = await CourseModel.find({
-      _id: { $in: req.session.user.courses },
+      students: req.session.user._id,
     });
 
     if (!courses || courses.length === 0) {
       return res
-        .status(404)
+        .status(204)
         .json({ message: "No courses found for this user" });
     }
 
@@ -69,7 +66,10 @@ router.get("/", async (req, res) => {
 // Get all public courses
 router.get("/public", async (req, res) => {
   try {
-    const publicCourses = await CourseModel.find({ visibility: "public" });
+    const publicCourses = await CourseModel.find({
+      visibility: "public",
+      publishStatus: "published",
+    });
 
     if (!publicCourses || publicCourses.length === 0) {
       return res
@@ -89,9 +89,8 @@ router.get("/public", async (req, res) => {
 router.get("/managing", async (req, res) => {
   try {
     // Authentication: Check if user is logged in
-    if (!req.session.user) {
+    if (!req.session.user)
       return res.status(401).json({ message: "Unauthorized: Please sign in." });
-    }
 
     const instructorId = req.session.user._id; // Get instructor ID from session
 
@@ -122,8 +121,7 @@ router.get("/:id", async (req, res) => {
       .populate("instructor") // Populate instructor details
       .populate("students") // Populate students details
       .populate("tas") // Populate TAs details
-      .populate("assignments") // Populate assignments details
-      .populate("posts"); // Populate posts details
+      .populate("assignments"); // Populate assignments details
 
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
