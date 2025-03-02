@@ -7,21 +7,15 @@ import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
+import Image from "next/image";
+import handleAxiosError from "@/utils/handleAxiosError";
 
-interface ProfileUpdateData {
-  name: string;
-  email: string;
-  about_me?: string;
-  password?: string;
-  profilePicture?: File | null;
-}
-
-interface UserProfileData {
+type UserProfileData = {
   username: string;
   email: string;
   about_me: string;
   profilePicture?: string | null;
-}
+};
 
 type ProfileModalProps = {
   setIsProfileOpen: Dispatch<SetStateAction<boolean>>;
@@ -93,7 +87,11 @@ const ProfileModal = ({
           toast.error("Could not load profile information.");
         }
       } catch (error) {
-        toast.error("Failed to load profile information.");
+        if (error instanceof AxiosError) {
+          handleAxiosError(error);
+        } else {
+          toast.error("Failed to load profile information.");
+        }
       }
     };
 
