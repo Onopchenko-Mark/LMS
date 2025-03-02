@@ -5,6 +5,7 @@ import { useState } from "react";
 import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 import { useFetchPublicCourses } from "@/hooks/useFetchPublicCourses";
 import { Course } from "@/schema/course";
+import Card from "@/components/CourseCards/Card";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");
@@ -49,22 +50,14 @@ const LandingPage = () => {
         />
       </div>
 
-      <div className="pb-[20vh] w-full h-fit grid grid-cols-3 px-[10%] gap-6 pt-24">
+      <div className="w-full h-fit grid grid-cols-3 p-page gap-6">
         {publicCourses
           .filter((course: Course) =>
-            course.name.toLowerCase().includes(search.toLowerCase())
+            course.title.toLowerCase().includes(search.toLowerCase())
           )
           .map((course: Course, index: number) => (
             <div key={index}>
-              <ExploreCourseCard
-                title={course.name}
-                description={course.description ? course.description : ""}
-                prerequisites={["typescript"]}
-                price={0}
-                lessons={0}
-                duration={"1 week"}
-                courseId={course._id}
-              />
+              <Card course={course} type="explore" />
             </div>
           ))}
       </div>

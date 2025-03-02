@@ -7,6 +7,6 @@ export const RoleOptions: Option[] = [
 ];
 
 export const CourseOptions: Option[] = [
-  { value: "public", label: "Public" },
-  { value: "private", label: "Private" },
+  { value: "Public", label: "Public" },
+  { value: "Private", label: "Private" },
 ];
