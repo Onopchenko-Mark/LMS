@@ -152,18 +152,35 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
 
     // If a new profile picture is uploaded, update it
     if (req.file) {
+      const oldProfilePicturePathFromDB = user.profilePicture; // Get the current path from DB
+      // Construct the full file system path to the *old* profile picture
       const oldProfilePicturePath = path.join(
         __dirname,
         "..",
         "images/profiles",
-        user.profilePicture
+        oldProfilePicturePathFromDB
       );
 
-      // Remove the old profile picture if it exists
-      if (fs.existsSync(oldProfilePicturePath)) {
-        fs.unlinkSync(oldProfilePicturePath);
+      // Remove the old profile picture file if it exists, do not delete default image
+      if (
+        oldProfilePicturePathFromDB &&
+        oldProfilePicturePathFromDB !== "defaultAvatar.png"
+      ) {
+        // Added check for default avatar
+        if (fs.existsSync(oldProfilePicturePath)) {
+          try {
+            fs.unlinkSync(oldProfilePicturePath);
+            console.log(
+              `Deleted old profile picture: ${oldProfilePicturePath}`
+            ); // Optional logging
+          } catch (unlinkError) {
+            console.error(
+              `Error deleting old profile picture: ${oldProfilePicturePath}`,
+              unlinkError
+            );
+          }
+        }
       }
-
       user.profilePicture = req.file.filename;
     }
 
