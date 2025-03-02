@@ -7,15 +7,15 @@ import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
-import Image from "next/image";
 import handleAxiosError from "@/utils/handleAxiosError";
+import Image from "next/image";
 
-type UserProfileData = {
+interface UserProfileData {
   username: string;
   email: string;
-  about_me: string;
+  about: string;
   profilePicture?: string | null;
-};
+}
 
 type ProfileModalProps = {
   setIsProfileOpen: Dispatch<SetStateAction<boolean>>;
@@ -75,7 +75,7 @@ const ProfileModal = ({
           setCurrentUserProfile(userData);
           setCurrentNameInputValue(userData.username || "Your Name");
           setCurrentEmailInputValue(userData.email || "youremail@example.com");
-          setCurrentAboutTextAreaValue(userData.about_me || "I am...");
+          setCurrentAboutTextAreaValue(userData.about || "I am...");
 
           // Set the profile picture preview if present
           if (userData.profilePicture) {
@@ -121,7 +121,7 @@ const ProfileModal = ({
     const formData = new FormData();
     formData.append("name", nameInputValue);
     formData.append("email", emailInputValue);
-    formData.append("about_me", aboutTextAreaValue);
+    formData.append("about", aboutTextAreaValue);
     formData.append("password", passwordInputValue);
 
     if (profilePictureFile) {
@@ -150,10 +150,12 @@ const ProfileModal = ({
           <div className="flex-col justify-start items-start gap-2 flex">
             <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
               {profilePicturePreview ? (
-                <img
+                <Image
                   src={profilePicturePreview} // base64 image source
                   alt="Profile Preview"
                   className="w-full h-full object-cover"
+                  width={128}
+                  height={128}
                 />
               ) : (
                 <div className="w-full h-full bg-[#d9d9d9]" />
