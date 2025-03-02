@@ -7,14 +7,8 @@ import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
-
-interface ProfileUpdateData {
-  name: string;
-  email: string;
-  about?: string;
-  password?: string;
-  profilePicture?: File | null;
-}
+import handleAxiosError from "@/utils/handleAxiosError";
+import Image from "next/image";
 
 interface UserProfileData {
   username: string;
@@ -93,7 +87,11 @@ const ProfileModal = ({
           toast.error("Could not load profile information.");
         }
       } catch (error) {
-        toast.error("Failed to load profile information.");
+        if (error instanceof AxiosError) {
+          handleAxiosError(error);
+        } else {
+          toast.error("Failed to load profile information.");
+        }
       }
     };
 
@@ -152,10 +150,12 @@ const ProfileModal = ({
           <div className="flex-col justify-start items-start gap-2 flex">
             <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
               {profilePicturePreview ? (
-                <img
+                <Image
                   src={profilePicturePreview} // base64 image source
                   alt="Profile Preview"
                   className="w-full h-full object-cover"
+                  width={128}
+                  height={128}
                 />
               ) : (
                 <div className="w-full h-full bg-[#d9d9d9]" />

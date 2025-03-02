@@ -9,6 +9,9 @@ import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "../ProfileModal/ProfileModal";
 import LinkButton from "@/components/Buttons/LinkButton";
 import api from "@/utils/axiosInstance";
+import { AxiosError } from "axios";
+import handleAxiosError from "@/utils/handleAxiosError";
+import toast from "react-hot-toast";
 
 export type NavMenus = "in" | "manage" | "explore";
 
@@ -54,7 +57,11 @@ const Navigation = () => {
         setUsername(userData.username); // Set username
       }
     } catch (error) {
-      console.error("Failed to load profile information.");
+      if (error instanceof AxiosError) {
+        handleAxiosError(error);
+      } else {
+        toast.error("Failed to load profile information.");
+      }
     }
   };
 
