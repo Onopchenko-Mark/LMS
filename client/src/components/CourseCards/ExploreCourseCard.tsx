@@ -5,6 +5,9 @@ import CardPrerequisites from "./CardPrerequisites";
 import { Course } from "@/schema/course";
 
 type ExploreCourseCardProps = {
+  course: Course;
+};
+
 const ExploreCourseCard: React.FC<ExploreCourseCardProps> = ({ course }) => {
   const { description, prerequisites, price, difficulty, title } = course;
 
