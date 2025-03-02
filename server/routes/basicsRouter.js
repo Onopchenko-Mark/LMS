@@ -72,7 +72,7 @@ router.post("/signin", async (req, res) => {
       username: user.username,
       email: user.email,
       courses: user.courses,
-      about_me: user.about_me,
+      about: user.about,
       profilePicture: user.profilePicture,
     };
     console.log(req.session.user);
@@ -124,7 +124,7 @@ router.get("/session", async (req, res) => {
         _id: user._id.toString(),
         username: user.username,
         email: user.email,
-        about_me: user.about_me,
+        about: user.about,
         profilePicture: profilePicture, // Send base64-encoded profile picture
       },
     });
@@ -136,7 +136,7 @@ router.get("/session", async (req, res) => {
 // Update user profile
 router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
   try {
-    const { name, email, about_me, password } = req.body;
+    const { name, email, about, password } = req.body;
 
     // Find the user by ID from the session
     const user = await UserModel.findById(req.session.user._id);
@@ -148,7 +148,7 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     // Update user profile data
     if (name) user.username = name;
     if (email) user.email = email;
-    if (about_me) user.about_me = about_me;
+    if (about) user.about = about;
 
     // If a new profile picture is uploaded, update it
     if (req.file) {

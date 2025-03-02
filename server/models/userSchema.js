@@ -5,7 +5,6 @@ const userSchema = new Schema({
   username: { type: String, required: true },
   email: { type: String, required: true },
   hash: { type: String, required: true }, //hashed password
-  //role: { type: String, required: true },
   profilePicture: {
     type: String,
     default: "defaultAvatar.png",

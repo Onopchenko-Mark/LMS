@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 interface ProfileUpdateData {
   name: string;
   email: string;
-  about_me?: string;
+  about?: string;
   password?: string;
   profilePicture?: File | null;
 }
@@ -19,7 +19,7 @@ interface ProfileUpdateData {
 interface UserProfileData {
   username: string;
   email: string;
-  about_me: string;
+  about: string;
   profilePicture?: string | null;
 }
 
@@ -81,7 +81,7 @@ const ProfileModal = ({
           setCurrentUserProfile(userData);
           setCurrentNameInputValue(userData.username || "Your Name");
           setCurrentEmailInputValue(userData.email || "youremail@example.com");
-          setCurrentAboutTextAreaValue(userData.about_me || "I am...");
+          setCurrentAboutTextAreaValue(userData.about || "I am...");
 
           // Set the profile picture preview if present
           if (userData.profilePicture) {
@@ -123,7 +123,7 @@ const ProfileModal = ({
     const formData = new FormData();
     formData.append("name", nameInputValue);
     formData.append("email", emailInputValue);
-    formData.append("about_me", aboutTextAreaValue);
+    formData.append("about", aboutTextAreaValue);
     formData.append("password", passwordInputValue);
 
     if (profilePictureFile) {
