@@ -16,6 +16,9 @@ export default {
         medium: "var(--shadow-md)",
         large: "var(--shadow-lg)",
       },
+      padding: {
+        page: "var(--padding-page)",
+      },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",

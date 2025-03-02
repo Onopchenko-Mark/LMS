@@ -2,25 +2,19 @@ import Image from "next/image";
 import IconButton from "../Buttons/IconButton";
 import ProgressBar from "../ProgressBar";
 import { Layers2 } from "lucide-react";
+import { Course } from "@/schema/course";
 
 type CurrentCourseCardProps = {
-  title: string;
-  // imageSrc: string;
-  description: string;
-  lessonsComplete: number;
-  lessons: number;
-  notifications: number;
+  course: Course;
 };
 
-const CurrentCourseCard = ({
-  title,
-  description,
-  notifications,
-  lessons,
-  lessonsComplete,
-}: CurrentCourseCardProps) => {
+const CurrentCourseCard = ({ course }: CurrentCourseCardProps) => {
   // Crops very long descriptions
-  description =
+  const { title, description } = course;
+
+  // TODO: lessons, lessonsComplete, notifications
+
+  const croppedDescription =
     description.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   return (
@@ -30,7 +24,7 @@ const CurrentCourseCard = ({
           <IconButton icon={"bell"} />
           <div className="absolute -top-2 -right-2 rounded-full shadow-small h-6 aspect-square bg-[#CE3ED1] content-center ">
             <div className="text-center label-sm font-medium text-white">
-              {notifications}
+              {/* {notifications} */}
             </div>
           </div>
         </div>
@@ -49,16 +43,18 @@ const CurrentCourseCard = ({
         {/* TITLE SECTION */}
         <div className="flex flex-col w-full items-start">
           <h3 className="text-lms-purple-500">{title}</h3>
-          <div className="label-sm text-lms-black-200">{description}</div>
+          <div className="label-sm text-lms-black-200">
+            {croppedDescription}
+          </div>
         </div>
         {/* INFO SECTION */}
         <div className="flex flex-col gap-2 w-full">
-          <ProgressBar percentage={(lessonsComplete / lessons) * 100} />
+          {/* <ProgressBar percentage={(lessonsComplete / lessons) * 100} /> */}
           <div className="flex items-center gap-2">
             <Layers2 color="var(--purple-500)" />
             <div className="label-sm">
-              <span className="text-lms-purple-500">{lessons}</span> /{" "}
-              {lessonsComplete} Lessons Complete
+              {/* <span className="text-lms-purple-500">{lessons}</span> /{" "} */}
+              {/* {lessonsComplete} Lessons Complete */}
             </div>
           </div>
         </div>

@@ -3,31 +3,15 @@ import { History } from "lucide-react";
 import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
+import { Course } from "@/schema/course";
 
 type ManageCourseCardProps = {
-  title: string;
-  // imageSrc: string;
-  status: "Draft" | "Published" | "Archived";
-  students: number;
-  rating?: number;
-  reviews?: number;
-  price: number;
-  level?: "Beginner" | "Intermediate" | "Advanced";
-  lessons: number;
-  duration: string;
+  course: Course;
 };
 
-const ManageCourseCard = ({
-  title,
-  status,
-  students,
-  rating,
-  reviews,
-  price,
-  level,
-  lessons,
-  duration,
-}: ManageCourseCardProps) => {
+const ManageCourseCard = ({ course }: ManageCourseCardProps) => {
+  const { title, status, difficulty, students, price, updatedAt } = course;
+
   return (
     <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
       {/* HEART ICON */}
@@ -50,13 +34,14 @@ const ManageCourseCard = ({
         {/* TITLE SECTION */}
         <div className="h-fit flex-col justify-start items-start flex">
           <h3 className="text-lms-black-600">{title}</h3>
-          {rating ? (
+          {/* TODO: get rating for course */}
+          {/* {rating ? (
             <div className="label-bold ">
               {rating}/5 <span className="label-sm">({reviews} reviews)</span>
             </div>
-          ) : (
-            <div className="label-bold text-lms-black-100"> No Reviews</div>
-          )}
+          ) : ( */}
+          <div className="label-bold text-lms-black-100"> No Reviews</div>
+          {/* )} */}
         </div>
         {/* INFO SECTION */}
         <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
@@ -64,7 +49,7 @@ const ManageCourseCard = ({
             text={status}
             icon="status"
             highlightColor={
-              status === "Published"
+              status === "Public" || status === "Private"
                 ? "green"
                 : status === "Draft"
                 ? "yellow"
@@ -72,15 +57,18 @@ const ManageCourseCard = ({
             }
           />
 
-          {level && <DetailsRow text={level} icon="level" />}
+          {difficulty && (
+            // Capitalize first letter of difficulty
+            <DetailsRow text={difficulty} icon="level" />
+          )}
           {/* <DetailsRow
             text={`${lessons} Lesson${lessons > 1 ? "s" : ""}`}
             icon={"lessons"}
           /> */}
           <DetailsRow text={`${students} students`} icon="students" />
-          <DetailsRow text={`${lessons} lessons`} icon="lessons" />
+          {/* <DetailsRow text={`${lessons} lessons`} icon="lessons" /> */}
           <DetailsRow text={`$${price}`} icon="price" />
-          <DetailsRow text={duration} icon="duration" />
+          {/* <DetailsRow text={duration} icon="duration" /> */}
         </div>
         {/* BUTTON SECTION */}
         <div className="flex justify-between items-center w-full ">
@@ -88,7 +76,7 @@ const ManageCourseCard = ({
             <History color="var(--black-100)" />
             <div className="label-sm">
               Updated: <br />
-              2025-06-23
+              {updatedAt}
             </div>
           </div>
           <LinkButton text={"Enrol Now"} href={"/course"} />

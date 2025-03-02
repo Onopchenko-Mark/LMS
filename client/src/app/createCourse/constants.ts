@@ -4,17 +4,6 @@ type OptionType = {
   label: string;
 };
 
-export const visibilityOptions: OptionType[] = [
-  {
-    label: "Public",
-    value: "public",
-  },
-  {
-    label: "Private",
-    value: "private",
-  },
-];
-
 export const difficultyOptions: OptionType[] = [
   {
     label: "",
@@ -22,14 +11,14 @@ export const difficultyOptions: OptionType[] = [
   },
   {
     label: "Beginner",
-    value: "beginner",
+    value: "Beginner",
   },
   {
     label: "Intermediate",
-    value: "intermediate",
+    value: "Intermediate",
   },
   {
     label: "Advanced",
-    value: "advanced",
+    value: "Advanced",
   },
 ];

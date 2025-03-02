@@ -1,5 +1,6 @@
 "use client";
 
+import Card from "@/components/CourseCards/Card";
 import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 import SearchBar from "@/components/Inputs/SearchBar";
 import { useFetchPublicCourses } from "@/hooks/useFetchPublicCourses";
@@ -29,18 +30,11 @@ const ExplorePage = () => {
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
         {publicCourses
           .filter((course: Course) =>
-            course.name.toLowerCase().includes(search.toLowerCase())
+            course.title.toLowerCase().includes(search.toLowerCase())
           )
           .map((course: Course, index: number) => (
             <div key={index}>
-              <ExploreCourseCard
-                title={course.name}
-                description={course.description ? course.description : ""}
-                prerequisites={["typescript"]}
-                price={0}
-                lessons={0}
-                duration={"1 week"}
-              />
+              <Card type="explore" course={course} />
             </div>
           ))}
       </div>

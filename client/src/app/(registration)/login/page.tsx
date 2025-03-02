@@ -3,55 +3,31 @@
 import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import api from "@/utils/axiosInstance";
 import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
-import Select from "@/components/Inputs/Select";
-import { RoleOptions } from "@/constants/options";
-import { AxiosError } from "axios";
 import Link from "next/link";
+import useAuthRedirect from "@/hooks/useAuthRedirect";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { user, loading, login } = useAuth();
-  const [submitting, setSubmitting] = useState(false);
-
-  // Redirect to currentCourses page if user is already logged in
-  useEffect(() => {
-    if (!loading && user) {
-      router.push("/currentCourses");
-    }
-  }, [loading, user, router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitting(true);
     const email = e.currentTarget.email.value,
       password = e.currentTarget.password.value;
-
-    try {
-      const response = await api.post("/signin", {
-        email,
-        password,
-      });
-      login(response.data.username, response.data.email);
-    } catch (error) {
-      const errorMessage =
-        error instanceof AxiosError
-          ? error.response?.data?.message || error.message
-          : "An unexpected error occurred.";
-      toast.error(errorMessage);
-    }
-
-    setSubmitting(false);
+    login(email, password);
   };
 
-  return submitting ? (
-    <LoadingSpinner text="Signing you up!" />
-  ) : (
+  const checkAuth = useAuthRedirect({
+    user,
+    loading,
+    redirectAuthorized: "/currentCourses",
+  });
+  if (checkAuth) return checkAuth;
+
+  return (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"

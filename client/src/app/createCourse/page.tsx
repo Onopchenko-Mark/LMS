@@ -1,69 +1,92 @@
 "use client";
-import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
 import Input from "@/components/Inputs/Input";
 import Select from "@/components/Inputs/Select";
 import { useState } from "react";
-import { difficultyOptions, visibilityOptions } from "./constants";
+import { difficultyOptions } from "./constants";
 import AdderInput from "@/components/Inputs/AdderInput";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
 import TextArea from "@/components/Inputs/TextArea";
+import { InitialCourseInfo } from "@/schema/course";
+import api from "@/utils/axiosInstance";
+import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import handleAxiosError from "@/utils/handleAxiosError";
+import { useAuth } from "@/contexts/AuthContext";
+import useAuthRedirect from "@/hooks/useAuthRedirect";
+import CreateCourseCard from "./CreateCourseCard";
 
 const CreateCoursePage = () => {
-  const [name, setName] = useState<string>("");
-  const [description, setDescription] = useState<string>("");
-  const [price, setPrice] = useState<number | null>(null);
-
-  const [student, setStudent] = useState<string>("");
-  const [invitedStudents, setInvitedStudents] = useState<string[]>([]);
-
+  // keep track of the current student being invited to the course
+  // const [student, setStudent] = useState<string>("");
+  // keep track of the current prerequisite being added
+  const { user, loading } = useAuth();
   const [hasDates, setHasDates] = useState<boolean>(false);
-
   const [prerequisite, setPrerequisite] = useState<string>("");
-  const [prerequisites, setPrerequisites] = useState<string[]>([]);
+  const [course, setCourse] = useState<InitialCourseInfo>({
+    title: "",
+    description: "",
+    price: "",
+    image: "",
+    prerequisites: [],
+  });
+  const router = useRouter();
+
+  const updateCourse = (
+    key: keyof InitialCourseInfo,
+    value: InitialCourseInfo[keyof InitialCourseInfo]
+  ) => {
+    setCourse((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleFormSubmit = async () => {
+    try {
+      const response = await api.post("/courses/", course);
+      const { title, _id } = response.data;
+      toast.success(`Course ${title} created successfully!`);
+      router.push(`/manageCourses/${_id}`);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
+  const checkAuth = useAuthRedirect({ user, loading });
+  if (checkAuth) return checkAuth;
 
   return (
-    <main className="px-[10%] w-full pt-[10vh] flex flex-col gap-8">
+    <main className="w-full p-page flex flex-col gap-8">
       <h2>Create Course</h2>
       <div className="grid grid-cols-[2fr_1fr_2fr] gap-12">
         <form className="flex flex-col items-start gap-8 w-full">
           <div className="flex flex-col items-start gap-4 w-full">
             <h3 className="text-lms-purple-500">Basic Course Details</h3>
             <Input
-              label={"Name"}
-              name={"name"}
+              label={"Title"}
+              name={"title"}
               type="text"
               required
               placeholder="Course Title"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={course.title}
+              onChange={(e) => updateCourse("title", e.target.value)}
             />
             <TextArea
               label="Description"
               name="description"
-              type="text"
               required
               extendedLabel="50 words max"
               placeholder="This course teaches ..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              value={course.description}
+              onChange={(e) => updateCourse("description", e.target.value)}
             />
             <Input
               label="Price"
               name="price"
               type="number"
-              required
               placeholder="Free"
               extendedLabel="$CAD"
-              value={price || ""}
-              onChange={(e) => setPrice(Number(e.target.value))}
-            />
-            <Select
-              label="Course Visibility"
-              required
-              name="visibility"
-              options={visibilityOptions}
+              value={course.price ? course.price : ""}
+              onChange={(e) => updateCourse("price", e.target.value)}
             />
           </div>
           {/* OPTIONAL COURSE DETAILS */}
@@ -73,8 +96,10 @@ const CreateCoursePage = () => {
               label="Course Difficulty"
               name="difficulty"
               options={difficultyOptions}
+              value={course.difficulty}
+              onChange={(e) => updateCourse("difficulty", e.target.value)}
             />
-            <AdderInput
+            {/* <AdderInput
               name={"students"}
               label={"Invite Students"}
               placeholder="Invitee Email"
@@ -85,17 +110,21 @@ const CreateCoursePage = () => {
               value={student}
               onChange={(e) => setStudent(e.target.value)}
               handleAddObject={() => {
-                if (student === "" || student in invitedStudents) return;
-                setInvitedStudents([...invitedStudents, student]);
+                if (student === "" || student in course.invitedStudents) return;
+                updateCourse("invitedStudents", [
+                  ...course.invitedStudents,
+                  student,
+                ]);
                 setStudent("");
               }}
-              objects={invitedStudents}
+              objects={course.invitedStudents}
               handleRemoveObject={(student) => {
-                setInvitedStudents(
-                  invitedStudents.filter((s) => s !== student)
+                updateCourse(
+                  "invitedStudents",
+                  course.invitedStudents.filter((s) => s !== student)
                 );
               }}
-            />
+            /> */}
 
             <div className="flex flex-col gap-2">
               <div className="flex gap-4 items-center justify-start">
@@ -109,8 +138,28 @@ const CreateCoursePage = () => {
               </div>
               {hasDates && (
                 <>
-                  <DateInput label={"Start Date"} name={"startDate"} />
-                  <DateInput label={"End Date"} name={"startDate"} />
+                  <DateInput
+                    label={"Start Date"}
+                    name={"startDate"}
+                    value={course.timing?.startDate || ""}
+                    onChange={(e) =>
+                      updateCourse("timing", {
+                        startDate: e.target.value,
+                        endDate: course.timing?.endDate,
+                      })
+                    }
+                  />
+                  <DateInput
+                    label={"End Date"}
+                    name={"startDate"}
+                    value={course.timing?.endDate || ""}
+                    onChange={(e) =>
+                      updateCourse("timing", {
+                        startDate: course.timing?.startDate,
+                        endDate: e.target.value,
+                      })
+                    }
+                  />
                 </>
               )}
             </div>
@@ -126,36 +175,32 @@ const CreateCoursePage = () => {
               value={prerequisite}
               onChange={(e) => setPrerequisite(e.target.value)}
               handleAddObject={() => {
-                if (prerequisite === "" || prerequisite in prerequisites)
+                if (prerequisite === "" || prerequisite in course.prerequisites)
                   return;
-                setPrerequisites([...prerequisites, prerequisite]);
+                updateCourse("prerequisites", [
+                  ...course.prerequisites,
+                  prerequisite,
+                ]);
                 setPrerequisite("");
               }}
-              objects={prerequisites}
+              objects={course.prerequisites}
               handleRemoveObject={(prerequisite) => {
-                setPrerequisites(
-                  prerequisites.filter((p) => p !== prerequisite)
+                updateCourse(
+                  "prerequisites",
+                  course.prerequisites.filter((p) => p !== prerequisite)
                 );
               }}
             />
           </div>
           <Button
             text="Next: Create Material"
-            type="submit"
             appearanceType="normal"
+            onClick={() => handleFormSubmit()}
           />
         </form>
         {/* Placeholder middle column */}
         <div></div>
-        <ExploreCourseCard
-          title={name}
-          description={description}
-          prerequisites={prerequisites}
-          price={price || 0}
-          lessons={0}
-          duration={""}
-          className="sticky top-[10vh]"
-        />
+        <CreateCourseCard course={course} />
       </div>
     </main>
   );
