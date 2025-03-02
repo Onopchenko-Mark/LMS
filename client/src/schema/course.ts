@@ -18,6 +18,7 @@ export interface InitialCourseInfo {
 
 // This is what the course object looks like when it's fetched from the server
 export interface Course extends InitialCourseInfo {
+  _id: string;
   instructor: User;
   status: "Public" | "Private" | "Draft" | "Archived";
   students: User[];
