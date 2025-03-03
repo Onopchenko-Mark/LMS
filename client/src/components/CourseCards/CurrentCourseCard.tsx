@@ -1,6 +1,5 @@
 import Image from "next/image";
 import IconButton from "../Buttons/IconButton";
-import ProgressBar from "../ProgressBar";
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
 

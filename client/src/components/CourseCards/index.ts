@@ -1,3 +1,5 @@
 import Card from "./Card";
 
-export default { Card };
+const cards = { Card };
+
+export default cards;

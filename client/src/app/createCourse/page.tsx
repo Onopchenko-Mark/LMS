@@ -13,7 +13,6 @@ import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { useAuth } from "@/contexts/AuthContext";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import CreateCourseCard from "./CreateCourseCard";
 
