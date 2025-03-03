@@ -39,7 +39,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get all courses (For courses as a student)
-router.get("/", async (req, res) => {
+router.get("/current", async (req, res) => {
   try {
     // Check if the user is logged in and has courses
     if (!req.session.user)

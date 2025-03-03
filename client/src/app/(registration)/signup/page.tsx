@@ -1,24 +1,18 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import api from "@/utils/axiosInstance";
 import { useAuth } from "@/contexts/AuthContext";
 import Input from "@/components/Inputs/Input";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
-import { RoleOptions } from "@/constants/options";
-import Select from "@/components/Inputs/Select";
-import { AxiosError } from "axios";
 import Link from "next/link";
-import handleAxiosError from "@/utils/handleAxiosError";
 
 export default function SignupForm() {
   const router = useRouter();
-  const { loading, user } = useAuth();
-  const [submitting, setSubmitting] = useState(false);
+  const { loading, signup, user } = useAuth();
 
   // Redirect to currentCourses page if user is already logged in
   if (!loading && user) {
@@ -26,30 +20,20 @@ export default function SignupForm() {
     toast.success("You are already logged in!");
   }
 
+  useEffect(() => {
+    if (user && !loading) router.replace("/currentCourses");
+  }, [user, loading, router]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitting(true);
     const username = e.currentTarget.username.value,
       email = e.currentTarget.email.value,
       password = e.currentTarget.password.value;
-
-    try {
-      await api.post("/signup", {
-        username,
-        email,
-        password,
-      });
-      toast.success("Sign up success!");
-      router.push("/login");
-    } catch (error) {
-      handleAxiosError(error);
-    }
-
-    setSubmitting(false);
+    await signup(username, email, password);
   };
 
-  return submitting ? (
-    <LoadingSpinner text="Signing you up!" />
+  return loading ? (
+    <LoadingSpinner text="Loading..." />
   ) : (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link

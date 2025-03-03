@@ -5,14 +5,18 @@ import ExploreCourseCard from "./ExploreCourseCard";
 import CurrentCourseCard from "./CurrentCourseCard";
 import ManageCourseCard from "./ManageCourseCard";
 
-type CardProps = {
-  className?: string;
+export interface CommonCardProps {
   course: Course;
+  onClick?: () => void;
+}
+
+interface MasterCardProps extends CommonCardProps {
+  className?: string;
   type: "explore" | "current" | "manage";
-};
+}
 
 // This is a card wrapper component that displays a course preview image
-const Card: FC<CardProps> = ({ course, type, className }) => {
+const Card: FC<MasterCardProps> = ({ course, type, className, onClick }) => {
   return (
     <div
       className={`${className} w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large`}
@@ -29,12 +33,11 @@ const Card: FC<CardProps> = ({ course, type, className }) => {
       {/* BOTTOM SECTION */}
       <div className="w-full h-fit flex-col justify-start items-start gap-6 flex px-8 py-6">
         {type === "explore" ? (
-          <ExploreCourseCard course={course} />
+          <ExploreCourseCard course={course} onClick={onClick} />
         ) : type === "current" ? (
-          // <CurrentCourseCard course={course} />
-          <div>Current Course Card</div>
+          <CurrentCourseCard course={course} onClick={onClick} />
         ) : (
-          <ManageCourseCard course={course} />
+          <ManageCourseCard course={course} onClick={onClick} />
         )}
       </div>
     </div>

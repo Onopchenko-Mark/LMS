@@ -2,13 +2,9 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import CardPrerequisites from "./CardPrerequisites";
-import { Course } from "@/schema/course";
+import { CommonCardProps } from "./Card";
 
-type ExploreCourseCardProps = {
-  course: Course;
-};
-
-const ExploreCourseCard: React.FC<ExploreCourseCardProps> = ({ course }) => {
+const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
   const { description, prerequisites, price, difficulty, title } = course;
 
   // Crops very long descriptions

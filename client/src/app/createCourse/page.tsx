@@ -14,14 +14,13 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { useAuth } from "@/contexts/AuthContext";
-import useAuthRedirect from "@/hooks/useAuthRedirect";
+import useProtectedPage from "@/hooks/useProtectedPage";
 import CreateCourseCard from "./CreateCourseCard";
 
 const CreateCoursePage = () => {
   // keep track of the current student being invited to the course
   // const [student, setStudent] = useState<string>("");
-  // keep track of the current prerequisite being added
-  const { user, loading } = useAuth();
+  // keep track of the current prerequisite being added to the course
   const [hasDates, setHasDates] = useState<boolean>(false);
   const [prerequisite, setPrerequisite] = useState<string>("");
   const [course, setCourse] = useState<InitialCourseInfo>({
@@ -51,7 +50,7 @@ const CreateCoursePage = () => {
     }
   };
 
-  const checkAuth = useAuthRedirect({ user, loading });
+  const checkAuth = useProtectedPage();
   if (checkAuth) return checkAuth;
 
   return (

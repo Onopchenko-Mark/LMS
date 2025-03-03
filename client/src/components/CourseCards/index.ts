@@ -1,3 +1,3 @@
-import ExploreCourseCard from "./ExploreCourseCard";
+import Card from "./Card";
 
-export default { ExploreCourseCard };
+export default { Card };

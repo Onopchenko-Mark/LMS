@@ -2,15 +2,18 @@
 import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
-import ExploreCourseCard from "@/components/CourseCards/ExploreCourseCard";
-import { useFetchPublicCourses } from "@/hooks/useFetchPublicCourses";
 import { Course } from "@/schema/course";
 import Card from "@/components/CourseCards/Card";
+import useLoadCourses from "@/hooks/useLoadCourses";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
-  const publicCourses = useFetchPublicCourses();
+  const { courses, loadingCourses } = useLoadCourses({ coursesType: "public" });
+
+  // TODO: replace with skeleton loading
+  if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
   return (
     <>
@@ -51,7 +54,7 @@ const LandingPage = () => {
       </div>
 
       <div className="w-full h-fit grid grid-cols-3 p-page gap-6">
-        {publicCourses
+        {courses
           .filter((course: Course) =>
             course.title.toLowerCase().includes(search.toLowerCase())
           )

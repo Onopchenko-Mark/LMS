@@ -2,7 +2,6 @@
 import { User } from "@/schema/user";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { AxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -10,14 +9,16 @@ import toast from "react-hot-toast";
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  login: (username: string, email: string) => void;
+  signup: (username: string, email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 };
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  login: () => {},
+  signup: async () => {},
+  login: async () => {},
   logout: () => {},
 });
 
@@ -25,6 +26,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+
+  const signup = async (username: string, email: string, password: string) => {
+    setLoading(true);
+    try {
+      const response = await api.post("/signup", {
+        username,
+        email,
+        password,
+      });
+      setUser({ ...response.data });
+      toast.success("Sign up success!");
+      router.push("/login");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setLoading(false);
+  };
 
   const login = async (email: string, password: string) => {
     setLoading(true);
@@ -72,7 +90,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, signup, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

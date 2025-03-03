@@ -3,7 +3,6 @@ import {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
   MouseEvent,
-  MouseEventHandler,
 } from "react";
 
 type InputProps = {
