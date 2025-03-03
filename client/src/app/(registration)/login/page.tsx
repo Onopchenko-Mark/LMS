@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -8,26 +8,25 @@ import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Input from "@/components/Inputs/Input";
 import Link from "next/link";
-import useAuthRedirect from "@/hooks/useAuthRedirect";
 
 export default function LoginPage() {
+  const router = useRouter();
   const { user, loading, login } = useAuth();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const email = e.currentTarget.email.value,
       password = e.currentTarget.password.value;
-    login(email, password);
+    await login(email, password);
   };
 
-  const checkAuth = useAuthRedirect({
-    user,
-    loading,
-    redirectAuthorized: "/currentCourses",
-  });
-  if (checkAuth) return checkAuth;
+  useEffect(() => {
+    if (user && !loading) router.replace("/currentCourses");
+  }, [user, loading, router]);
 
-  return (
+  return loading ? (
+    <LoadingSpinner text="Loading..." />
+  ) : (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"

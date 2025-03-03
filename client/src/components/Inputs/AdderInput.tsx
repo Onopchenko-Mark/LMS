@@ -1,6 +1,6 @@
 "use client";
-import { FC, useState } from "react";
-import { AdderInputProps, TextInputProps } from "./types";
+import { FC } from "react";
+import { AdderInputProps } from "./types";
 import InputWrapper from "./InputWrapper";
 import Button from "../Buttons/Button";
 import { X } from "lucide-react";
@@ -17,8 +17,6 @@ const AdderInput: FC<AdderInputProps> = ({
   className,
   ...props
 }) => {
-  const [object, setObject] = useState<string>("");
-
   return (
     <InputWrapper
       label={label}

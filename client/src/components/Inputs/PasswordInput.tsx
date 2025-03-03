@@ -7,7 +7,6 @@ const PasswordInput: FC<TextInputProps> = ({
   label = "Password",
   extendedLabel,
   description,
-  className = "",
   ...props
 }) => {
   return (

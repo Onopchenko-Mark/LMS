@@ -26,7 +26,7 @@ const CourseInstructorViewPage = ({
       }
     };
     fetchCourse();
-  }, []);
+  }, [id]);
 
   return (
     <main className="p-page flex flex-col gap-8">
@@ -34,8 +34,8 @@ const CourseInstructorViewPage = ({
       <div className="flex flex-col gap-0 items-start">
         <h3 className="text-lms-purple-600">Create the Material</h3>
         <div className="label-sm">
-          Don't worry, you can save your progress and come back to this page
-          later (even after the course is published)!
+          Don&apos;t worry, you can save your progress and come back to this
+          page later (even after the course is published)!
         </div>
       </div>
     </main>

@@ -1,3 +1,5 @@
-import ExploreCourseCard from "./ExploreCourseCard";
+import Card from "./Card";
 
-export default { ExploreCourseCard };
+const cards = { Card };
+
+export default cards;

@@ -2,11 +2,18 @@
 
 import Card from "@/components/CourseCards/Card";
 import CreateCourseCard from "@/components/CourseCards/CreateCourseCard";
-import { useFetchManagingCourses } from "@/hooks/useFetchManagingCourses";
-import { Course } from "@/schema/course";
+import useProtectedPage from "@/hooks/useProtectedPage";
+import useLoadCourses from "@/hooks/useLoadCourses";
 
 const ManagePage = () => {
-  const managingCourses: Course[] = useFetchManagingCourses();
+  const { courses, loadingCourses } = useLoadCourses({
+    coursesType: "managing",
+  });
+
+  const checkAuth = useProtectedPage();
+  if (checkAuth) return checkAuth;
+
+  if (loadingCourses) return <div>Loading courses you manage...</div>;
 
   return (
     <div className="pt-[20vh] pb-[20vh] flex flex-col gap-24">
@@ -19,11 +26,15 @@ const ManagePage = () => {
         <h3>Published Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
-          {managingCourses.map((course, index) => (
-            <div key={index}>
-              <Card type="manage" course={course} />
-            </div>
-          ))}
+          {Array.isArray(courses) ? ( // Check if courses is an array
+            courses.map((course, index) => (
+              <div key={index}>
+                <Card type="manage" course={course} />
+              </div>
+            ))
+          ) : (
+            <div>No published courses yet.</div> // Render something if empty?
+          )}
         </div>
       </div>
 

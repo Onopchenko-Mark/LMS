@@ -2,13 +2,9 @@ import { History } from "lucide-react";
 import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
-import { Course } from "@/schema/course";
+import { CommonCardProps } from "./Card";
 
-type ManageCourseCardProps = {
-  course: Course;
-};
-
-const ManageCourseCard = ({ course }: ManageCourseCardProps) => {
+const ManageCourseCard = ({ course }: CommonCardProps) => {
   const { _id, title, status, difficulty, students, price, updatedAt } = course;
 
   return (
