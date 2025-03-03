@@ -5,6 +5,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { usePathname } from "next/navigation";
 
 type AuthContextType = {
   user: User | null;
@@ -26,6 +27,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   const signup = async (username: string, email: string, password: string) => {
     setLoading(true);
@@ -80,14 +82,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         const response = await api.get("/session");
         setUser(response.data.user);
-      } catch (error) {
-        setUser(null);
-        handleAxiosError(error);
+      } catch (error: any) {
+        // If session fails then send back to login page
+        if (error.response && error.response.status === 500) {
+          console.error(
+            "500 error during session check, redirecting to /login"
+          );
+          setUser(null); // Clear user state in case of error
+          router.push("/login");
+        } else {
+          setUser(null);
+          handleAxiosError(error); // For other errors
+        }
       }
       setLoading(false);
     }
-    checkSession();
-  }, []);
+    const excludedPaths = ["/", "/login", "/signup"];
+
+    if (!excludedPaths.includes(pathname)) {
+      checkSession();
+    } else {
+      setLoading(false);
+    }
+  }, [pathname, router]);
 
   return (
     <AuthContext.Provider value={{ user, signup, login, logout, loading }}>
