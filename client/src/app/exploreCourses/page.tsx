@@ -31,15 +31,19 @@ const ExplorePage = () => {
       </header>
 
       <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
-        {courses
-          .filter((course: Course) =>
-            course.title.toLowerCase().includes(search.toLowerCase())
-          )
-          .map((course: Course, index: number) => (
-            <div key={index}>
-              <Card type="explore" course={course} />
-            </div>
-          ))}
+        {Array.isArray(courses) ? (
+          courses
+            .filter((course: Course) =>
+              course.title.toLowerCase().includes(search.toLowerCase())
+            )
+            .map((course: Course, index: number) => (
+              <div key={index}>
+                <Card type="explore" course={course} />
+              </div>
+            ))
+        ) : (
+          <div>No courses available to explore right now.</div>
+        )}
       </div>
     </div>
   );
