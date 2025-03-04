@@ -1,8 +1,9 @@
 import IconButton from "../Buttons/IconButton";
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
+import Button from "../Buttons/Button";
 
-const CurrentCourseCard = ({ course }: CommonCardProps) => {
+const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
   // Crops very long descriptions
   const { title, description } = course;
 
@@ -50,6 +51,13 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
           </div>
         </div>
       </div>
+
+      {/* BUTTON SECTION */}
+      <Button
+        text={"Go to Class"}
+        onClick={onClick}
+        appearanceType={"normal"}
+      />
     </>
   );
 };
