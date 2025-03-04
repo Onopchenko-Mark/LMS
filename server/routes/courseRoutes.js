@@ -137,6 +137,8 @@ router.get("/:id", async (req, res) => {
       .populate("students") // Populate students details
       .populate("tas") // Populate TAs details
       .populate("assignments"); // Populate assignments details
+      .populate("module"); // Populate assignments details
+      .populate("announcements"); // Populate assignments details
 
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
