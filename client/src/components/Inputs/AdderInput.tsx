@@ -1,16 +1,10 @@
 "use client";
 import { FC } from "react";
 import { AdderInputProps } from "./types";
-import InputWrapper from "./InputWrapper";
 import Button from "../Buttons/Button";
 import { X } from "lucide-react";
 
 const AdderInput: FC<AdderInputProps> = ({
-  name,
-  required,
-  label,
-  extendedLabel,
-  description,
   handleAddObject,
   handleRemoveObject,
   objects,
@@ -18,13 +12,7 @@ const AdderInput: FC<AdderInputProps> = ({
   ...props
 }) => {
   return (
-    <InputWrapper
-      label={label}
-      name={name}
-      required={required}
-      extendedLabel={extendedLabel}
-      description={description}
-    >
+    <>
       <div
         className={`h-fit pl-4 pr-1 py-1 bg-white rounded-lg shadow-medium border-2 border-white/50 items-center justify-between gap-4 inline-flex ${className}`}
       >
@@ -51,7 +39,7 @@ const AdderInput: FC<AdderInputProps> = ({
           </div>
         ))}
       </div>
-    </InputWrapper>
+    </>
   );
 };
 

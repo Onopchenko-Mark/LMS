@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
 import PasswordInput from "@/components/Inputs/PasswordInput";
-import Input from "@/components/Inputs/Input";
+import TextInput from "@/components/Inputs/TextInput";
 import Link from "next/link";
 
 export default function LoginPage() {
@@ -41,7 +41,7 @@ export default function LoginPage() {
       >
         <h3 className="w-full text-left">Welcome Back!</h3>
         <div className="flex flex-col gap-6 w-full">
-          <Input
+          <TextInput
             type="text"
             name="email"
             label="Email"

@@ -5,7 +5,7 @@ import {
   MouseEvent,
 } from "react";
 
-type InputProps = {
+type BaseProps = {
   label: string;
   name: string;
   required?: boolean;
@@ -13,13 +13,16 @@ type InputProps = {
   description?: string;
 };
 
-export type TextInputProps = InputProps & InputHTMLAttributes<HTMLInputElement>;
-export type TextAreaProps = InputProps &
+export type TextInputProps = BaseProps & InputHTMLAttributes<HTMLInputElement>;
+
+export type TextAreaProps = BaseProps &
   TextareaHTMLAttributes<HTMLTextAreaElement>;
-export type SelectInputProps = InputProps &
+
+export type SelectInputProps = BaseProps &
   SelectHTMLAttributes<HTMLSelectElement> & {
     options: { value: string; label: string }[];
   };
+
 export type AdderInputProps = Omit<TextInputProps, "onClick"> & {
   handleAddObject: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
   handleRemoveObject: (object: string) => void;
