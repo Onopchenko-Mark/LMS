@@ -66,14 +66,29 @@ router.get("/current", async (req, res) => {
 // Get all public courses
 router.get("/public", async (req, res) => {
   try {
-    const publicCourses = await CourseModel.find({
-      visibility: "public",
-      publishStatus: "published",
-    });
+    let publicCourses;
+
+    // Check if user is logged in (using session based auth like /current route)
+    if (req.session.user) {
+      const userId = req.session.user._id;
+
+      // Get IDs of courses the user IS enrolled in (using students array)
+      const enrolledCourses = await CourseModel.find({ students: userId });
+      const enrolledCourseIds = enrolledCourses.map((course) => course._id);
+
+      // Query for public courses that are NOT in the enrolledCourseIds list
+      publicCourses = await CourseModel.find({
+        status: "Public",
+        _id: { $nin: enrolledCourseIds }, // $nin: not in
+      });
+    } else {
+      // If user is not logged in, just return all public courses as before
+      publicCourses = await CourseModel.find({ status: "Public" });
+    }
 
     if (!publicCourses || publicCourses.length === 0) {
       return res
-        .status(204) // No Content - request was successful, but no content to send back
+        .status(204) // No Content
         .json({ message: "No public courses found." });
     }
 
@@ -295,7 +310,7 @@ router.delete("/:id/students", async (req, res) => {
   }
 });
 
-// Allow a student to join a course if the Course Visibility is Public
+// Allow a student to join a course if the Course status is Public
 router.post("/:id/join", async (req, res) => {
   try {
     // Authentication: Check if user is logged in
@@ -315,7 +330,7 @@ router.post("/:id/join", async (req, res) => {
     }
 
     // Check if the course is public
-    if (course.visibility !== "public") {
+    if (course.status !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });
