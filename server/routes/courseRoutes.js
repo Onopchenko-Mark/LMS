@@ -66,14 +66,29 @@ router.get("/current", async (req, res) => {
 // Get all public courses
 router.get("/public", async (req, res) => {
   try {
-    const publicCourses = await CourseModel.find({
-      visibility: "public",
-      publishStatus: "published",
-    });
+    let publicCourses;
+
+    // Check if user is logged in (using session based auth like /current route)
+    if (req.session.user) {
+      const userId = req.session.user._id;
+
+      // Get IDs of courses the user IS enrolled in (using students array)
+      const enrolledCourses = await CourseModel.find({ students: userId });
+      const enrolledCourseIds = enrolledCourses.map((course) => course._id);
+
+      // Query for public courses that are NOT in the enrolledCourseIds list
+      publicCourses = await CourseModel.find({
+        status: "Public",
+        _id: { $nin: enrolledCourseIds }, // $nin: not in
+      });
+    } else {
+      // If user is not logged in, just return all public courses as before
+      publicCourses = await CourseModel.find({ status: "Public" });
+    }
 
     if (!publicCourses || publicCourses.length === 0) {
       return res
-        .status(204) // No Content - request was successful, but no content to send back
+        .status(204) // No Content
         .json({ message: "No public courses found." });
     }
 
@@ -122,6 +137,8 @@ router.get("/:id", async (req, res) => {
       .populate("students") // Populate students details
       .populate("tas") // Populate TAs details
       .populate("assignments"); // Populate assignments details
+      .populate("module"); // Populate assignments details
+      .populate("announcements"); // Populate assignments details
 
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
@@ -183,7 +200,7 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// Add a student to a course
+// Add a student to a course (as instructor)
 router.post("/:id/students", async (req, res) => {
   try {
     // Find the course to check instructor
@@ -207,9 +224,7 @@ router.post("/:id/students", async (req, res) => {
     // Verify the studentId
     const studentUser = await UserModel.findById(studentId);
     if (!studentUser) {
-      return res
-        .status(400)
-        .json({ message: "Invalid studentId. User is not a student." });
+      return res.status(400).json({ message: "Invalid user." });
     }
 
     if (course.students.includes(studentId)) {
@@ -218,7 +233,7 @@ router.post("/:id/students", async (req, res) => {
         .json({ message: "Student already enrolled in this course." });
     }
 
-    // Add the student to the course AND the course to the student
+    // Add the student to the course
     const updatedCourse = await CourseModel.findByIdAndUpdate(
       req.params.id,
       { $push: { students: studentId } },
@@ -226,14 +241,8 @@ router.post("/:id/students", async (req, res) => {
     ).populate("students");
 
     if (!updatedCourse) {
-      return res.status(500).json({ message: "Failed to update course" }); // More specific message
+      return res.status(500).json({ message: "Failed to update course" });
     }
-
-    await UserModel.findByIdAndUpdate(
-      studentId,
-      { $push: { courses: req.params.id } },
-      { new: true, runValidators: true }
-    );
 
     res.json(updatedCourse);
   } catch (error) {
@@ -242,7 +251,7 @@ router.post("/:id/students", async (req, res) => {
   }
 });
 
-// Remove a student from a course
+// Remove a student from a course (instructor only)
 router.delete("/:id/students", async (req, res) => {
   try {
     // Find the course to check instructor
@@ -281,13 +290,6 @@ router.delete("/:id/students", async (req, res) => {
       return res.status(500).json({ message: "Failed to update course" }); // More specific message
     }
 
-    // Remove the course from the student's courses array
-    await UserModel.findByIdAndUpdate(
-      studentId,
-      { $pull: { courses: req.params.id } },
-      { new: true, runValidators: true }
-    );
-
     res.json(updatedCourse); // Send back the updated course
   } catch (error) {
     console.error("Error removing student from course:", error);
@@ -295,7 +297,7 @@ router.delete("/:id/students", async (req, res) => {
   }
 });
 
-// Allow a student to join a course if the Course Visibility is Public
+// Allow a student to join a course if the Course status is Public
 router.post("/:id/join", async (req, res) => {
   try {
     // Authentication: Check if user is logged in
@@ -315,7 +317,7 @@ router.post("/:id/join", async (req, res) => {
     }
 
     // Check if the course is public
-    if (course.visibility !== "public") {
+    if (course.status !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });
@@ -332,7 +334,7 @@ router.post("/:id/join", async (req, res) => {
       }); // 409 Conflict - Already enrolled or instructor
     }
 
-    // Enroll the student in the course AND add course to student's courses
+    // Enroll the student in the course
     const updatedCourse = await CourseModel.findByIdAndUpdate(
       courseId,
       { $push: { students: userId } },
@@ -341,12 +343,6 @@ router.post("/:id/join", async (req, res) => {
     if (!updatedCourse) {
       return res.status(500).json({ message: "Failed to enroll in course." });
     }
-
-    await UserModel.findByIdAndUpdate(
-      userId,
-      { $push: { courses: courseId } },
-      { new: true, runValidators: true }
-    );
 
     // update session data MIGHT NOT NEED
     // if (req.session.user.courses) {

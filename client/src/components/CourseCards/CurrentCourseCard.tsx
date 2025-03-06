@@ -1,9 +1,9 @@
-import Image from "next/image";
 import IconButton from "../Buttons/IconButton";
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
+import Button from "../Buttons/Button";
 
-const CurrentCourseCard = ({ course }: CommonCardProps) => {
+const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
   // Crops very long descriptions
   const { title, description } = course;
 
@@ -13,7 +13,7 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
     description.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   return (
-    <div className="w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large">
+    <>
       <div className="absolute top-4 right-4">
         <div className="relative">
           <IconButton icon={"bell"} />
@@ -24,37 +24,41 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
           </div>
         </div>
       </div>
-      {/* IMAGE */}
-      <Image
-        src={"/sampleImg.png"}
-        alt={"Course Preview Image"}
-        className="w-full h-full"
-        width={500}
-        height={500}
-      />
 
       {/* BOTTOM SECTION */}
-      <div className="w-full h-fit flex-col justify-start items-start gap-6 flex px-8 py-6">
+      <div className="flex w-full justify-between items-start gap-4">
         {/* TITLE SECTION */}
         <div className="flex flex-col w-full items-start">
-          <h3 className="text-lms-purple-500">{title}</h3>
-          <div className="label-sm text-lms-black-200">
-            {croppedDescription}
-          </div>
-        </div>
-        {/* INFO SECTION */}
-        <div className="flex flex-col gap-2 w-full">
-          {/* <ProgressBar percentage={(lessonsComplete / lessons) * 100} /> */}
-          <div className="flex items-center gap-2">
-            <Layers2 color="var(--purple-500)" />
-            <div className="label-sm">
-              {/* <span className="text-lms-purple-500">{lessons}</span> /{" "} */}
-              {/* {lessonsComplete} Lessons Complete */}
+          <div className="h-fit flex-col justify-start items-start flex gap-2">
+            <h3 className="text-lms-purple-500 text-wrap break-words whitespace-normal break-all">
+              {title}
+            </h3>
+            <div className="label-sm text-lms-black-200 text-wrap break-words whitespace-normal break-all">
+              {croppedDescription}
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* INFO SECTION */}
+      <div className="w-full flex justify-between">
+        {/* <ProgressBar percentage={(lessonsComplete / lessons) * 100} /> */}
+        <div className="flex flex-col gap-2">
+          <Layers2 color="var(--purple-500)" />
+          <div className="label-sm">
+            {/* <span className="text-lms-purple-500">{lessons}</span> /{" "} */}
+            {/* {lessonsComplete} Lessons Complete */}
+          </div>
+        </div>
+      </div>
+
+      {/* BUTTON SECTION */}
+      <Button
+        text={"Go to Class"}
+        onClick={onClick}
+        appearanceType={"normal"}
+      />
+    </>
   );
 };
 

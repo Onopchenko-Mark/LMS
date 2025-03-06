@@ -12,6 +12,7 @@ export interface InitialCourseInfo {
     endDate?: string;
   };
   prerequisites: string[];
+  status: "Public" | "Private" | "Draft" | "Archived";
 }
 // invitedStudents: string[];
 // invitedInstructors: string[];
@@ -20,7 +21,6 @@ export interface InitialCourseInfo {
 export interface Course extends InitialCourseInfo {
   _id: string;
   instructor: User;
-  status: "Public" | "Private" | "Draft" | "Archived";
   students: User[];
   modules: CourseModule[];
   assignments: CourseAssignment[];

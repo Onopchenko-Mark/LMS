@@ -29,6 +29,7 @@ const CreateCoursePage = () => {
     price: "",
     image: "",
     prerequisites: [],
+    status: "Draft",
   });
   const router = useRouter();
 
@@ -87,6 +88,16 @@ const CreateCoursePage = () => {
               extendedLabel="$CAD"
               value={course.price ? course.price : ""}
               onChange={(e) => updateCourse("price", e.target.value)}
+            />
+            <Select
+              label={"Course Visibility"}
+              name={"course_visibility"}
+              options={[
+                { value: "Public", label: "Public" },
+                { value: "Private", label: "Private" },
+              ]}
+              value={course.status ? course.status : "Default"}
+              onChange={(e) => updateCourse("status", e.target.value)}
             />
           </div>
           {/* OPTIONAL COURSE DETAILS */}
