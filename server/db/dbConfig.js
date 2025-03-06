@@ -1,6 +1,6 @@
 import { mongoose } from "mongoose";
 
-const connectToDatabase = async () => {
+export const connectToDatabase = async () => {
   try {
     console.log(process.env.MONGO_URI);
 
@@ -17,4 +17,11 @@ const connectToDatabase = async () => {
   }
 };
 
-export default connectToDatabase;
+export const connectToTestDatabase = async () => {
+  await mongoose.connect(process.env.MONGO_TEST_URI);
+};
+
+export const disconnectFromTestDatabase = async () => {
+  await mongoose.disconnect();
+}
+

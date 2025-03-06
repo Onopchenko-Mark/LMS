@@ -1,5 +1,5 @@
 import "dotenv/config";
-import connectToDatabase from "./db/dbConfig.js";
+import { connectToDatabase } from "./db/dbConfig.js";
 import express from "express";
 import cors from "cors";
 import { createServer } from "http";
@@ -13,7 +13,7 @@ const PORT = process.env.SERVER_PORT;
 const FRONTEND_URL = process.env.FRONTEND_URL;
 
 // Config
-const app = express();
+export const app = express();
 
 async function startServer() {
   // Wrap in an async function
@@ -37,7 +37,7 @@ async function startServer() {
 
   // Debug traffic
   app.use(function (req, res, next) {
-    console.log("Server: HTTP request", req.method, req.url, req.body);
+    console.log("Server logs: HTTP ", req.method, req.url, req.body, req.session.user);
     next();
   });
 
