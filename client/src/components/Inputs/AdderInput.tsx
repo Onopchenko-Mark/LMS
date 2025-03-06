@@ -26,11 +26,13 @@ const AdderInput: FC<AdderInputProps> = ({
         {objects.map((object, index) => (
           <div
             key={index}
+            data-testid="adder-object"
             className="bg-white/60 outline outline-white/50 rounded-md backdrop-blur-sm shadow-medium py-2 px-3 flex items-center gap-2 h-fit relative before:absolute before:inset-0 before:shadow-[inner_0px_0px_8px_rgba(255,255,255,0.9)] before:content-[''] before:pointer-events-none"
           >
             <div className="label-bold text-lms-black-200">{object}</div>
             <div className="cursor-pointer">
               <X
+                data-testid="remove-object-button"
                 color="#606c97"
                 size={20}
                 onClick={() => handleRemoveObject(object)}
