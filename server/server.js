@@ -4,7 +4,7 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
-import courseRoutes from "./routes/courseRoutes.js";
+import courseRouter from "./routes/courseRouter.js";
 import authenticationRouter from "./routes/authenticationRouter.js";
 import getSessionConfig from "./controllers/session.js"; // Import the function
 
@@ -32,7 +32,7 @@ async function startServer() {
 
   // Routes (Now have access to req.session)
   app.use("/api/", basicsRouter);
-  app.use("/api/courses", courseRoutes);
+  app.use("/api/courses", courseRouter);
   app.use("/api/auth", authenticationRouter);
 
   // Debug traffic

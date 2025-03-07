@@ -22,7 +22,10 @@ let agents = [request.agent(app), request.agent(app)];
 before(async () => { });
 after(async () => { });
 
-describe("user register tests", () => {
+/*
+    basic router
+*/
+describe("user register tests", async () => {
     it("register user1", async () => {
         await request
             .agent(app)
@@ -134,7 +137,7 @@ describe("user register tests", () => {
     });
 });
 
-describe("user signin tests", () => {
+describe("user signin tests", async () => {
     it("signin user1", async () => {
         await agents[0]
             .post("/api/signin")
@@ -211,7 +214,7 @@ describe("user signin tests", () => {
     });
 });
 
-describe("user signout tests", () => {
+describe("user signout tests", async () => {
     it("signout everything", async () => {
         let agent1 = request.agent(app);
         await agent1.get("/api/signout").then(async (res) => {
@@ -245,7 +248,7 @@ describe("user signout tests", () => {
     });
 });
 
-describe("test update user1 profile", () => {
+describe("update user profile tests", async () => {
     it("update username only", async () => {
         await agents[0]
             .patch("/api/users/me")
@@ -305,6 +308,19 @@ describe("test update user1 profile", () => {
             });
     });
 
+    it("restore user1", async () => {
+        await agents[0]
+            .patch("/api/users/me")
+            .send({ about: "new about me!", email: "user1@test.com", password: "user1" })
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                expect(res.body.message).to.equal("Profile updated successfully!");
+                await agents[0].get("/api/session").then(async (res) => {
+                    expect(res.body.user.about).to.equal("new about me!");
+                });
+            });
+    });
+
     it("update email fail", async () => {
         await agents[0]
             .patch("/api/users/me")
@@ -327,10 +343,546 @@ describe("test update user1 profile", () => {
 });
 
 /*
+    course router
+*/
+describe("user post course tests", async () => {
+    it("user create course", async () => {
+        await agents[0]
+            .post("/api/courses/")
+            .send({ title: "title1", description: "description1" })
+            .then(async (res) => {
+                expect(res.status).to.equal(201);
+            });
+        await agents[0]
+            .post("/api/courses/")
+            .send({ title: "title2", description: "description2" })
+            .then(async (res) => {
+                expect(res.status).to.equal(201);
+            });
+        await agents[0]
+            .post("/api/courses/")
+            .send({ title: "title3", description: "description3" })
+            .then(async (res) => {
+                expect(res.status).to.equal(201);
+            });
+    });
+
+    it("user create course fail duplicate title", async () => {
+        await agents[0]
+            .post("/api/courses/")
+            .send({ title: "title1", description: "description1" })
+            .then(async (res) => {
+                expect(res.status).to.equal(400);
+                expect(res.body.message).to.equal("Course with this title already exists");
+            });
+    });
+
+    it("user create course fail no description", async () => {
+        await agents[0]
+            .post("/api/courses/")
+            .send({ title: "title?" })
+            .then(async (res) => {
+                expect(res.status).to.equal(500);
+            });
+    });
+
+    it("user create course fail unauthorized", async () => {
+        await request
+            .agent(app)
+            .post("/api/courses/")
+            .send({ title: "title?" })
+            .then(async (res) => {
+                expect(res.status).to.equal(401);
+                expect(res.body.message).to.equal("Unauthorized: Please sign in.");
+            });
+    });
+});
+
+describe("user get managing courses tests", async () => {
+    it("get user1 courses", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                courses.forEach((course) => {
+                    expect(course._id).to.not.equal(undefined);
+                });
+            });
+    });
+
+    it("get user2 with zero courses", async () => {
+        await agents[1]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(204);
+            });
+    });
+
+    it("get user courses fail unauthorized", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(401);
+                expect(res.body.message).to.equal("Unauthorized: Please sign in.");
+            });
+    });
+});
+
+
+describe("user update courses tests", async () => {
+    it("update user1 courses", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                await agents[0]
+                    .put("/api/courses/" + courses[0]._id)
+                    .send({ status: "Public" })
+                    .then(async (res) => {
+                        expect(res.status).to.equal(200);
+                    });
+            });
+    });
+
+    it("update user1 courses fail status", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                await agents[0]
+                    .put("/api/courses/" + courses[0]._id)
+                    .send({ status: "unknown" })
+                    .then(async (res) => {
+                        expect(res.status).to.equal(500);
+                    });
+            });
+    });
+
+    it("update non existent course fail", async () => {
+        await agents[0]
+            .put("/api/courses/17cb4c27783821d9764a1c2d")
+            .send({ status: "Public" })
+            .then(async (res) => {
+                expect(res.status).to.equal(404);
+                expect(res.body.message).to.equal("Course not found");
+            });
+    });
+});
+
+describe("user get public courses tests", async () => {
+    it("user get public courses", async () => {
+        await agents[0]
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                expect(Array.isArray(res.body)).to.equal(true);
+            });
+    });
+
+    it("unregistered user get public courses", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                expect(Array.isArray(res.body)).to.equal(true);
+            });
+    });
+});
+
+describe("user get courses by id tests", async () => {
+    //TODO "Error getting course: MissingSchemaError: Schema hasn't been registered for model "Module"."
+    // it("user get course", async () => {
+    //     await agents[0]
+    //         .get("/api/courses/managing")
+    //         .then(async (res) => {
+    //             expect(res.status).to.equal(200);
+    //             let courses = res.body;
+    //             await agents[0]
+    //                 .get("/api/courses/" + courses[0]._id)
+    //                 .then(async (res) => {
+    //                     expect(res.status).to.equal(404);
+    //                     expect(res.body.message).to.equal("Course not found");
+    //                 });
+    //         });
+    // });
+
+    it("user get nonexistent course", async () => {
+        await agents[0]
+            .get("/api/courses/17cb4c27783821d9764a1c2d")
+            .then(async (res) => {
+                expect(res.status).to.equal(404);
+                expect(res.body.message).to.equal("Course not found");
+            });
+    });
+});
+
+describe("user delete courses tests", async () => {
+    it("user delete course3", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                await agents[0]
+                    .delete("/api/courses/" + courses[2]._id)
+                    .then(async (res) => {
+                        expect(res.status).to.equal(204);
+                    });
+                await agents[0]
+                    .get("/api/courses/" + courses[2]._id)
+                    .then(async (res) => {
+                        expect(res.status).to.equal(404);
+                        expect(res.body.message).to.equal("Course not found");
+                    });
+            });
+    });
+
+    it("user delete non existent course", async () => {
+        await agents[0]
+            .delete("/api/courses/17cb4c27783821d9764a1c2d")
+            .then(async (res) => {
+                expect(res.status).to.equal(404);
+                expect(res.body.message).to.equal("Course not found");
+            });
+    });
+
+    it("unauthorized user delete course", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                await request
+                    .agent(app)
+                    .delete("/api/courses/" + courses[0]._id)
+                    .then(async (res) => {
+                        expect(res.status).to.equal(403);
+                        expect(res.body.message).to.equal("You are not authorized to delete this course");
+                    });
+            });
+    });
+});
+describe("user add students to courses tests", async () => {
+    it("user1 add user2 to course1", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await agents[0]
+                        .post("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(200);
+                            expect(res.body.students[0]._id).to.equal(user2Id);
+                        });
+                });
+            });
+    });
+
+    it("user1 add user2 to course1 fail duplicate", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await agents[0]
+                        .post("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(400);
+                            expect(res.body.message).to.equal("Student already enrolled in this course.");
+                        });
+                });
+            });
+    });
+
+    it("user1 add user2 to non existent course fail", async () => {
+        await agents[1].get("/api/session").then(async (res) => {
+            let user2Id = res.body.user._id;
+            await agents[0]
+                .post("/api/courses/17cb4c27783821d9764a1c2d/students")
+                .send({ studentId: user2Id })
+                .then(async (res) => {
+                    expect(res.status).to.equal(404);
+                    expect(res.body.message).to.equal("Course not found");
+                });
+        });
+    });
+
+    it("unauthorized user add user2 to course fail", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await request
+                        .agent(app)
+                        .post("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(403);
+                            expect(res.body.message).to.equal("You are not authorized to modify this course");
+                        });
+                });
+            });
+    });
+
+    it("user1 add non existent user to course fail", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[0]
+                    .post("/api/courses/" + courseId + "/students")
+                    .send({ studentId: "17cb4c27783821d9764a1c2d" })
+                    .then(async (res) => {
+                        expect(res.status).to.equal(400);
+                        expect(res.body.message).to.equal("Invalid user.");
+                    });
+            });
+    });
+});
+
+describe("user remove students from courses tests", async () => {
+    it("user1 remove user2 from course1", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await agents[0]
+                        .delete("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(200);
+                            expect(res.body.students.length).to.equal(0);
+                        });
+                });
+            });
+    });
+
+    it("user1 remove user2 from course1 fail not enrolled", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await agents[0]
+                        .delete("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(400);
+                            expect(res.body.message).to.equal("Student is not enrolled in this course.");
+                        });
+                });
+            });
+    });
+
+    it("user1 remove user2 from non existent course fail", async () => {
+        await agents[1].get("/api/session").then(async (res) => {
+            let user2Id = res.body.user._id;
+            await agents[0]
+                .delete("/api/courses/17cb4c27783821d9764a1c2d/students")
+                .send({ studentId: user2Id })
+                .then(async (res) => {
+                    expect(res.status).to.equal(404);
+                    expect(res.body.message).to.equal("Course not found");
+                });
+        });
+    });
+
+    it("unauthorized user remove user2 from course fail", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1].get("/api/session").then(async (res) => {
+                    let user2Id = res.body.user._id;
+                    await request
+                        .agent(app)
+                        .delete("/api/courses/" + courseId + "/students")
+                        .send({ studentId: user2Id })
+                        .then(async (res) => {
+                            expect(res.status).to.equal(403);
+                            expect(res.body.message).to.equal("You are not authorized to modify this course");
+                        });
+                });
+            });
+    });
+
+    it("user1 remove non existent user from course fail", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[0]
+                    .delete("/api/courses/" + courseId + "/students")
+                    .send({ studentId: "17cb4c27783821d9764a1c2d" })
+                    .then(async (res) => {
+                        expect(res.status).to.equal(400);
+                        expect(res.body.message).to.equal("Student is not enrolled in this course.");
+                    });
+            });
+    });
+});
+
+describe("user join public courses tests", async () => {
+    it("user2 join public course1", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1]
+                    .post("/api/courses/" + courseId + "/join")
+                    .then(async (res) => {
+                        expect(res.status).to.equal(200);
+                        expect(res.body.course.students.length).to.equal(1);
+                    });
+            });
+    });
+
+    it("user2 join public course1 fail already enrolled", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[1]
+                    .post("/api/courses/" + courseId + "/join")
+                    .then(async (res) => {
+                        expect(res.status).to.equal(409);
+                        expect(res.body.message).to.equal("You cannot join this course as you are already enrolled or you are the instructor.");
+                    });
+            });
+    });
+
+    it("user1 join public course1 fail is instructor", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await agents[0]
+                    .post("/api/courses/" + courseId + "/join")
+                    .then(async (res) => {
+                        expect(res.status).to.equal(409);
+                        expect(res.body.message).to.equal("You cannot join this course as you are already enrolled or you are the instructor.");
+                    });
+            });
+    });
+
+    it("unauthorized user join public course1 fail", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/public")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[0]._id;
+                await request
+                    .agent(app)
+                    .post("/api/courses/" + courseId + "/join")
+                    .then(async (res) => {
+                        expect(res.status).to.equal(401);
+                        expect(res.body.message).to.equal("Unauthorized: Please sign in to join a course.");
+                    });
+            });
+    });
+
+    it("user2 join non existent course fail", async () => {
+        await agents[1]
+            .post("/api/courses/17cb4c27783821d9764a1c2d/join")
+            .then(async (res) => {
+                expect(res.status).to.equal(404);
+                expect(res.body.message).to.equal("Course not found.");
+            });
+    });
+
+    it("user2 join private course2 fail", async () => {
+        await agents[0]
+            .get("/api/courses/managing")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                let courses = res.body;
+                let courseId = courses[1]._id;
+                await agents[1]
+                    .post("/api/courses/" + courseId + "/join")
+                    .then(async (res) => {
+                        expect(res.status).to.equal(400);
+                        expect(res.body.message).to.equal("This course is not public and cannot be joined directly.");
+                    });
+            });
+    });
+});
+
+describe("user get enrolled courses tests", async () => {
+    it("user2 get enrolled courses", async () => {
+        await agents[1]
+            .get("/api/courses/current/enrolled")
+            .then(async (res) => {
+                expect(res.status).to.equal(200);
+                expect(Array.isArray(res.body)).to.equal(true);
+                expect(res.body.length).to.equal(1);
+            });
+    });
+
+    it("user1 get enrolled courses", async () => {
+        await agents[0]
+            .get("/api/courses/current/enrolled")
+            .then(async (res) => {
+                expect(res.status).to.equal(204);
+            });
+    });
+
+    it("unauthorized user get enrolled courses fail", async () => {
+        await request
+            .agent(app)
+            .get("/api/courses/current/enrolled")
+            .then(async (res) => {
+                expect(res.status).to.equal(401);
+                expect(res.body.message).to.equal("Unauthorized: Please sign in.");
+            });
+    });
+});
+
+/*
     clean up
  */
-
-describe("test signout", () => {
+describe("test signout", async () => {
     it("signout user1", async () => {
         await agents[0].get("/api/signout").then(async (res) => {
             expect(res.body.message).to.equal("Successfully signed out.");
@@ -350,7 +902,7 @@ describe("test signout", () => {
     });
 });
 
-describe("test cleanup", () => {
+describe("test cleanup", async () => {
     it("delete database", async () => {
         await dropDatabase();
         await disconnectFromDatabase();
