@@ -14,8 +14,13 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = e.currentTarget.email.value,
-      password = e.currentTarget.password.value;
+    const form = e.currentTarget;
+    const email =
+      form.querySelector<HTMLInputElement>('input[name="email"]')?.value || "";
+    const password =
+      form.querySelector<HTMLInputElement>('input[name="password"]')?.value ||
+      "";
+
     await login(email, password);
   };
 
