@@ -143,37 +143,40 @@ router.get("/:id", async (req, res) => {
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
     }
-    res.json(course);
+
+    // Check if the user is a student in the course
+    const isStudent = course.students.some(
+      (student) =>
+        req.session.user &&
+        student._id.toString() === req.session.user._id.toString()
+    );
+
+    // Check if the user is the instructor of the course
+    const isInstructor =
+      req.session.user &&
+      course.instructor._id.toString() === req.session.user._id.toString();
+
+    // Check if the user is a TA for the course
+    const isTA = course.tas.some(
+      (ta) =>
+        req.session.user &&
+        ta._id.toString() === req.session.user._id.toString()
+    );
+
+    if (isStudent && !isInstructor && !isTA) {
+      // If the user is a student, and NOT an instructor and NOT a TA, hide the students and TAs lists
+      const modifiedCourse = {
+        ...course.toObject(), // Convert Mongoose document to plain JavaScript object
+        students: undefined,
+        tas: undefined,
+      };
+      res.json(modifiedCourse);
+    } else {
+      // If the user is an instructor, a TA, or not a student, return the course as is
+      res.json(course);
+    }
   } catch (error) {
     console.error("Error getting course:", error);
-    res.status(500).json({ message: error.message });
-  }
-});
-
-// Update a course
-router.put("/:id", async (req, res) => {
-  try {
-    // Authorization check: Ensure user is the instructor
-    if (
-      !req.session.user ||
-      course.instructor.toString() !== req.session.user._id.toString()
-    ) {
-      return res
-        .status(403)
-        .json({ message: "You are not authorized to edit this course" });
-    }
-
-    const updatedCourse = await CourseModel.findByIdAndUpdate(
-      req.params.id,
-      { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
-      { new: true, runValidators: true } // Return the updated course and validate
-    );
-    if (!updatedCourse) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-    res.json(updatedCourse);
-  } catch (error) {
-    console.error("Error updating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
