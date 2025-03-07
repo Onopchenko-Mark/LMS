@@ -5,9 +5,11 @@ import CardPrerequisites from "./CardPrerequisites";
 import { CommonCardProps } from "./Card";
 import handleAxiosError from "@/utils/handleAxiosError";
 import api from "@/utils/axiosInstance";
+import { useRouter } from "next/navigation";
 
 const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
   const { _id, description, prerequisites, price, difficulty, title } = course;
+  const router = useRouter();
 
   // Crops very long descriptions
   const croppedDescription =
@@ -16,9 +18,20 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
   const enroll = async (_id: string) => {
     try {
       await api.post(`courses/${_id}/join`);
+      setTimeout(() => {
+        router.replace("/currentCourses"); // to redirect
+      }, 5); // Delay (adjust as needed)
     } catch (error) {
       handleAxiosError(error);
     }
+  };
+
+  const handleEnrollClick = (
+    _id: string,
+    event: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    event.preventDefault(); // Prevent default link behavior
+    enroll(_id);
   };
 
   return (
@@ -29,7 +42,10 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
       <IconButton icon={"heart"} className="absolute top-4 right-4" />
       {/* IMAGE */}
       {/* TITLE SECTION */}
-      <div className="flex w-full justify-between items-start gap-4">
+      <div
+        className="flex w-full justify-between items-start gap-4"
+        data-testid="explore-card"
+      >
         <div className="h-fit flex-col justify-start items-start flex gap-2">
           <h3 className="text-lms-purple-500 text-wrap break-words whitespace-normal break-all">
             {title}
@@ -65,8 +81,8 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
         {/* BUTTON SECTION */}
         <LinkButton
           text={"Enrol Now"}
-          href={"/currentCourses"}
-          onClick={() => enroll(_id)}
+          href={"#"} // Provide a valid href (hash link)
+          onClick={(event) => handleEnrollClick(_id, event)} // Pass event to handler
         />
       </div>
     </>

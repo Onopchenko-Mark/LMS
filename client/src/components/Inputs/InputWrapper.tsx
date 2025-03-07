@@ -1,5 +1,3 @@
-import { ReactNode } from "react";
-
 // Wraps form input components with a standardized label
 type InputWrapperProps = {
   label: string;
@@ -7,7 +5,7 @@ type InputWrapperProps = {
   required?: boolean;
   extendedLabel?: string;
   description?: string;
-  children: ReactNode;
+  children: React.ReactNode;
 };
 
 const InputWrapper = ({

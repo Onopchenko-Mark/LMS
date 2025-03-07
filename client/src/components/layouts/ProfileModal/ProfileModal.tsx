@@ -1,7 +1,7 @@
 "use client";
 import Button from "@/components/Buttons/Button";
 import IconButton from "@/components/Buttons/IconButton";
-import Input from "@/components/Inputs/Input";
+import TextInput from "@/components/Inputs/TextInput";
 import TextArea from "@/components/Inputs/TextArea";
 import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
@@ -180,14 +180,14 @@ const ProfileModal = ({
             onSubmit={onSubmit}
             className="w-full h-fit flex flex-col gap-4"
           >
-            <Input
+            <TextInput
               name="name"
               placeholder={currentNameInputValue}
               label={"Name"}
               value={nameInputValue}
               onChange={(e) => setNameInputValue(e.target.value)}
             />
-            <Input
+            <TextInput
               name="email"
               placeholder={currentEmailInputValue}
               label={"Email"}
@@ -205,7 +205,7 @@ const ProfileModal = ({
             />
           </form>
           <div className="w-full h-fit flex justify-center items-center gap-4">
-            <Input
+            <TextInput
               label={"Password"}
               name={"password"}
               required

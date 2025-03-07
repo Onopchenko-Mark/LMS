@@ -1,0 +1,57 @@
+import { screen, render } from "@testing-library/react";
+import Card from "../Card";
+import { Course } from "@/schema/course";
+
+const mockCourse: Course = {
+  _id: "1",
+  title: "Test Course",
+  description: "This is a test course",
+  image: "test.png",
+  instructor: {
+    username: "testUser",
+    email: "email@example.com",
+    about: "about me section",
+  },
+  status: "Public",
+  students: [],
+  modules: [],
+  assignments: [],
+  announcements: [],
+  updatedAt: "",
+  price: "",
+  prerequisites: [],
+};
+
+describe("ExploreCard", () => {
+  it("should render an explore card for a free course", () => {
+    render(<Card course={mockCourse} type="explore" />);
+
+    const card = screen.getByTestId("explore-card");
+    const title = screen.getByRole("heading", { name: "Test Course" });
+    const description = screen.getByText("This is a test course");
+    const price = screen.getByRole("heading", { name: "Free" });
+
+    expect(card).toBeInTheDocument();
+    expect(title).toBeInTheDocument();
+    expect(description).toBeInTheDocument();
+    expect(price).toBeInTheDocument();
+  });
+
+  it("should render an explore card for a paid course", () => {
+    const paidCourse = { ...mockCourse, price: "9.99" };
+    render(<Card course={paidCourse} type="explore" />);
+    const price = screen.getByText("$9.99");
+    expect(price).toBeInTheDocument();
+  });
+
+  it("should render an explore card for a course with specified difficulty", () => {
+    const difficulty: "Beginner" | "Intermediate" | "Advanced" | undefined =
+      "Beginner";
+    const difficultyCourse = { ...mockCourse, difficulty };
+    render(<Card course={difficultyCourse} type="explore" />);
+
+    const diff = screen.getByText(difficulty);
+
+    expect(diff).toBeInTheDocument();
+  });
+});
