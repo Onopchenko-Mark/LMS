@@ -137,7 +137,7 @@ router.get("/:id", async (req, res) => {
       .populate("students") // Populate students details
       .populate("tas") // Populate TAs details
       .populate("assignments") // Populate assignments details
-      .populate("module")
+      .populate("modules")
       .populate("announcements");
 
     if (!course) {

@@ -2,6 +2,9 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
+import AnnouncementModel from "./announcementSchema.js";
+import ModuleModel from "./moduleSchema.js";
+
 const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
