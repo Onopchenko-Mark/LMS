@@ -26,7 +26,7 @@ router.post("/signup/", async function (req, res, next) {
       }
     }
 
-    const existingUser = await UserModel.findOne({ email }); // Check BOTH email
+    const existingUser = await UserModel.findOne({ email: email }); // if email exists
 
     if (existingUser) {
       return res
@@ -34,8 +34,7 @@ router.post("/signup/", async function (req, res, next) {
         .json({ message: "User with that email/username already exists" });
     }
 
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = new UserModel({
       username,
@@ -144,8 +143,24 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     }
 
     // Update user profile data
-    if (name) user.username = name;
-    if (email) user.email = email;
+    if (email) {
+      let existingUser = await UserModel.findOne({ email: email }); // if email exists
+      if (existingUser) {
+        return res
+          .status(409)
+          .json({ message: "User with that email/username already exists" });
+      }
+      user.email = email;
+    }
+    if (name) {
+      let existingUser = await UserModel.findOne({ username: name }); // if username exists
+      if (existingUser) {
+        return res
+          .status(409)
+          .json({ message: "User with that email/username already exists" });
+      }
+      user.username = name;
+    }
     if (about) user.about = about;
 
     // If a new profile picture is uploaded, update it
@@ -185,12 +200,13 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     // If password is provided, hash it and update
     if (password) {
       const hashedPassword = await bcrypt.hash(password, 10);
-      user.password = hashedPassword;
+      user.hash = hashedPassword;
     }
 
     await user.save();
     res.status(200).json({ message: "Profile updated successfully!" });
   } catch (error) {
+    console.log(error);
     res.status(500).json({ error: "Failed to update profile." });
   }
 });
