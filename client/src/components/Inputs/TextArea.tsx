@@ -1,4 +1,4 @@
-import { FC, TextareaHTMLAttributes } from "react";
+import { FC } from "react";
 import { TextAreaProps } from "./types";
 
 const TextArea: FC<TextAreaProps> = ({ name, ...props }) => {

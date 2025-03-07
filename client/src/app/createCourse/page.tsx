@@ -1,13 +1,11 @@
 "use client";
-import TextInput from "@/components/Inputs/TextInput";
+
 import SelectInput from "@/components/Inputs/SelectInput";
 import { useState } from "react";
 import { difficultyOptions } from "./constants";
-import AdderInput from "@/components/Inputs/AdderInput";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
-import TextArea from "@/components/Inputs/TextArea";
 import { InitialCourseInfo } from "@/schema/course";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
@@ -89,7 +87,7 @@ const CreateCoursePage = () => {
               value={course.price ? course.price : ""}
               onChange={(e) => updateCourse("price", e.target.value)}
             />
-            <Select
+            <SelectInput
               label={"Course Visibility"}
               name={"course_visibility"}
               options={[
