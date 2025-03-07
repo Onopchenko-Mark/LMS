@@ -20,9 +20,9 @@ export const connectToDatabase = async () => {
 };
 
 export const disconnectFromDatabase = async () => {
-  mongoose.disconnect();
+  await mongoose.disconnect();
 };
 
 export const dropDatabase = async () => {
-  mongoose.connection.dropDatabase();
+  await mongoose.connection.dropDatabase();
 };
