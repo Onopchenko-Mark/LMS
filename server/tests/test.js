@@ -9,40 +9,300 @@ To test deleting a resource, create it inside the test, delete it as part of the
 To test reading a resource, create it inside the test, read it as part of the test and delete it
 */
 
-import { connectToTestDatabase, disconnectFromTestDatabase } from "../db/dbConfig.js";
+import { disconnectFromDatabase, dropDatabase } from "../db/dbConfig.js";
 import "dotenv/config";
 import "mocha";
 import { expect } from "chai";
 import { app } from "../server.js";
-import { request } from 'chai-http';
+import { request } from "chai-http";
+
+//maintain sessions
+let agents = [request.agent(app), request.agent(app)];
 
 before(async () => {
-    await connectToTestDatabase();
+  //await connectToDatabase();
 });
 
-after(async () => {
-    agent.close();
-    await disconnectFromTestDatabase();
+after(async () => {});
+
+describe("user register tests", () => {
+  it("register user1", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ username: "user1", email: "user1@test.com", password: "user1" })
+      .then(async (res) => {
+        expect(res.body.username).to.equal("user1");
+      });
+  });
+
+  it("register user2", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ username: "user2", email: "user2@test.com", password: "user2" })
+      .then(async (res) => {
+        expect(res.body.username).to.equal("user2");
+      });
+  });
+
+  it("register user fail missing email and password", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ username: "userfail" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail missing username and email", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ password: "userfail" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail missing username and password", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ email: "userfail@test.com" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail missing password", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ username: "userfail", email: "userfail@test.com" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail missing email", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ username: "userfail", password: "userfail" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail missing username", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({ email: "userfail@test.com", password: "userfail" })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Missing required fields");
+      });
+  });
+
+  it("register user fail invalid email", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({
+        username: "userfail",
+        email: "userfailattest.com",
+        password: "userfail",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Invalid email format.");
+      });
+  });
+
+  it("register user fail user exists", async () => {
+    await request
+      .agent(app)
+      .post("/api/signup")
+      .send({
+        username: "userfail",
+        email: "user1@test.com",
+        password: "userfail",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal(
+          "User with that email/username already exists"
+        );
+      });
+  });
 });
 
-//maintain session
-const agent = request.agent(app)
-describe('persist session', () => {
-    it('should retrieve user credentials', async () => {
-        await agent.post('/api/signin').send({ email: 'test@test.com', password: 'test' }).then(async (res) => {
-            expect(res.status).to.equal(200);
-            expect(res.body.email).to.equal("test@test.com");
+describe("user signin tests", () => {
+  it("signin user1", async () => {
+    await agents[0]
+      .post("/api/signin")
+      .send({ email: "user1@test.com", password: "user1" })
+      .then(async (res) => {
+        expect(res.status).to.equal(200);
+        expect(res.body.email).to.equal("user1@test.com");
+        await agents[0].get("/api/auth/status").then(async (res) => {
+          expect(res.body.authenticated).to.equal(true);
         });
+      });
+  });
 
-        // await agent.post('/api/signup').send({ username: 'test', email: 'test@test.com', password: 'test' }).then(async (res) => {
-        //     console.log(res.body);
-        // });
-    });
+  it("signin user2", async () => {
+    await agents[1]
+      .post("/api/signin")
+      .send({ email: "user2@test.com", password: "user2" })
+      .then(async (res) => {
+        expect(res.status).to.equal(200);
+        expect(res.body.email).to.equal("user2@test.com");
+        await agents[0].get("/api/auth/status").then(async (res) => {
+          expect(res.body.authenticated).to.equal(true);
+        });
+      });
+  });
+
+  it("signin user missing email", async () => {
+    await request
+      .agent(app)
+      .post("/api/signin")
+      .send({
+        password: "userfail",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Invalid credentials");
+      });
+  });
+
+  it("signin user missing password", async () => {
+    await request
+      .agent(app)
+      .post("/api/signin")
+      .send({
+        email: "user1@test.com",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Invalid credentials");
+      });
+  });
+
+  it("signin user invalid email", async () => {
+    await request
+      .agent(app)
+      .post("/api/signin")
+      .send({
+        email: "user1attest.com",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Invalid credentials");
+      });
+  });
+
+  it("signin user invalid credentials", async () => {
+    await request
+      .agent(app)
+      .post("/api/signin")
+      .send({
+        email: "user1@test.com",
+        password: "userfail",
+      })
+      .then(async (res) => {
+        expect(res.body.message).to.equal("Invalid credentials");
+      });
+  });
 });
 
-describe('test api routes', () => {
-    it('test /testapi', () => {
-        expect('OK').to.equal('OK');
+describe("user signout tests", () => {
+  it("signout everything", async () => {
+    let agent1 = request.agent(app);
+    await agent1.get("/api/signout").then(async (res) => {
+      expect(res.status).to.equal(200);
+      expect(res.body.message).to.equal("Successfully signed out.");
+      await agent1.get("/api/auth/status").then(async (res) => {
+        expect(res.body.authenticated).to.equal(false);
+      });
     });
+  });
+
+  it("signout user1 after signing in", async () => {
+    let agent1 = request.agent(app);
+    await agent1
+      .post("/api/signin")
+      .send({ email: "user1@test.com", password: "user1" })
+      .then(async (res) => {
+        expect(res.status).to.equal(200);
+        expect(res.body.email).to.equal("user1@test.com");
+        await agent1.get("/api/auth/status").then(async (res) => {
+          expect(res.body.authenticated).to.equal(true);
+        });
+      });
+    await agent1.get("/api/signout").then(async (res) => {
+      expect(res.status).to.equal(200);
+      expect(res.body.message).to.equal("Successfully signed out.");
+      await agent1.get("/api/auth/status").then(async (res) => {
+        expect(res.body.authenticated).to.equal(false);
+      });
+    });
+  });
 });
 
+describe("test update user1 profile", () => {
+  it("update username only", async () => {
+    await agents[0].get("/api/auth/status").then(async (res) => {
+      expect(res.body.authenticated).to.equal(true);
+    });
+    await agents[0]
+      .patch("/api/users/me")
+      .send({ name: "newuser15" })
+      .then(async (res) => {
+        expect(res.status).to.equal(200);
+        await agents[0].get("/api/session").then(async (res) => {
+          expect(res.body.user.username).to.equal("newuser15");
+        });
+      });
+  });
+});
+
+/*
+    clean up
+ */
+
+describe("test signout", () => {
+  it("signout user1", async () => {
+    await agents[0].get("/api/signout").then(async (res) => {
+      expect(res.body.message).to.equal("Successfully signed out.");
+    });
+    await agents[0].get("/api/session").then(async (res) => {
+      expect(res.body.error).to.equal("Failed to get user information.");
+    });
+  });
+
+  it("signout user2", async () => {
+    await agents[1].get("/api/signout").then(async (res) => {
+      expect(res.body.message).to.equal("Successfully signed out.");
+    });
+    await agents[1].get("/api/session").then(async (res) => {
+      expect(res.body.error).to.equal("Failed to get user information.");
+    });
+  });
+});
+
+describe("test cleanup", () => {
+  it("delete database", async () => {
+    await dropDatabase();
+    await disconnectFromDatabase();
+  });
+
+  it("close agents", async () => {
+    agents[0].close();
+    agents[1].close();
+  });
+});
+
+describe("test?", () => {
+  it("", async () => {
+    console.log();
+  });
+});

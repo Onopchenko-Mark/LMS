@@ -56,13 +56,11 @@ router.post("/signin", async (req, res) => {
     const { email, password } = req.body;
 
     const user = await UserModel.findOne({ email });
-    if (!user) {
+    if (!user || !password) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const validPassword = await bcrypt.compare(password, user.hash);
-
-    if (!validPassword) {
+    if (!(await bcrypt.compare(password, user.hash))) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
@@ -75,7 +73,7 @@ router.post("/signin", async (req, res) => {
       about: user.about,
       profilePicture: user.profilePicture,
     };
-    console.log(req.session.user);
+    //console.log(req.session.user);
 
     return res.json({
       username: user.username,

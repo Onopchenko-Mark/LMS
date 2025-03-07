@@ -37,7 +37,15 @@ async function startServer() {
 
   // Debug traffic
   app.use(function (req, res, next) {
-    console.log("Server logs: HTTP ", req.method, req.url, req.body, req.session.user);
+    if (process.env.NODE_ENV != "test?") {
+      console.log(
+        "Server logs: HTTP ",
+        req.method,
+        req.url,
+        req.body,
+        req.session.user
+      );
+    }
     next();
   });
 
