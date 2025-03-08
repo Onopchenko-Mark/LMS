@@ -9,7 +9,7 @@ import useLoadCourses from "@/hooks/useLoadCourses";
 export default function CoursesPage() {
   const router = useRouter();
   const { courses, loadingCourses } = useLoadCourses({
-    coursesType: "current",
+    coursesType: "enrolled",
   });
 
   const checkAuthorized = useProtectedPage();

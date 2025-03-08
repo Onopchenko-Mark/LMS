@@ -43,6 +43,29 @@ router.post("/", async (req, res) => {
   }
 });
 
+// Get enrolled courses (For courses as a student)
+router.get("/enrolled", async (req, res) => {
+  try {
+    // Check if the user is logged in and has courses
+    if (!req.session.user)
+      return res.status(401).json({ message: "Unauthorized: Please sign in." });
+
+    // Find courses where the user is a student
+    const courses = await CourseModel.find({
+      students: req.session.user._id,
+    });
+
+    if (!courses || courses.length === 0) {
+      return res.status(204).end();
+    }
+
+    res.json(courses);
+  } catch (error) {
+    //console.error("Error getting courses:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
 // Get all public courses
 router.get("/public", async (req, res) => {
   try {
@@ -170,7 +193,7 @@ router.put("/:id", async (req, res) => {
     }
     res.json(updatedCourse);
   } catch (error) {
-    //console.error("Error updating course:", error);
+    console.error("Error updating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -358,29 +381,6 @@ router.post("/:id/join", async (req, res) => {
     });
   } catch (error) {
     //console.error("Error joining public course:", error);
-    res.status(500).json({ message: error.message });
-  }
-});
-
-// Get enrolled courses (For courses as a student)
-router.get("/current/enrolled", async (req, res) => {
-  try {
-    // Check if the user is logged in and has courses
-    if (!req.session.user)
-      return res.status(401).json({ message: "Unauthorized: Please sign in." });
-
-    // Find courses where the user is a student
-    const courses = await CourseModel.find({
-      students: req.session.user._id,
-    });
-
-    if (!courses || courses.length === 0) {
-      return res.status(204).end();
-    }
-
-    res.json(courses);
-  } catch (error) {
-    //console.error("Error getting courses:", error);
     res.status(500).json({ message: error.message });
   }
 });

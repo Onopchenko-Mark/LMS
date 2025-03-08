@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Course } from "../schema/course";
 
 type useLoadCoursesProps = {
-  coursesType: "public" | "current" | "managing";
+  coursesType: "public" | "enrolled" | "managing";
 };
 
 const useLoadCourses = ({ coursesType }: useLoadCoursesProps) => {
