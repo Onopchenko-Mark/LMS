@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { SelectInputProps } from "./types";
+import { SelectInputProps } from "./InputTypes";
 
 const SelectInput: FC<SelectInputProps> = ({ name, options, ...props }) => {
   return (

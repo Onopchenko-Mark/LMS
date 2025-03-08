@@ -3,7 +3,7 @@
 import { FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import TextInput from "@/components/Inputs/TextInput";
 import PasswordInput from "@/components/Inputs/PasswordInput";

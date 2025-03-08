@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "react-hot-toast";
-import Navigation from "@/components/layouts/Navigation";
+import Navigation from "@/components/layouts/Nav/Navigation";
 
 const inter = Inter({ subsets: ["latin"] });
 

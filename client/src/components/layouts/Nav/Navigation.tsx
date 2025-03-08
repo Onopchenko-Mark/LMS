@@ -1,27 +1,49 @@
 "use client";
 import IconButton from "@/components/Buttons/IconButton";
+import {
+  ChartBarBig as ManageCoursesIcon,
+  Book as CoursesInIcon,
+  Compass as ExploreCoursesIcon,
+} from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
-import NavElement from "./NavElement";
+import NavElement, { NavElementProps } from "../../NavElement";
 import { useAuth } from "@/contexts/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
-import ProfileModal from "../ProfileModal/ProfileModal";
+import ProfileModal from "./ProfileModal";
 import LinkButton from "@/components/Buttons/LinkButton";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 
-export type NavMenus = "in" | "manage" | "explore";
+const NavElements: Record<string, NavElementProps> = {
+  in: {
+    label: "Courses I'm Enrolled In",
+    Icon: CoursesInIcon,
+    active: false,
+    url: "/currentCourses",
+  },
+  manage: {
+    label: "Courses I'm Managing",
+    Icon: ManageCoursesIcon,
+    active: false,
+    url: "/manageCourses",
+  },
+  explore: {
+    label: "Explore Courses",
+    Icon: ExploreCoursesIcon,
+    active: false,
+    url: "/exploreCourses",
+  },
+} as const;
 
-const NavElementLabel: Record<NavMenus, string> = {
-  in: "Courses I'm Enrolled In",
-  manage: "Courses I'm Managing",
-  explore: "Explore Courses",
-};
+type NavElementNames = keyof typeof NavElements;
+type NavElementUrl = (typeof NavElements)[keyof typeof NavElements]["url"];
 
-const pagesMap: Record<string, NavMenus> = {
+// Maps a page that the user is on to the corresponding navigation menu to highlight it
+const pagesMap: Record<NavElementUrl, NavElementNames> = {
   "/currentCourses": "in",
   "/manageCourses": "manage",
   "/exploreCourses": "explore",
@@ -29,10 +51,12 @@ const pagesMap: Record<string, NavMenus> = {
 
 const Navigation = () => {
   const [collapsed, setCollapsed] = useState(false);
-  const [selected, setSelected] = useState<NavMenus>("in");
+  const [selected, setSelected] = useState<NavElementNames>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [username, setUsername] = useState<string>("");
+  const router = useRouter();
+  const { user, logout } = useAuth();
 
   // Set selected based on current path
   const currentPath = usePathname();
@@ -40,12 +64,22 @@ const Navigation = () => {
   if (selectedFromPath && selected !== selectedFromPath)
     setSelected(selectedFromPath);
 
-  const navElementOrder: NavMenus[] = collapsed
+  const navElementOrder: NavElementNames[] = collapsed
     ? [selected]
     : ["in", "manage", "explore"];
 
-  const { user, logout } = useAuth();
-  const router = useRouter();
+  const onNavElementClick = (element: NavElementNames) => {
+    setSelected(element);
+    router.push(
+      `/${
+        element === "in"
+          ? "currentCourses"
+          : element === "manage"
+          ? "manageCourses"
+          : "exploreCourses"
+      }`
+    );
+  };
 
   // Function to fetch user profile
   const fetchUserProfile = async () => {
@@ -130,10 +164,11 @@ const Navigation = () => {
           {navElementOrder.map((element, index) => (
             <NavElement
               key={index}
-              icon={element}
-              label={NavElementLabel[element]}
-              selected={selected}
-              setSelected={setSelected}
+              Icon={NavElements[element].Icon}
+              label={NavElements[element].label}
+              active={selected === element}
+              onClick={() => onNavElementClick(element)}
+              url={NavElements[element].url}
             />
           ))}
         </div>

@@ -1,6 +1,6 @@
 import { screen, render } from "@testing-library/react";
 import Card from "../Card";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 
 const mockCourse: Course = {
   _id: "1",

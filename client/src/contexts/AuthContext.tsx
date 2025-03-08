@@ -1,5 +1,5 @@
 "use client";
-import { User } from "@/schema/user";
+import { User } from "@/schema/user.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { useRouter } from "next/navigation";

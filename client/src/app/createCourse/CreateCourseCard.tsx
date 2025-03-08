@@ -1,7 +1,7 @@
 import IconButton from "@/components/Buttons/IconButton";
 import CardPrerequisites from "@/components/CourseCards/CardPrerequisites";
 import DetailsRow from "@/components/CourseCards/DetailsRow";
-import { InitialCourseInfo } from "@/schema/course";
+import { InitialCourseInfo } from "@/schema/course.types";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 

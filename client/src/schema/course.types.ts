@@ -1,4 +1,7 @@
-import { User } from "./user";
+import { Announcement } from "./announcement.types";
+import { Assignment } from "./assignment.types";
+import { Module } from "./module.types";
+import { User } from "./user.types";
 
 // This all the info sent to the backend when creating a new course
 export interface InitialCourseInfo {
@@ -22,30 +25,10 @@ export interface Course extends InitialCourseInfo {
   _id: string;
   instructor: User;
   students: User[];
-  modules: CourseModule[];
-  assignments: CourseAssignment[];
-  announcements: CourseAnnouncement[];
+  modules: Module[];
+  assignments: Assignment[];
+  announcements: Announcement[];
   updatedAt: string;
-}
-
-export interface CourseModule {
-  title: string;
-  description: string;
-  materials: [{ title: string; url: string }];
-}
-
-export interface CourseAssignment {
-  title: string;
-  description: string;
-  dueDate: string;
-  materials: [{ title: string; url: string }];
-}
-
-export interface CourseAnnouncement {
-  title: string;
-  description: string;
-  createdAt: string;
-  author: User;
 }
 
 // TODO: add course review to course object
