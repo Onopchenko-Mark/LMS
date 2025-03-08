@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { act } from "@testing-library/react";
 
 type CardPrerequisitesProps = {
   prerequisites: string[];
@@ -22,7 +23,9 @@ const CardPrerequisites = ({ prerequisites }: CardPrerequisitesProps) => {
             : null;
         })
       );
-      setImageSrcs(results.filter(Boolean) as string[]);
+      act(() => {
+        setImageSrcs(results.filter(Boolean) as string[]);
+      });
     };
     fetchImages();
   }, [prerequisites]);

@@ -42,16 +42,13 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
           }
         />
 
-        {difficulty && (
-          // Capitalize first letter of difficulty
-          <DetailsRow text={difficulty} icon="level" />
-        )}
+        {difficulty && <DetailsRow text={difficulty} icon="level" />}
         {/* <DetailsRow
             text={`${lessons} Lesson${lessons > 1 ? "s" : ""}`}
             icon={"lessons"}
           /> */}
         <DetailsRow
-          text={`${students ? "No" : students} students`}
+          text={`${students.length ? students.length : "No"} students`}
           icon="students"
         />
         {/* <DetailsRow text={`${lessons} lessons`} icon="lessons" /> */}
@@ -62,7 +59,7 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
       <div className="flex justify-between items-center w-full ">
         <div className="flex h-fit gap-2 items-center">
           <History color="var(--black-100)" />
-          <div className="label-sm">
+          <div className="label-sm" data-testid="updated-at">
             Updated: <br />
             {updatedAt}
           </div>

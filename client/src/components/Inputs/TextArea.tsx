@@ -1,38 +1,14 @@
-import { FC, TextareaHTMLAttributes } from "react";
-import InputWrapper from "./InputWrapper";
+import { FC } from "react";
+import { TextAreaProps } from "./types";
 
-type TextAreaProps = {
-  label: string;
-  name: string;
-  required?: boolean;
-  extendedLabel?: string;
-  description?: string;
-} & TextareaHTMLAttributes<HTMLTextAreaElement>;
-
-const TextArea: FC<TextAreaProps> = ({
-  label,
-  name,
-  required,
-  extendedLabel,
-  description,
-  ...props
-}) => {
+const TextArea: FC<TextAreaProps> = ({ name, ...props }) => {
   return (
-    <InputWrapper
-      label={label}
+    <textarea
+      id={name}
       name={name}
-      required={required}
-      extendedLabel={extendedLabel}
-      description={description}
-    >
-      <textarea
-        id={name}
-        name={name}
-        className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] justify-start label items-center gap-2.5 inline-flex"
-        required={required}
-        {...props}
-      />
-    </InputWrapper>
+      className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] justify-start label items-center gap-2.5 inline-flex"
+      {...props}
+    />
   );
 };
 

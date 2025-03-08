@@ -1,5 +1,8 @@
 // server/models/courseSchema.js
 import mongoose from "mongoose";
+import "./announcementSchema.js";
+import "./moduleSchema.js";
+
 const { Schema } = mongoose;
 
 const courseSchema = new Schema(

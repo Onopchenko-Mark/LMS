@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import Input from "@/components/Inputs/Input";
+import TextInput from "@/components/Inputs/TextInput";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
@@ -48,14 +48,14 @@ export default function SignupForm() {
       >
         <h3 className="w-full text-left">Create account</h3>
         <div className="flex flex-col gap-6 w-full">
-          <Input
+          <TextInput
             type="text"
             name="username"
             label="Username"
             placeholder="Your Username"
             required
           />
-          <Input
+          <TextInput
             type="text"
             name="email"
             label="Email"

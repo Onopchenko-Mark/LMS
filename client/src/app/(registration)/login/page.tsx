@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
-import PasswordInput from "@/components/Inputs/PasswordInput";
-import Input from "@/components/Inputs/Input";
 import Link from "next/link";
+import Input from "@/components/Inputs/Input";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,8 +14,13 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = e.currentTarget.email.value,
-      password = e.currentTarget.password.value;
+    const form = e.currentTarget;
+    const email =
+      form.querySelector<HTMLInputElement>('input[name="email"]')?.value || "";
+    const password =
+      form.querySelector<HTMLInputElement>('input[name="password"]')?.value ||
+      "";
+
     await login(email, password);
   };
 
@@ -38,6 +42,7 @@ export default function LoginPage() {
       <form
         onSubmit={handleSubmit}
         className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"
+        data-testid="login-form"
       >
         <h3 className="w-full text-left">Welcome Back!</h3>
         <div className="flex flex-col gap-6 w-full">
@@ -50,7 +55,7 @@ export default function LoginPage() {
           />
 
           <div className="flex flex-col gap-1 w-full">
-            <PasswordInput name="password" label="Password" />
+            <Input type="password" name="password" label="Password" />
             <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
               Forgot Password?
             </div>

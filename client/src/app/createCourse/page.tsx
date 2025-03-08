@@ -1,13 +1,11 @@
 "use client";
-import Input from "@/components/Inputs/Input";
-import Select from "@/components/Inputs/Select";
+
+import SelectInput from "@/components/Inputs/SelectInput";
 import { useState } from "react";
 import { difficultyOptions } from "./constants";
-import AdderInput from "@/components/Inputs/AdderInput";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
-import TextArea from "@/components/Inputs/TextArea";
 import { InitialCourseInfo } from "@/schema/course";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
@@ -15,6 +13,7 @@ import { useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import CreateCourseCard from "./CreateCourseCard";
+import Input from "@/components/Inputs/Input";
 
 const CreateCoursePage = () => {
   // keep track of the current student being invited to the course
@@ -69,9 +68,10 @@ const CreateCoursePage = () => {
               value={course.title}
               onChange={(e) => updateCourse("title", e.target.value)}
             />
-            <TextArea
+            <Input
               label="Description"
               name="description"
+              type="textarea"
               required
               extendedLabel="50 words max"
               placeholder="This course teaches ..."
@@ -87,7 +87,7 @@ const CreateCoursePage = () => {
               value={course.price ? course.price : ""}
               onChange={(e) => updateCourse("price", e.target.value)}
             />
-            <Select
+            <SelectInput
               label={"Course Visibility"}
               name={"course_visibility"}
               options={[
@@ -101,7 +101,8 @@ const CreateCoursePage = () => {
           {/* OPTIONAL COURSE DETAILS */}
           <div className="flex flex-col items-start gap-6 w-full">
             <h3 className="text-lms-purple-500">Optional Course Details</h3>
-            <Select
+            <Input
+              type="select"
               label="Course Difficulty"
               name="difficulty"
               options={difficultyOptions}
@@ -147,7 +148,8 @@ const CreateCoursePage = () => {
               </div>
               {hasDates && (
                 <>
-                  <DateInput
+                  <Input
+                    type="date"
                     label={"Start Date"}
                     name={"startDate"}
                     value={course.timing?.startDate || ""}
@@ -159,8 +161,9 @@ const CreateCoursePage = () => {
                     }
                   />
                   <DateInput
+                    type="date"
                     label={"End Date"}
-                    name={"startDate"}
+                    name={"endDate"}
                     value={course.timing?.endDate || ""}
                     onChange={(e) =>
                       updateCourse("timing", {
@@ -173,7 +176,8 @@ const CreateCoursePage = () => {
               )}
             </div>
 
-            <AdderInput
+            <Input
+              type="adder"
               name={"prerequisites"}
               label={"Add Prerequisites"}
               placeholder="Prerequisite Name"

@@ -8,7 +8,8 @@ const router = Router();
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { title, description, status, difficulty, startDate, endDate } = req.body;
+    const { title, description, status, difficulty, startDate, endDate } =
+      req.body;
 
     // Check if the user is logged in
     if (!req.session.user)
@@ -91,7 +92,8 @@ router.get("/managing", async (req, res) => {
       instructor: instructorId,
     });
 
-    if (!instructorCourses || instructorCourses.length === 0) {// No Content - successful request, but no courses found for this instructor
+    if (!instructorCourses || instructorCourses.length === 0) {
+      // No Content - successful request, but no courses found for this instructor
       return res.status(204).end();
     }
 
@@ -117,7 +119,38 @@ router.get("/:id", async (req, res) => {
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
     }
-    res.json(course);
+
+    // Check if the user is a student in the course
+    const isStudent = course.students.some(
+      (student) =>
+        req.session.user &&
+        student._id.toString() === req.session.user._id.toString()
+    );
+
+    // Check if the user is the instructor of the course
+    const isInstructor =
+      req.session.user &&
+      course.instructor._id.toString() === req.session.user._id.toString();
+
+    // Check if the user is a TA for the course
+    const isTA = course.tas.some(
+      (ta) =>
+        req.session.user &&
+        ta._id.toString() === req.session.user._id.toString()
+    );
+
+    if (isStudent && !isInstructor && !isTA) {
+      // If the user is a student, and NOT an instructor and NOT a TA, hide the students and TAs lists
+      const modifiedCourse = {
+        ...course.toObject(), // Convert Mongoose document to plain JavaScript object
+        students: undefined,
+        tas: undefined,
+      };
+      res.json(modifiedCourse);
+    } else {
+      // If the user is an instructor, a TA, or not a student, return the course as is
+      res.json(course);
+    }
   } catch (error) {
     //console.error("Error getting course:", error);
     res.status(500).json({ message: error.message });
@@ -192,7 +225,7 @@ router.post("/:id/students", async (req, res) => {
     const { studentId } = req.body; // Get studentId from request body
 
     // Verify the studentId
-    if (!await UserModel.findById(studentId)) {
+    if (!(await UserModel.findById(studentId))) {
       return res.status(400).json({ message: "Invalid user." });
     }
 

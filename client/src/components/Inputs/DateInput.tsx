@@ -1,30 +1,16 @@
 "use client";
 import { FC } from "react";
-import InputWrapper from "./InputWrapper";
 import { TextInputProps } from "./types";
 
-const DateInput: FC<TextInputProps> = ({
-  name,
-  required,
-  label,
-  extendedLabel,
-  description,
-  ...props
-}) => {
+const DateInput: FC<TextInputProps> = ({ name, ...props }) => {
   return (
-    <InputWrapper
-      label={label}
+    <input
+      id={name}
       name={name}
-      required={required}
-      extendedLabel={extendedLabel}
-      description={description}
-    >
-      <input
-        type="date"
-        className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] label"
-        {...props}
-      />
-    </InputWrapper>
+      type="date"
+      className="w-full px-4 py-4 bg-white rounded-lg border border-[#d8dadc] label"
+      {...props}
+    />
   );
 };
 
