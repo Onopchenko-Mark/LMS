@@ -27,7 +27,7 @@ const CourseStudentViewPage = ({ params }: CourseStudentViewPageProps) => {
   }, []);
 
   return (
-    <main>
+    <main className="p-page flex flex-col gap-8">
       <h2>{course?.title}</h2>
     </main>
   );
