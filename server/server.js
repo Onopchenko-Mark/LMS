@@ -1,10 +1,10 @@
 import "dotenv/config";
-import connectToDatabase from "./db/dbConfig.js";
+import { connectToDatabase } from "./db/dbConfig.js";
 import express from "express";
 import cors from "cors";
 import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
-import courseRoutes from "./routes/courseRoutes.js";
+import courseRouter from "./routes/courseRouter.js";
 import authenticationRouter from "./routes/authenticationRouter.js";
 import getSessionConfig from "./controllers/session.js"; // Import the function
 
@@ -13,7 +13,7 @@ const PORT = process.env.SERVER_PORT;
 const FRONTEND_URL = process.env.FRONTEND_URL;
 
 // Config
-const app = express();
+export const app = express();
 
 async function startServer() {
   // Wrap in an async function
@@ -32,12 +32,20 @@ async function startServer() {
 
   // Routes (Now have access to req.session)
   app.use("/api/", basicsRouter);
-  app.use("/api/courses", courseRoutes);
+  app.use("/api/courses", courseRouter);
   app.use("/api/auth", authenticationRouter);
 
   // Debug traffic
   app.use(function (req, res, next) {
-    console.log("Server: HTTP request", req.method, req.url, req.body);
+    if (process.env.NODE_ENV != "test?") {
+      console.log(
+        "Server logs: HTTP ",
+        req.method,
+        req.url,
+        req.body,
+        req.session.user
+      );
+    }
     next();
   });
 
