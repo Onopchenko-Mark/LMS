@@ -1,6 +1,6 @@
 "use client";
 import { FC } from "react";
-import { AdderInputProps } from "./types";
+import { AdderInputProps } from "./InputTypes";
 import Button from "../Buttons/Button";
 import { X } from "lucide-react";
 
@@ -22,12 +22,12 @@ const AdderInput: FC<AdderInputProps> = ({
         />
         <Button text="Add" appearanceType="normal" onClick={handleAddObject} />
       </div>
-      <div className="bg-white/10 outline-white/50 outline-2 p-2 w-full shadow-medium rounded-lg flex flex-wrap gap-4 aspect-[16/7] overflow-y-scroll no-scrollbar relative before:content-[''] before:absolute before:inset-0 before:shadow-[inner_0px_0px_32px_rgba(255,255,255,0.25)]">
+      <div className="bg-white/10 outline-white/50 outline-2 p-2 w-full shadow-medium rounded-lg flex flex-wrap gap-4 aspect-[16/7] overflow-y-scroll no-scrollbar relative inner-shadow-md">
         {objects.map((object, index) => (
           <div
             key={index}
             data-testid="adder-object"
-            className="bg-white/60 outline outline-white/50 rounded-md backdrop-blur-sm shadow-medium py-2 px-3 flex items-center gap-2 h-fit relative before:absolute before:inset-0 before:shadow-[inner_0px_0px_8px_rgba(255,255,255,0.9)] before:content-[''] before:pointer-events-none"
+            className="bg-white/60 outline outline-white/50 rounded-md backdrop-blur-sm shadow-medium py-2 px-3 flex items-center gap-2 h-fit relative inner-shadow-sm"
           >
             <div className="label-bold text-lms-black-200">{object}</div>
             <div className="cursor-pointer">

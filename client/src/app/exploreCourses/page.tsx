@@ -2,10 +2,10 @@
 
 import Card from "@/components/CourseCards/Card";
 import SearchBar from "@/components/Inputs/SearchBar";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import { useState } from "react";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const ExplorePage = () => {
   const [search, setSearch] = useState<string>("");

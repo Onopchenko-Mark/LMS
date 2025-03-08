@@ -2,10 +2,10 @@
 import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");

@@ -1,4 +1,4 @@
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import { FC } from "react";
 import Image from "next/image";
 import ExploreCourseCard from "./ExploreCourseCard";

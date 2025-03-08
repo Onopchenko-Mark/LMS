@@ -1,5 +1,5 @@
 "use client";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { use, useEffect, useState } from "react";

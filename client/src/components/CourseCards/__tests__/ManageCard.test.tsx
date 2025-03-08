@@ -1,7 +1,7 @@
 import { screen, render, waitFor, act } from "@testing-library/react";
 import Card from "../Card";
-import { Course } from "@/schema/course";
-import { User } from "@/schema/user";
+import { Course } from "@/schema/course.types";
+import { User } from "@/schema/user.types";
 
 const updatedAt = Date.now().toString();
 

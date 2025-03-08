@@ -1,7 +1,7 @@
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "../utils/handleAxiosError";
 import { useEffect, useState } from "react";
-import { Course } from "../schema/course";
+import { Course } from "../schema/course.types";
 
 type useLoadCoursesProps = {
   coursesType: "public" | "enrolled" | "managing";

@@ -6,7 +6,7 @@ import { difficultyOptions } from "./constants";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
-import { InitialCourseInfo } from "@/schema/course";
+import { InitialCourseInfo } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
