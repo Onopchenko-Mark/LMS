@@ -7,10 +7,12 @@ const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'i
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { createSession } from "../controllers/session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const router = Router();
+
 router.post("/signup/", async function (req, res, next) {
   try {
     const { username, email, password } = req.body;
@@ -43,6 +45,8 @@ router.post("/signup/", async function (req, res, next) {
     });
     await newUser.save();
 
+    createSession(req, newUser); // Create a session
+
     return res.status(201).json({ username }); // 201 Created status code
   } catch (error) {
     console.error(error);
@@ -63,16 +67,7 @@ router.post("/signin", async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    // Success, start session
-    req.session.user = {
-      _id: user._id.toString(), // Store the _id as a string (important!)
-      username: user.username,
-      email: user.email,
-      courses: user.courses,
-      about: user.about,
-      profilePicture: user.profilePicture,
-    };
-    //console.log(req.session.user);
+    createSession(req, user); // Create a session
 
     return res.json({
       username: user.username,
@@ -126,7 +121,7 @@ router.get("/session", async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ error: "Failed to get user information." });
+    res.status(401).json({ error: "User in not authenticated" });
   }
 });
 

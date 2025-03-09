@@ -1,7 +1,7 @@
 // * Also this is not a controller, it's a utility function, should be in a utils folder
 
 // session.js
-async function getSessionConfig() {
+export default async function getSessionConfig() {
   const session = await import("express-session");
 
   // * No longer a need for MongoStore import as dbConfig.js is handling the connection
@@ -24,4 +24,13 @@ async function getSessionConfig() {
   return sessionConfig;
 }
 
-export default getSessionConfig;
+export const createSession = (req, user) => {
+  req.session.user = {
+    _id: user._id.toString(), // Store the _id as a string (important!)
+    username: user.username,
+    email: user.email,
+    courses: user.courses,
+    about: user.about,
+    profilePicture: user.profilePicture,
+  };
+};
