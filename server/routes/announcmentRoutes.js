@@ -100,7 +100,7 @@ router.post("/:id", isAuthenticated, courseExists, isInstructor, async (req, res
 });
 
 // Get all announcements for a specific course
-router.get("/:id", isAuthenticated, courseExists, inCourse, async (req, res) => {
+router.get("/all/:id", isAuthenticated, courseExists, inCourse, async (req, res) => {
     try {
         const { id: courseId } = req.params;
 
@@ -114,8 +114,8 @@ router.get("/:id", isAuthenticated, courseExists, inCourse, async (req, res) => 
     }
 });
 
-// Update an announcement
-router.put("/:id/:announcementId", isAuthenticated, courseExists, isInstructor, announcementInCourse, async (req, res) => {
+// Edit an announcement
+router.put("/edit/:id/:announcementId", isAuthenticated, courseExists, isInstructor, announcementInCourse, async (req, res) => {
     try {
         const { id: courseId, announcementId } = req.params;
         const { title, content, files } = req.body;
@@ -125,7 +125,7 @@ router.put("/:id/:announcementId", isAuthenticated, courseExists, isInstructor, 
         announcement.title = title || announcement.title;
         announcement.content = content || announcement.content;
         announcement.files = files || announcement.files;
-        announcement.updatedAt = Date.now(); // Update the timestamp
+        announcement.updatedAt = Date.now(); // Update timestamp
 
         await announcement.save();
 
@@ -137,7 +137,7 @@ router.put("/:id/:announcementId", isAuthenticated, courseExists, isInstructor, 
 });
 
 // Delete an announcement
-router.delete("/:id/:announcementId", isAuthenticated, courseExists, isInstructor, announcementInCourse, async (req, res) => {
+router.delete("/delete/:id/:announcementId", isAuthenticated, courseExists, isInstructor, announcementInCourse, async (req, res) => {
     try {
         const { id, announcementId } = req.params;
 
