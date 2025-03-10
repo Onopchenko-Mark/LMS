@@ -11,10 +11,9 @@ import toast from "react-hot-toast";
 import { useParams, useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
-import { difficultyOptions } from "./constants/DifficultyOptions";
 import Button from "@/components/Buttons/Button";
-import { visibilityOptions } from "./constants/VisibilityOptions";
 import ManageCourseCard from "./components/ManageCourseCard";
+import { difficultyOptions, visibilityOptions } from "@/constants/options";
 
 const EditInfoPage = () => {
   const router = useRouter();

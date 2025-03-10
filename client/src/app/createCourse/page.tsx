@@ -2,7 +2,6 @@
 
 import SelectInput from "@/components/Inputs/SelectInput";
 import { useState } from "react";
-import { difficultyOptions } from "./constants";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
@@ -14,6 +13,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import CreateCourseCard from "./CreateCourseCard";
 import Input from "@/components/Inputs/Input";
+import { difficultyOptions } from "@/constants/options";
 
 const CreateCoursePage = () => {
   // keep track of the current student being invited to the course

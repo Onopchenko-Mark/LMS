@@ -1,12 +1,26 @@
-type Option = { value: string; label: string };
+// type used for <select/> elements when specifying options
+type OptionType = { value: string; label: string };
 
-export const RoleOptions: Option[] = [
-  { value: "student", label: "Student" },
-  { value: "ta", label: "TA" },
-  { value: "instructor", label: "Instructor" },
+export const difficultyOptions: OptionType[] = [
+  {
+    label: "",
+    value: "",
+  },
+  {
+    label: "Beginner",
+    value: "Beginner",
+  },
+  {
+    label: "Intermediate",
+    value: "Intermediate",
+  },
+  {
+    label: "Advanced",
+    value: "Advanced",
+  },
 ];
 
-export const CourseOptions: Option[] = [
+export const visibilityOptions: OptionType[] = [
   { value: "Public", label: "Public" },
   { value: "Private", label: "Private" },
 ];
