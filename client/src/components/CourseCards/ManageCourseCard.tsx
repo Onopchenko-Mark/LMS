@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 const ManageCourseCard = ({ course }: CommonCardProps) => {
   const router = useRouter();
 
-  const { _id, title, status, difficulty, students, price, updatedAt } = course;
+  const { _id, title, visibility, difficulty, students, price, updatedAt } =
+    course;
 
   return (
     <>
@@ -37,12 +38,12 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
       {/* INFO SECTION */}
       <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
         <DetailsRow
-          text={status}
+          text={visibility}
           icon="status"
           highlightColor={
-            status === "Public" || status === "Private"
+            visibility === "Public" || visibility === "Private"
               ? "green"
-              : status === "Draft"
+              : visibility === "Draft"
               ? "yellow"
               : "red"
           }

@@ -26,7 +26,7 @@ const EditInfoPage = () => {
     description: "",
     price: "",
     prerequisites: [],
-    status: "Draft",
+    visibility: "Draft",
     difficulty: undefined, // Add difficulty to initial state if it's part of InitialCourseInfo
     startDate: undefined, // Add startDate to initial state
     endDate: undefined, // Add endDate to initial state
@@ -112,8 +112,10 @@ const EditInfoPage = () => {
               label={"Course Visibility"}
               name={"course_visibility"}
               options={visibilityOptions}
-              value={initialCourse.status ? initialCourse.status : "Default"}
-              onChange={(e) => updateCourse("status", e.target.value)}
+              value={
+                initialCourse.visibility ? initialCourse.visibility : "Default"
+              }
+              onChange={(e) => updateCourse("visibility", e.target.value)}
             />
           </div>
 

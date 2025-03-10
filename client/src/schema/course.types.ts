@@ -15,7 +15,7 @@ export interface InitialCourseInfo {
     endDate?: string;
   //};
   prerequisites: string[];
-  status: "Public" | "Private" | "Draft" | "Archived";
+  visibility: "Public" | "Private" | "Draft" | "Archived";
 }
 // invitedStudents: string[];
 // invitedInstructors: string[];

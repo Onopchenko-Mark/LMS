@@ -27,7 +27,10 @@ const CreateCoursePage = () => {
     price: "",
     image: "",
     prerequisites: [],
-    status: "Draft",
+    visibility: "Draft",
+    difficulty: undefined, // Add difficulty to initial state if it's part of InitialCourseInfo
+    startDate: undefined, // Add startDate to initial state
+    endDate: undefined, // Add endDate to initial state
   });
   const router = useRouter();
 
@@ -94,8 +97,8 @@ const CreateCoursePage = () => {
                 { value: "Public", label: "Public" },
                 { value: "Private", label: "Private" },
               ]}
-              value={course.status ? course.status : "Default"}
-              onChange={(e) => updateCourse("status", e.target.value)}
+              value={course.visibility ? course.visibility : "Default"}
+              onChange={(e) => updateCourse("visibility", e.target.value)}
             />
           </div>
           {/* OPTIONAL COURSE DETAILS */}
@@ -152,25 +155,15 @@ const CreateCoursePage = () => {
                     type="date"
                     label={"Start Date"}
                     name={"startDate"}
-                    value={course.timing?.startDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: e.target.value,
-                        endDate: course.timing?.endDate,
-                      })
-                    }
+                    value={course.startDate || ""} // Access startDate directly
+                    onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
                   />
                   <DateInput
                     type="date"
                     label={"End Date"}
                     name={"endDate"}
-                    value={course.timing?.endDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: course.timing?.startDate,
-                        endDate: e.target.value,
-                      })
-                    }
+                    value={course.endDate || ""} // Access endDate directly
+                    onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
                   />
                 </>
               )}

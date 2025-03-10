@@ -15,7 +15,13 @@ const courseSchema = new Schema(
     //   default: "Draft",
     //   required: true,
     // },
-    visibility: { type: String, default: "public" },
+    visibility: {
+      type: String,
+      enum: ["Public", "Private", "Draft", "Archived"],
+      default: "Draft",
+      required: true,
+      default: "Public",
+    },
     price: { type: Number, default: 0 },
 
     difficulty: {
