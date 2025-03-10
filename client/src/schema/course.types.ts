@@ -10,10 +10,10 @@ export interface InitialCourseInfo {
   description: string;
   price: string;
   difficulty?: "Beginner" | "Intermediate" | "Advanced";
-  timing?: {
+  //timing?: {
     startDate?: string;
     endDate?: string;
-  };
+  //};
   prerequisites: string[];
   status: "Public" | "Private" | "Draft" | "Archived";
 }

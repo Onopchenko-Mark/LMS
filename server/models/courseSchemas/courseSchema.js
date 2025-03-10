@@ -9,12 +9,15 @@ const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
-    status: {
-      type: String,
-      enum: ["Public", "Private", "Draft", "Archived"],
-      default: "Draft",
-      required: true,
-    },
+    // status: {
+    //   type: String,
+    //   enum: ["Public", "Private", "Draft", "Archived"],
+    //   default: "Draft",
+    //   required: true,
+    // },
+    visibility: { type: String, default: "public" },
+    price: { type: Number, default: 0 },
+
     difficulty: {
       type: String,
       enum: ["Beginner", "Intermediate", "Advanced"],
@@ -55,6 +58,13 @@ const courseSchema = new Schema(
         ref: "Announcement",
       },
     ],
+    prerequisites: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Course", // Reference the Course model itself
+      },
+    ],
+
     startDate: { type: Date },
     endDate: {
       type: Date,

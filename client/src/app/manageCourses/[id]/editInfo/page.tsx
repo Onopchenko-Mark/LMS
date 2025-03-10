@@ -27,12 +27,16 @@ const EditInfoPage = () => {
     price: "",
     prerequisites: [],
     status: "Draft",
+    difficulty: undefined, // Add difficulty to initial state if it's part of InitialCourseInfo
+    startDate: undefined, // Add startDate to initial state
+    endDate: undefined, // Add endDate to initial state
   });
 
   useEffect(() => {
     const fetchCourse = async () => {
       try {
         const response = await api.get(`/courses/${id}`);
+        // Assuming the backend returns startDate and endDate directly
         setInitialCourse(response.data);
       } catch (error) {
         console.log(error);
@@ -42,14 +46,15 @@ const EditInfoPage = () => {
     fetchCourse();
   }, [id]);
 
+  // Initialize hasDates based on whether startDate is already present in initialCourse
   const [hasDates, setHasDates] = useState<boolean>(
-    initialCourse.timing !== null && initialCourse.timing !== undefined
+    initialCourse.startDate !== undefined && initialCourse.startDate !== null
   );
-  // const [prerequisite, setPrerequisite] = useState<string>("");
 
+  // Modified updateCourse function to handle startDate and endDate directly
   const updateCourse = (
-    key: keyof InitialCourseInfo,
-    value: InitialCourseInfo[keyof InitialCourseInfo]
+    key: keyof InitialCourseInfo | "startDate" | "endDate", // Include startDate and endDate in key type
+    value: any // Use 'any' for value type or be more specific if you know the types
   ) => {
     setInitialCourse((prev) => ({ ...prev, [key]: value }));
   };
@@ -140,25 +145,15 @@ const EditInfoPage = () => {
                     type="date"
                     label={"Start Date"}
                     name={"startDate"}
-                    value={initialCourse.timing?.startDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: e.target.value,
-                        endDate: initialCourse.timing?.endDate,
-                      })
-                    }
+                    value={initialCourse.startDate || ""} // Access startDate directly
+                    onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
                   />
                   <DateInput
                     type="date"
                     label={"End Date"}
                     name={"endDate"}
-                    value={initialCourse.timing?.endDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: initialCourse.timing?.startDate,
-                        endDate: e.target.value,
-                      })
-                    }
+                    value={initialCourse.endDate || ""} // Access endDate directly
+                    onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
                   />
                 </>
               )}

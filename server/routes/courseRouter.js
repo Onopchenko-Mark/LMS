@@ -183,13 +183,36 @@ router.get("/:id", async (req, res) => {
 // Update a course
 router.put("/:id", async (req, res) => {
   try {
+    const courseId = req.params.id;
+
+    const course = await CourseModel.findById(courseId).populate("instructor"); // Populate instructor to access instructor info
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
     const updatedCourse = await CourseModel.findByIdAndUpdate(
-      req.params.id,
+      courseId,
       { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
       { new: true, runValidators: true } // Return the updated course and validate
-    );
+    ).populate("instructor"); // Optionally populate instructor in the updated course as well
+
+    // final check
     if (!updatedCourse) {
-      return res.status(404).json({ message: "Course not found" });
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
     }
     res.json(updatedCourse);
   } catch (error) {
