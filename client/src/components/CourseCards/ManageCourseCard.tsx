@@ -3,8 +3,11 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import { CommonCardProps } from "./Card";
+import { useRouter } from "next/navigation";
 
 const ManageCourseCard = ({ course }: CommonCardProps) => {
+  const router = useRouter();
+
   const { _id, title, status, difficulty, students, price, updatedAt } = course;
 
   return (
@@ -12,7 +15,10 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
       {/* INTERACTION ICON */}
 
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton icon={"edit"} />
+        <IconButton
+          icon={"edit"}
+          onClick={() => router.push(`/manageCourses/${_id}/editInfo`)}
+        />
         <IconButton icon={"eye"} />
         <IconButton icon={"archive"} />
       </div>
