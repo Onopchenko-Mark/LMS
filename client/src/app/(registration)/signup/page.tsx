@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -11,29 +11,30 @@ import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 
 export default function SignupForm() {
+  const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
   const { loading, signup, user } = useAuth();
-
-  // Redirect to currentCourses page if user is already logged in
-  if (!loading && user) {
-    router.push("/currentCourses");
-    toast.success("You are already logged in!");
-  }
-
-  useEffect(() => {
-    if (user && !loading) router.replace("/currentCourses");
-  }, [user, loading, router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const username = e.currentTarget.username.value,
       email = e.currentTarget.email.value,
       password = e.currentTarget.password.value;
+
+    setSubmitting(true);
     await signup(username, email, password);
+    setSubmitting(false);
+    toast.success("Account created successfully!");
   };
+
+  useEffect(() => {
+    if (user && !loading) router.replace("/currentCourses");
+  }, [user, loading, router]);
 
   return loading ? (
     <LoadingSpinner text="Loading..." />
+  ) : submitting ? (
+    <LoadingSpinner text="Signing you up..." />
   ) : (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link
