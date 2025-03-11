@@ -75,9 +75,11 @@ router.get("/public", async (req, res) => {
       const enrolledCourseIds = enrolledCourses.map((course) => course._id);
 
       // Query for public courses that are NOT in the enrolledCourseIds list
+      // AND are NOT instructed by the current user
       publicCourses = await CourseModel.find({
         visibility: "Public",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
+        instructor: { $ne: userId }, // Add condition: instructor is NOT the current user
       });
     } else {
       // If user is not logged in, just return all public courses as before
