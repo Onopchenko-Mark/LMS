@@ -20,10 +20,7 @@ export const difficultyOptions: OptionType[] = [
   },
 ];
 
-// constants/options.js or EditInfoPage.tsx (Corrected)
 export const visibilityOptions = [
-  { value: "Public", label: "Public" }, // Capitalized "Public"
-  { value: "Private", label: "Private" }, // Capitalized "Private"
-  { value: "Draft", label: "Draft" },   // Capitalized "Draft"
-  { value: "Archived", label: "Archived" }, // Capitalized "Archived"
+  { value: "Public", label: "Public" },
+  { value: "Private", label: "Private" },
 ];

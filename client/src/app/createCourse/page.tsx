@@ -1,6 +1,4 @@
 "use client";
-
-import SelectInput from "@/components/Inputs/SelectInput";
 import { useState } from "react";
 import Toggle from "@/components/Inputs/Toggle";
 import DateInput from "@/components/Inputs/DateInput";
@@ -16,8 +14,10 @@ import Input from "@/components/Inputs/Input";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
 
 const CreateCoursePage = () => {
+  // TODO: implement private invitations of students and TAs
   // keep track of the current student being invited to the course
   // const [student, setStudent] = useState<string>("");
+
   // keep track of the current prerequisite being added to the course
   const [hasDates, setHasDates] = useState<boolean>(false);
   const [prerequisite, setPrerequisite] = useState<string>("");
@@ -27,10 +27,7 @@ const CreateCoursePage = () => {
     price: "",
     image: "",
     prerequisites: [],
-    visibility: "Draft",
-    difficulty: undefined, // Add difficulty to initial state if it's part of InitialCourseInfo
-    startDate: undefined, // Add startDate to initial state
-    endDate: undefined, // Add endDate to initial state
+    visibility: "Public",
   });
   const router = useRouter();
 
@@ -90,11 +87,12 @@ const CreateCoursePage = () => {
               value={course.price ? course.price : ""}
               onChange={(e) => updateCourse("price", e.target.value)}
             />
-            <SelectInput
+            <Input
+              type="select"
               label={"Course Visibility"}
               name={"course_visibility"}
               options={visibilityOptions}
-              value={course.visibility ? course.visibility : "Default"}
+              value={course.visibility}
               onChange={(e) => updateCourse("visibility", e.target.value)}
             />
           </div>
@@ -201,7 +199,7 @@ const CreateCoursePage = () => {
             onClick={() => handleFormSubmit()}
           />
         </form>
-        {/* Placeholder middle column */}
+        {/* Placeholder middle column for visual white space */}
         <div></div>
         <CreateCourseCard course={course} />
       </div>
