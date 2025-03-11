@@ -2,7 +2,6 @@
 
 import DateInput from "@/components/Inputs/DateInput";
 import Input from "@/components/Inputs/Input";
-import SelectInput from "@/components/Inputs/SelectInput";
 import Toggle from "@/components/Inputs/Toggle";
 import { InitialCourseInfo } from "@/schema/course.types";
 import { useEffect, useState } from "react";
@@ -12,56 +11,63 @@ import { useParams, useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import Button from "@/components/Buttons/Button";
-import ManageCourseCard from "./components/ManageCourseCard";
+import CreateCourseCard from "@/components/CourseCards/CreateCourseCard";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const EditInfoPage = () => {
   const router = useRouter();
-
   const { id } = useParams<{ id: string }>();
+  const [course, setCourse] = useState<InitialCourseInfo | null | undefined>(
+    undefined
+  );
+  // Initialize hasDates based on whether startDate is already present in initialCourse
+  const [hasDates, setHasDates] = useState<boolean>(
+    !!course && !!course.startDate && !!course.startDate
+  );
 
-  const [initialCourse, setInitialCourse] = useState<InitialCourseInfo>({
-    image: "",
-    title: "",
-    description: "",
-    price: "",
-    prerequisites: [],
-    visibility: "Draft",
-    difficulty: undefined, // Add difficulty to initial state if it's part of InitialCourseInfo
-    startDate: undefined, // Add startDate to initial state
-    endDate: undefined, // Add endDate to initial state
-  });
+  const checkAuth = useProtectedPage();
 
   useEffect(() => {
     const fetchCourse = async () => {
       try {
         const response = await api.get(`/courses/${id}`);
         // Assuming the backend returns startDate and endDate directly
-        setInitialCourse(response.data);
+        setCourse(response.data);
       } catch (error) {
-        console.log(error);
+        setCourse(null);
         handleAxiosError(error);
       }
     };
     fetchCourse();
   }, [id]);
 
-  // Initialize hasDates based on whether startDate is already present in initialCourse
-  const [hasDates, setHasDates] = useState<boolean>(
-    initialCourse.startDate !== undefined && initialCourse.startDate !== null
-  );
+  useEffect(() => {
+    if (course === null) {
+      toast.error("Course not found");
+      router.push("/manageCourses/");
+    }
+  }, [course]);
+
+  if (course === undefined)
+    return <LoadingSpinner text="Loading Course Information..." />;
+
+  if (course === null) return null;
 
   // Modified updateCourse function to handle startDate and endDate directly
   const updateCourse = (
-    key: keyof InitialCourseInfo | "startDate" | "endDate", // Include startDate and endDate in key type
-    value: any // Use 'any' for value type or be more specific if you know the types
+    key: keyof InitialCourseInfo,
+    value: InitialCourseInfo[keyof InitialCourseInfo]
   ) => {
-    setInitialCourse((prev) => ({ ...prev, [key]: value }));
+    setCourse((prev) => {
+      if (prev === null || prev === undefined) return prev;
+      return { ...prev, [key]: value } as InitialCourseInfo;
+    });
   };
 
   const handleFormSubmit = async () => {
     try {
-      const response = await api.put(`/courses/${id}`, initialCourse);
+      const response = await api.put(`/courses/${id}`, course);
       const { title } = response.data;
       toast.success(`Course ${title} is updated successfully!`);
       router.push(`/manageCourses/`);
@@ -70,7 +76,6 @@ const EditInfoPage = () => {
     }
   };
 
-  const checkAuth = useProtectedPage();
   if (checkAuth) return checkAuth;
 
   return (
@@ -86,7 +91,7 @@ const EditInfoPage = () => {
               type="text"
               required
               placeholder="Course Title"
-              value={initialCourse.title}
+              value={course.title}
               onChange={(e) => updateCourse("title", e.target.value)}
             />
             <Input
@@ -96,7 +101,7 @@ const EditInfoPage = () => {
               required
               extendedLabel="50 words max"
               placeholder="This course teaches ..."
-              value={initialCourse.description}
+              value={course.description}
               onChange={(e) => updateCourse("description", e.target.value)}
             />
             <Input
@@ -105,16 +110,15 @@ const EditInfoPage = () => {
               type="number"
               placeholder="Free"
               extendedLabel="$CAD"
-              value={initialCourse.price ? initialCourse.price : ""}
+              value={course.price ? course.price : ""}
               onChange={(e) => updateCourse("price", e.target.value)}
             />
-            <SelectInput
+            <Input
+              type="select"
               label={"Course Visibility"}
               name={"course_visibility"}
               options={visibilityOptions}
-              value={
-                initialCourse.visibility ? initialCourse.visibility : "Default"
-              }
+              value={course.visibility ? course.visibility : "Default"}
               onChange={(e) => updateCourse("visibility", e.target.value)}
             />
           </div>
@@ -127,7 +131,7 @@ const EditInfoPage = () => {
               label="Course Difficulty"
               name="difficulty"
               options={difficultyOptions}
-              value={initialCourse.difficulty}
+              value={course.difficulty}
               onChange={(e) => updateCourse("difficulty", e.target.value)}
             />
 
@@ -147,14 +151,14 @@ const EditInfoPage = () => {
                     type="date"
                     label={"Start Date"}
                     name={"startDate"}
-                    value={initialCourse.startDate || ""} // Access startDate directly
+                    value={course.startDate || ""} // Access startDate directly
                     onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
                   />
                   <DateInput
                     type="date"
                     label={"End Date"}
                     name={"endDate"}
-                    value={initialCourse.endDate || ""} // Access endDate directly
+                    value={course.endDate || ""} // Access endDate directly
                     onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
                   />
                 </>
@@ -203,7 +207,7 @@ const EditInfoPage = () => {
 
         {/* Placeholder middle column */}
         <div></div>
-        <ManageCourseCard course={initialCourse} />
+        <CreateCourseCard course={course} />
       </div>
     </main>
   );

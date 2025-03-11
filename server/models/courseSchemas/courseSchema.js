@@ -66,8 +66,8 @@ const courseSchema = new Schema(
     ],
     prerequisites: [
       {
-        type: Schema.Types.ObjectId,
-        ref: "Course", // Reference the Course model itself
+        // This is an array of topics the user should know before taking the course (i.e. JavaScript, React, etc.)
+        type: String,
       },
     ],
 

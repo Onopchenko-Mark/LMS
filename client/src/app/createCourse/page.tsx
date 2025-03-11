@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Toggle from "@/components/Inputs/Toggle";
-import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
 import { InitialCourseInfo } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
@@ -9,7 +8,7 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
-import CreateCourseCard from "./CreateCourseCard";
+import CreateCourseCard from "../../components/CourseCards/CreateCourseCard";
 import Input from "@/components/Inputs/Input";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
 
@@ -36,6 +35,7 @@ const CreateCoursePage = () => {
     value: InitialCourseInfo[keyof InitialCourseInfo]
   ) => {
     setCourse((prev) => ({ ...prev, [key]: value }));
+    console.log(value);
   };
 
   const handleFormSubmit = async () => {
@@ -84,8 +84,16 @@ const CreateCoursePage = () => {
               type="number"
               placeholder="Free"
               extendedLabel="$CAD"
-              value={course.price ? course.price : ""}
-              onChange={(e) => updateCourse("price", e.target.value)}
+              value={
+                course.price && parseInt(course.price) > 0
+                  ? course.price
+                  : "Free"
+              }
+              onChange={(e) => {
+                const price = parseInt(e.target.value);
+                if (price <= 0) return;
+                updateCourse("price", e.target.value);
+              }}
             />
             <Input
               type="select"
@@ -153,7 +161,7 @@ const CreateCoursePage = () => {
                     value={course.startDate || ""} // Access startDate directly
                     onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
                   />
-                  <DateInput
+                  <Input
                     type="date"
                     label={"End Date"}
                     name={"endDate"}
