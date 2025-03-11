@@ -26,12 +26,7 @@ router.post("/", async (req, res) => {
 
     // Create the new course (with instructor info)
     const newCourse = new CourseModel({
-      title,
-      description,
-      status,
-      difficulty,
-      startDate,
-      endDate,
+      ...req.body,
       instructor: req.session.user._id,
     });
 
@@ -81,12 +76,12 @@ router.get("/public", async (req, res) => {
 
       // Query for public courses that are NOT in the enrolledCourseIds list
       publicCourses = await CourseModel.find({
-        status: "Public",
+        visibility: "Public",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
       });
     } else {
       // If user is not logged in, just return all public courses as before
-      publicCourses = await CourseModel.find({ status: "Public" });
+      publicCourses = await CourseModel.find({ visibility: "Public" });
     }
 
     if (!publicCourses || publicCourses.length === 0) {
@@ -364,7 +359,7 @@ router.post("/:id/join", async (req, res) => {
       return res.status(404).json({ message: "Course not found." });
     }
     // Check if the course is public
-    if (course.status !== "Public") {
+    if (course.visibility !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });

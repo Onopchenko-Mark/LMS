@@ -13,7 +13,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import CreateCourseCard from "./CreateCourseCard";
 import Input from "@/components/Inputs/Input";
-import { difficultyOptions } from "@/constants/options";
+import { difficultyOptions, visibilityOptions } from "@/constants/options";
 
 const CreateCoursePage = () => {
   // keep track of the current student being invited to the course
@@ -93,10 +93,7 @@ const CreateCoursePage = () => {
             <SelectInput
               label={"Course Visibility"}
               name={"course_visibility"}
-              options={[
-                { value: "Public", label: "Public" },
-                { value: "Private", label: "Private" },
-              ]}
+              options={visibilityOptions}
               value={course.visibility ? course.visibility : "Default"}
               onChange={(e) => updateCourse("visibility", e.target.value)}
             />
