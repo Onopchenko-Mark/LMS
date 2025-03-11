@@ -16,6 +16,7 @@ const useLoadCourses = ({ coursesType }: useLoadCoursesProps) => {
       setLoadingCourses(true);
       try {
         const response = await api.get(`/courses/${coursesType}`);
+        console.log(response.data);
         setCourses(response.data);
       } catch (error) {
         handleAxiosError(error);

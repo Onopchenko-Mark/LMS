@@ -90,7 +90,7 @@ router.get("/public", async (req, res) => {
     }
 
     if (!publicCourses || publicCourses.length === 0) {
-      return res.status(204).end();
+      return res.json([]); // Return an empty array if no public courses
     }
 
     // Respond with the courses
