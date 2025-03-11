@@ -1,10 +1,6 @@
 "use client";
-
-import SelectInput from "@/components/Inputs/SelectInput";
 import { useState } from "react";
-import { difficultyOptions } from "./constants";
 import Toggle from "@/components/Inputs/Toggle";
-import DateInput from "@/components/Inputs/DateInput";
 import Button from "@/components/Buttons/Button";
 import { InitialCourseInfo } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
@@ -12,12 +8,15 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
 import useProtectedPage from "@/hooks/useProtectedPage";
-import CreateCourseCard from "./CreateCourseCard";
+import CreateCourseCard from "../../components/CourseCards/CreateCourseCard";
 import Input from "@/components/Inputs/Input";
+import { difficultyOptions, visibilityOptions } from "@/constants/options";
 
 const CreateCoursePage = () => {
+  // TODO: implement private invitations of students and TAs
   // keep track of the current student being invited to the course
   // const [student, setStudent] = useState<string>("");
+
   // keep track of the current prerequisite being added to the course
   const [hasDates, setHasDates] = useState<boolean>(false);
   const [prerequisite, setPrerequisite] = useState<string>("");
@@ -27,7 +26,7 @@ const CreateCoursePage = () => {
     price: "",
     image: "",
     prerequisites: [],
-    status: "Draft",
+    visibility: "Public",
   });
   const router = useRouter();
 
@@ -36,6 +35,7 @@ const CreateCoursePage = () => {
     value: InitialCourseInfo[keyof InitialCourseInfo]
   ) => {
     setCourse((prev) => ({ ...prev, [key]: value }));
+    console.log(value);
   };
 
   const handleFormSubmit = async () => {
@@ -84,18 +84,24 @@ const CreateCoursePage = () => {
               type="number"
               placeholder="Free"
               extendedLabel="$CAD"
-              value={course.price ? course.price : ""}
-              onChange={(e) => updateCourse("price", e.target.value)}
+              value={
+                course.price && parseInt(course.price) > 0
+                  ? course.price
+                  : "Free"
+              }
+              onChange={(e) => {
+                const price = parseInt(e.target.value);
+                if (price <= 0) return;
+                updateCourse("price", e.target.value);
+              }}
             />
-            <SelectInput
+            <Input
+              type="select"
               label={"Course Visibility"}
               name={"course_visibility"}
-              options={[
-                { value: "Public", label: "Public" },
-                { value: "Private", label: "Private" },
-              ]}
-              value={course.status ? course.status : "Default"}
-              onChange={(e) => updateCourse("status", e.target.value)}
+              options={visibilityOptions}
+              value={course.visibility}
+              onChange={(e) => updateCourse("visibility", e.target.value)}
             />
           </div>
           {/* OPTIONAL COURSE DETAILS */}
@@ -152,25 +158,15 @@ const CreateCoursePage = () => {
                     type="date"
                     label={"Start Date"}
                     name={"startDate"}
-                    value={course.timing?.startDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: e.target.value,
-                        endDate: course.timing?.endDate,
-                      })
-                    }
+                    value={course.startDate || ""} // Access startDate directly
+                    onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
                   />
-                  <DateInput
+                  <Input
                     type="date"
                     label={"End Date"}
                     name={"endDate"}
-                    value={course.timing?.endDate || ""}
-                    onChange={(e) =>
-                      updateCourse("timing", {
-                        startDate: course.timing?.startDate,
-                        endDate: e.target.value,
-                      })
-                    }
+                    value={course.endDate || ""} // Access endDate directly
+                    onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
                   />
                 </>
               )}
@@ -211,7 +207,7 @@ const CreateCoursePage = () => {
             onClick={() => handleFormSubmit()}
           />
         </form>
-        {/* Placeholder middle column */}
+        {/* Placeholder middle column for visual white space */}
         <div></div>
         <CreateCourseCard course={course} />
       </div>

@@ -3,16 +3,23 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import { CommonCardProps } from "./Card";
+import { useRouter } from "next/navigation";
 
 const ManageCourseCard = ({ course }: CommonCardProps) => {
-  const { _id, title, status, difficulty, students, price, updatedAt } = course;
+  const router = useRouter();
+
+  const { _id, title, visibility, difficulty, students, price, updatedAt } =
+    course;
 
   return (
     <>
       {/* INTERACTION ICON */}
 
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton icon={"edit"} />
+        <IconButton
+          icon={"edit"}
+          onClick={() => router.push(`/manageCourses/${_id}/editInfo`)}
+        />
         <IconButton icon={"eye"} />
         <IconButton icon={"archive"} />
       </div>
@@ -31,12 +38,12 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
       {/* INFO SECTION */}
       <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
         <DetailsRow
-          text={status}
+          text={visibility}
           icon="status"
           highlightColor={
-            status === "Public" || status === "Private"
+            visibility === "Public" || visibility === "Private"
               ? "green"
-              : status === "Draft"
+              : visibility === "Draft"
               ? "yellow"
               : "red"
           }
