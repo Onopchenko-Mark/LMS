@@ -3,8 +3,8 @@ import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { use, useEffect, useState } from "react";
-import Module from "./Module";
-import CourseNav from "./CourseNav";
+import Module from "./components/Module";
+import CourseNav from "./components/CourseNav";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;

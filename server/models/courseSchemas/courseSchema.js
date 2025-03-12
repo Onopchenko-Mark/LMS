@@ -8,13 +8,22 @@ const { Schema } = mongoose;
 const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
-    description: { type: String, required: true, trim: true },
-    status: {
+    description: { type: String, trim: true },
+    // status: {
+    //   type: String,
+    //   enum: ["Public", "Private", "Draft", "Archived"],
+    //   default: "Draft",
+    //   required: true,
+    // },
+    visibility: {
       type: String,
       enum: ["Public", "Private", "Draft", "Archived"],
       default: "Draft",
       required: true,
+      default: "Public",
     },
+    price: { type: Number, default: 0 },
+
     difficulty: {
       type: String,
       enum: ["Beginner", "Intermediate", "Advanced"],
@@ -55,6 +64,13 @@ const courseSchema = new Schema(
         ref: "Announcement",
       },
     ],
+    prerequisites: [
+      {
+        // This is an array of topics the user should know before taking the course (i.e. JavaScript, React, etc.)
+        type: String,
+      },
+    ],
+
     startDate: { type: Date },
     endDate: {
       type: Date,

@@ -26,12 +26,7 @@ router.post("/", async (req, res) => {
 
     // Create the new course (with instructor info)
     const newCourse = new CourseModel({
-      title,
-      description,
-      status,
-      difficulty,
-      startDate,
-      endDate,
+      ...req.body,
       instructor: req.session.user._id,
     });
 
@@ -80,17 +75,19 @@ router.get("/public", async (req, res) => {
       const enrolledCourseIds = enrolledCourses.map((course) => course._id);
 
       // Query for public courses that are NOT in the enrolledCourseIds list
+      // AND are NOT instructed by the current user
       publicCourses = await CourseModel.find({
-        status: "Public",
+        visibility: "Public",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
+        instructor: { $ne: userId }, // Add condition: instructor is NOT the current user
       });
     } else {
       // If user is not logged in, just return all public courses as before
-      publicCourses = await CourseModel.find({ status: "Public" });
+      publicCourses = await CourseModel.find({ visibility: "Public" });
     }
 
     if (!publicCourses || publicCourses.length === 0) {
-      return res.status(204).end();
+      return res.json([]); // Return an empty array if no public courses
     }
 
     // Respond with the courses
@@ -183,13 +180,36 @@ router.get("/:id", async (req, res) => {
 // Update a course
 router.put("/:id", async (req, res) => {
   try {
+    const courseId = req.params.id;
+
+    const course = await CourseModel.findById(courseId).populate("instructor"); // Populate instructor to access instructor info
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
     const updatedCourse = await CourseModel.findByIdAndUpdate(
-      req.params.id,
+      courseId,
       { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
       { new: true, runValidators: true } // Return the updated course and validate
-    );
+    ).populate("instructor"); // Optionally populate instructor in the updated course as well
+
+    // final check
     if (!updatedCourse) {
-      return res.status(404).json({ message: "Course not found" });
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
     }
     res.json(updatedCourse);
   } catch (error) {
@@ -341,7 +361,7 @@ router.post("/:id/join", async (req, res) => {
       return res.status(404).json({ message: "Course not found." });
     }
     // Check if the course is public
-    if (course.status !== "Public") {
+    if (course.visibility !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });

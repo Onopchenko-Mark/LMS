@@ -3,14 +3,18 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import { CommonCardProps } from "./Card";
-import Button from "../Buttons/Button";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { useState } from "react";
+import Button from "../Buttons/Button";
 
-const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
-  const { _id, title, status, difficulty, students, price, updatedAt } = course;
+const ManageCourseCard = ({ course }: CommonCardProps) => {
+  const router = useRouter();
+
+  const { _id, title, visibility, difficulty, students, price, updatedAt } =
+    course;
 
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
 
@@ -50,10 +54,13 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
     <>
       {/* INTERACTION ICON */}
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton icon={"edit"} />
+        <IconButton
+          icon={"edit"}
+          onClick={() => router.push(`/manageCourses/${_id}/editInfo`)}
+        />
         <IconButton icon={"eye"} />
         <IconButton icon={"archive"} />
-        <IconButton icon={"close"} onClick={onDelete} />
+        <IconButton icon={"close"} />
       </div>
 
       {/* TITLE SECTION */}
@@ -71,12 +78,12 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
       {/* INFO SECTION */}
       <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
         <DetailsRow
-          text={status}
+          text={visibility}
           icon="status"
           highlightColor={
-            status === "Public" || status === "Private"
+            visibility === "Public" || visibility === "Private"
               ? "green"
-              : status === "Draft"
+              : visibility === "Draft"
               ? "yellow"
               : "red"
           }
