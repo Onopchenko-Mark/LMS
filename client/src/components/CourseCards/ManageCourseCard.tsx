@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "../Buttons/Button";
 
-const ManageCourseCard = ({ course }: CommonCardProps) => {
+const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const router = useRouter();
 
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
@@ -24,6 +24,9 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
         await api.delete(`/courses/${_id}`);
         toast.success("Successfully Delete the Course!");
         setDeleteModalOpen(false);
+        if (onDelete) {
+          onDelete();
+        }
       } catch (error) {
         handleAxiosError(error);
       }
@@ -60,7 +63,7 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
         />
         <IconButton icon={"eye"} />
         <IconButton icon={"archive"} />
-        <IconButton icon={"close"} />
+        <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
       </div>
 
       {/* TITLE SECTION */}
