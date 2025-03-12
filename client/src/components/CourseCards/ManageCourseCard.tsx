@@ -3,19 +3,59 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import { CommonCardProps } from "./Card";
+import Button from "../Buttons/Button";
+import api from "@/utils/axiosInstance";
+import toast from "react-hot-toast";
+import handleAxiosError from "@/utils/handleAxiosError";
+import { useState } from "react";
 
-const ManageCourseCard = ({ course }: CommonCardProps) => {
+const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const { _id, title, status, difficulty, students, price, updatedAt } = course;
+
+  const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
+
+  const DeleteModal = () => {
+    const handleDelete = async (_id: string) => {
+      try {
+        await api.delete(`/courses/${_id}`);
+        toast.success("Successfully Delete the Course!");
+        setDeleteModalOpen(false);
+      } catch (error) {
+        handleAxiosError(error);
+      }
+    };
+
+    return (
+      <div className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12">
+        <div className="px-24 w-[40vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
+          <h3 className="w-full text-center">Do you confirm the deletion?</h3>
+          <div className="flex flex-row gap-6 justify-center">
+            <Button
+              text="Cancel"
+              appearanceType="hollow"
+              onClick={() => setDeleteModalOpen(false)}
+            />
+            <Button
+              text="Delete"
+              appearanceType="normal"
+              onClick={() => handleDelete(_id)}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
       {/* INTERACTION ICON */}
-
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
         <IconButton icon={"edit"} />
         <IconButton icon={"eye"} />
         <IconButton icon={"archive"} />
+        <IconButton icon={"close"} onClick={onDelete} />
       </div>
+
       {/* TITLE SECTION */}
       <div className="h-fit flex-col justify-start items-start flex">
         <h3 className="text-lms-black-600">{title}</h3>
@@ -66,6 +106,8 @@ const ManageCourseCard = ({ course }: CommonCardProps) => {
         </div>
         <LinkButton text={"Enter"} href={`/manageCourses/${_id}`} />
       </div>
+
+      {deleteModalOpen && <DeleteModal />}
     </>
   );
 };

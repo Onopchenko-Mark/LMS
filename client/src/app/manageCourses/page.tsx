@@ -27,11 +27,15 @@ const ManagePage = () => {
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
           {Array.isArray(courses) ? ( // Check if courses is an array
-            courses.map((course, index) => (
-              <div key={index}>
-                <Card type="manage" course={course} />
-              </div>
-            ))
+            courses.map((course, index) => {
+              return (
+                <>
+                  <div key={index}>
+                    <Card type="manage" course={course} />
+                  </div>
+                </>
+              );
+            })
           ) : (
             <div>No published courses yet.</div> // Render something if empty?
           )}
