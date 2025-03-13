@@ -1,3 +1,4 @@
+import SearchBar from "@/components/Inputs/SearchBar";
 import { User } from "@/schema/user.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,18 @@ const Members = ({ students }: MembersProps) => {
 
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
+  };
+
+  const [search, setSearch] = useState<string>("");
+  const [bufferSearch, setBufferSearch] = useState<string>("");
+
+  const filterStudents = (student: User, target: string): boolean => {
+    const { username, email } = student;
+
+    return (
+      username.toLowerCase().includes(target.toLowerCase()) ||
+      email.toLowerCase().includes(target.toLowerCase())
+    );
   };
 
   return (
@@ -39,19 +52,31 @@ const Members = ({ students }: MembersProps) => {
       {
         /* INFO SECTION */
         chevronDown ? (
-          <div className="w-full flex flex-col gap-1 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
-            {students.map((student, index) => {
-              const { username } = student;
-              return (
-                <div
-                  className="flex gap-4 w-full justify-between items-center"
-                  key={index}
-                >
-                  {username}
-                </div>
-              );
-            })}
-          </div>
+          <>
+            <div className="w-full flex flex-col gap-3 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
+              <SearchBar
+                placeholder="Search for the Student Name or Email"
+                value={bufferSearch}
+                onChange={(e) => setBufferSearch(e.target.value)}
+                onClick={() => setSearch(bufferSearch)}
+              />
+              <table>
+                {students
+                  .filter((student) => filterStudents(student, search))
+                  .map((student, index) => {
+                    const { username, email } = student;
+                    return (
+                      <tbody key={index}>
+                        <tr className="border-b border-t border-black/25 text-center">
+                          <td>{username}</td>
+                          <td>{email}</td>
+                        </tr>
+                      </tbody>
+                    );
+                  })}
+              </table>
+            </div>
+          </>
         ) : (
           <></>
         )
