@@ -6,7 +6,7 @@ import useProtectedPage from "@/hooks/useProtectedPage";
 import useLoadCourses from "@/hooks/useLoadCourses";
 
 const ManagePage = () => {
-  const { courses, loadingCourses } = useLoadCourses({
+  const { courses, loadingCourses, refetch } = useLoadCourses({
     coursesType: "managing",
   });
 
@@ -25,11 +25,13 @@ const ManagePage = () => {
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
           {Array.isArray(courses) ? ( // Check if courses is an array
-            courses.map((course, index) => (
-              <div key={index}>
-                <Card type="manage" course={course} />
-              </div>
-            ))
+            courses.map((course, index) => {
+              return (
+                <div key={index}>
+                  <Card type="manage" course={course} onDelete={refetch}/>
+                </div>
+              );
+            })
           ) : (
             <div>No published courses yet.</div> // Render something if empty?
           )}
