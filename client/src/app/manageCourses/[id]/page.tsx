@@ -3,7 +3,6 @@ import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { use, useEffect, useState } from "react";
-import Module from "./components/Module";
 import CourseNav from "./components/CourseNav";
 
 type CourseInstructorViewPageProps = {
@@ -44,27 +43,6 @@ const CourseInstructorViewPage = ({
         {/* Course Nav */}
         <CourseNav id={id} />
 
-        {/* Course Modules */}
-        {/* TODO: uncomment once the API is integrated */}
-        {/* <div className="flex flex-col h-fit w-full justify-start gap-8">
-            {course?.modules.map((module, index) => (
-              <Module key={index} index={index + 1} module={module} />
-            ))}
-          </div> */}
-        <Module
-          index={1}
-          module={{
-            title: "Introduction to the Course",
-            description: "This is the first module of the course.",
-            materials: [
-              {
-                title: "Introduction to the Course",
-                type: "file",
-                url: "https://www.youtube.com/watch?v=7sDY4m8KNLc",
-              },
-            ],
-          }}
-        />
         <div className=""></div>
       </main>
     </div>
