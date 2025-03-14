@@ -6,6 +6,7 @@ import { createServer } from "http";
 import basicsRouter from "./routes/basicsRouter.js";
 import courseRouter from "./routes/courseRouter.js";
 import authenticationRouter from "./routes/authenticationRouter.js";
+import documentRouter from "./routes/documentRouter.js";
 import getSessionConfig from "./controllers/session.js"; // Import the function
 
 // Load environment variables from .env file
@@ -34,6 +35,7 @@ async function startServer() {
   app.use("/api/", basicsRouter);
   app.use("/api/courses", courseRouter);
   app.use("/api/auth", authenticationRouter);
+  app.use("/api/documents", documentRouter);
 
   // Debug traffic
   app.use(function (req, res, next) {

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import your Course model
-import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import your assignment model
-import { UserModel } from "../models/userSchema.js"; // Import your Course model
+import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
+import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import assignment model
+import { UserModel } from "../models/userSchema.js"; // Import user model
 
 const router = Router();
 
