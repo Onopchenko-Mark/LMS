@@ -4,6 +4,7 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { use, useEffect, useState } from "react";
 import CourseNav from "./components/CourseNav";
+import Module from "./components/Module";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -43,12 +44,15 @@ const CourseInstructorViewPage = ({
         {/* Course Nav */}
         <CourseNav id={id} />
 
-        <div className=""></div>
+        {/* Course Content */}
+        <div className="flex flex-col gap-8">
+          {course?.modules.map((module, index) => (
+            <Module key={index} index={index + 1} module={module} />
+          ))}
+        </div>
       </main>
     </div>
   );
 };
 
 export default CourseInstructorViewPage;
-
-// 67c3b2ff7df5c8bcb43e1b6e
