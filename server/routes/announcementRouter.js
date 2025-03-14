@@ -13,7 +13,7 @@ function isAuthenticated(req, res, next) {
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {
-    const course = await CourseModel.findById(req.params.id);
+    const course = await CourseModel.findById(req.params.courseId);
 
     if (!course)
         return res.status(404).json({ message: "Course not found" });
@@ -58,7 +58,7 @@ async function isInstructor(req, res, next) {
 // Check if user is in a course EITHER as a student or instructor, given that courseId is given
 async function inCourse(req, res, next) {
     try {
-        const courseId = req.params.id;
+        const courseId = req.params.courseId;
         const userId = req.session.user._id;
         const course = await CourseModel.findById(courseId);
 
@@ -76,7 +76,7 @@ async function inCourse(req, res, next) {
 
 async function announcementInCourse(req, res, next) {
     try {
-      const { id: courseId, announcementId } = req.params;
+      const { courseId, announcementId } = req.params;
   
       // Find the announcement by ID
       const announcement = await AnnouncementModel.findById(announcementId);
@@ -101,6 +101,10 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, async (re
     try {
         const { title, content, files } = req.body;
         const { courseId } = req.params;
+
+        if(!title || !content) {
+            return res.status(404).json({ message: "Missing title and content for announcement"});
+        }
 
         const newAnnouncement = new AnnouncementModel({
             title,
@@ -173,9 +177,9 @@ router.get("/all/:courseId", isAuthenticated, courseExists, inCourse, async (req
 });
 
 // Get single announcement by announcement id
-router.get("/:id", isAuthenticated, async (req, res) => {
+router.get("/:announcementId", isAuthenticated, async (req, res) => {
     try {
-        const announcementId = req.params.id;
+        const announcementId = req.params.announcementId;
         const announcement = await AnnouncementModel.findById(announcementId);
 
         return res.status(200).json(announcement);
@@ -188,7 +192,7 @@ router.get("/:id", isAuthenticated, async (req, res) => {
 // Edit an announcement
 router.patch("/:announcementId", isAuthenticated, isInstructor, async (req, res) => {
     try {
-        const { id: announcementId } = req.params;
+        const announcementId = req.params.announcementId;
         const { title, content, files } = req.body;
 
         // Find the announcement by ID
