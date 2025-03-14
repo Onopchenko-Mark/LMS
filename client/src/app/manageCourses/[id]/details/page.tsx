@@ -3,170 +3,133 @@
 import DateInput from "@/components/Inputs/DateInput";
 import Input from "@/components/Inputs/Input";
 import Toggle from "@/components/Inputs/Toggle";
-import { InitialCourseInfo } from "@/schema/course.types";
-import { useEffect, useState } from "react";
+import { Course, InitialCourseInfo } from "@/schema/course.types";
+import { useState } from "react";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
-import { useParams, useRouter } from "next/navigation";
 import handleAxiosError from "@/utils/handleAxiosError";
-import useProtectedPage from "@/hooks/useProtectedPage";
 import Button from "@/components/Buttons/Button";
-import CreateCourseCard from "@/components/CourseCards/CreateCourseCard";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
-import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import { useCourseContext } from "@/contexts/CourseContext";
 
 const EditInfoPage = () => {
-  const router = useRouter();
-  const { id } = useParams<{ id: string }>();
-  const [course, setCourse] = useState<InitialCourseInfo | null | undefined>(
-    undefined
-  );
+  const { course, fetchCourse } = useCourseContext();
+  const [tempCourse, setTempCourse] = useState<Course | null>(course);
   // Initialize hasDates based on whether startDate is already present in initialCourse
   const [hasDates, setHasDates] = useState<boolean>(
-    !!course && !!course.startDate && !!course.startDate
+    !!tempCourse && !!tempCourse.startDate && !!tempCourse.startDate
   );
 
-  const checkAuth = useProtectedPage();
+  if (!tempCourse) return null;
 
-  useEffect(() => {
-    const fetchCourse = async () => {
-      try {
-        const response = await api.get(`/courses/${id}`);
-        // Assuming the backend returns startDate and endDate directly
-        setCourse(response.data);
-      } catch (error) {
-        setCourse(null);
-        handleAxiosError(error);
-      }
-    };
-    fetchCourse();
-  }, [id]);
-
-  useEffect(() => {
-    if (course === null) {
-      toast.error("Course not found");
-      router.push("/manageCourses/");
-    }
-  }, [course]);
-
-  if (course === undefined)
-    return <LoadingSpinner text="Loading Course Information..." />;
-
-  if (course === null) return null;
-
-  // Modified updateCourse function to handle startDate and endDate directly
   const updateCourse = (
     key: keyof InitialCourseInfo,
     value: InitialCourseInfo[keyof InitialCourseInfo]
   ) => {
-    setCourse((prev) => {
-      if (prev === null || prev === undefined) return prev;
-      return { ...prev, [key]: value } as InitialCourseInfo;
+    setTempCourse((prev) => {
+      if (prev === null) return null;
+      return { ...prev, [key]: value };
     });
   };
 
   const handleFormSubmit = async () => {
     try {
-      const response = await api.put(`/courses/${id}`, course);
+      const response = await api.put(`/courses/${tempCourse._id}`, tempCourse);
       const { title } = response.data;
       toast.success(`Course ${title} is updated successfully!`);
-      router.push(`/manageCourses/`);
+      fetchCourse(tempCourse._id);
     } catch (error) {
       handleAxiosError(error);
     }
   };
 
-  if (checkAuth) return checkAuth;
-
   return (
-    <main className="w-full p-page flex flex-col gap-8">
-      <h2>Edit Course Information</h2>
-      <div className="grid grid-cols-[2fr_1fr_2fr] gap-12">
-        <form className="flex flex-col items-start gap-8 w-full">
-          <div className="flex flex-col items-start gap-4 w-full">
-            <h3 className="text-lms-purple-500">Basic Course Details</h3>
-            <Input
-              label={"Title"}
-              name={"title"}
-              type="text"
-              required
-              placeholder="Course Title"
-              value={course.title}
-              onChange={(e) => updateCourse("title", e.target.value)}
-            />
-            <Input
-              label="Description"
-              name="description"
-              type="textarea"
-              required
-              extendedLabel="50 words max"
-              placeholder="This course teaches ..."
-              value={course.description}
-              onChange={(e) => updateCourse("description", e.target.value)}
-            />
-            <Input
-              label="Price"
-              name="price"
-              type="number"
-              placeholder="Free"
-              extendedLabel="$CAD"
-              value={course.price ? course.price : ""}
-              onChange={(e) => updateCourse("price", e.target.value)}
-            />
-            <Input
-              type="select"
-              label={"Course Visibility"}
-              name={"course_visibility"}
-              options={visibilityOptions}
-              value={course.visibility ? course.visibility : "Default"}
-              onChange={(e) => updateCourse("visibility", e.target.value)}
-            />
+    <main className="w-full flex flex-col gap-8">
+      <form className="flex flex-col items-start gap-8 w-full">
+        <div className="flex flex-col items-start gap-4 w-full">
+          <h3 className="text-lms-purple-500">Basic Course Details</h3>
+          <Input
+            label={"Title"}
+            name={"title"}
+            type="text"
+            required
+            placeholder="Course Title"
+            value={tempCourse.title}
+            onChange={(e) => updateCourse("title", e.target.value)}
+          />
+          <Input
+            label="Description"
+            name="description"
+            type="textarea"
+            required
+            extendedLabel="50 words max"
+            placeholder="This course teaches ..."
+            value={tempCourse.description}
+            onChange={(e) => updateCourse("description", e.target.value)}
+          />
+          <Input
+            label="Price"
+            name="price"
+            type="number"
+            placeholder="Free"
+            extendedLabel="$CAD"
+            value={tempCourse.price ? tempCourse.price : ""}
+            onChange={(e) => updateCourse("price", e.target.value)}
+          />
+          <Input
+            type="select"
+            label={"Course Visibility"}
+            name={"course_visibility"}
+            options={visibilityOptions}
+            value={tempCourse.visibility ? tempCourse.visibility : "Default"}
+            onChange={(e) => updateCourse("visibility", e.target.value)}
+          />
+        </div>
+
+        {/* OPTIONAL COURSE DETAILS */}
+        <div className="flex flex-col items-start gap-6 w-full">
+          <h3 className="text-lms-purple-500">Optional Course Details</h3>
+          <Input
+            type="select"
+            label="Course Difficulty"
+            name="difficulty"
+            options={difficultyOptions}
+            value={tempCourse.difficulty}
+            onChange={(e) => updateCourse("difficulty", e.target.value)}
+          />
+
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-4 items-center justify-start">
+              <div className="label-sm text-lms-black-600 font-semibold">
+                This course has start and end dates?
+              </div>
+              <Toggle
+                on={hasDates}
+                onClick={() => setHasDates((prev) => !prev)}
+              />
+            </div>
+            {hasDates && (
+              <>
+                <Input
+                  type="date"
+                  label={"Start Date"}
+                  name={"startDate"}
+                  value={tempCourse.startDate || ""} // Access startDate directly
+                  onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
+                />
+                <DateInput
+                  type="date"
+                  label={"End Date"}
+                  name={"endDate"}
+                  value={tempCourse.endDate || ""} // Access endDate directly
+                  onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
+                />
+              </>
+            )}
           </div>
 
-          {/* OPTIONAL COURSE DETAILS */}
-          <div className="flex flex-col items-start gap-6 w-full">
-            <h3 className="text-lms-purple-500">Optional Course Details</h3>
-            <Input
-              type="select"
-              label="Course Difficulty"
-              name="difficulty"
-              options={difficultyOptions}
-              value={course.difficulty}
-              onChange={(e) => updateCourse("difficulty", e.target.value)}
-            />
-
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-4 items-center justify-start">
-                <div className="label-sm text-lms-black-600 font-semibold">
-                  This course has start and end dates?
-                </div>
-                <Toggle
-                  on={hasDates}
-                  onClick={() => setHasDates((prev) => !prev)}
-                />
-              </div>
-              {hasDates && (
-                <>
-                  <Input
-                    type="date"
-                    label={"Start Date"}
-                    name={"startDate"}
-                    value={course.startDate || ""} // Access startDate directly
-                    onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
-                  />
-                  <DateInput
-                    type="date"
-                    label={"End Date"}
-                    name={"endDate"}
-                    value={course.endDate || ""} // Access endDate directly
-                    onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
-                  />
-                </>
-              )}
-            </div>
-
-            {/* TODO: Have Bug Since Backend Does Not Have Prerequisites */}
-            {/* <Input
+          {/* TODO: Have Bug Since Backend Does Not Have Prerequisites */}
+          {/* <Input
               type="adder"
               name={"prerequisites"}
               label={"Add Prerequisites"}
@@ -197,18 +160,13 @@ const EditInfoPage = () => {
                 );
               }}
             /> */}
-          </div>
-          <Button
-            text="Complete Edit"
-            appearanceType="normal"
-            onClick={() => handleFormSubmit()}
-          />
-        </form>
-
-        {/* Placeholder middle column */}
-        <div></div>
-        <CreateCourseCard course={course} />
-      </div>
+        </div>
+        <Button
+          text="Complete Edit"
+          appearanceType="normal"
+          onClick={() => handleFormSubmit()}
+        />
+      </form>
     </main>
   );
 };

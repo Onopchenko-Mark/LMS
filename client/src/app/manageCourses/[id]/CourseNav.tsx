@@ -1,45 +1,15 @@
 "use client";
 import NavElement, { NavElementProps } from "@/components/NavElement";
-import {
-  BookText as ModulesIcon,
-  Bird as AnnouncementsIcon,
-  ClipboardList as AssignmentIcon,
-  PersonStanding as MemberIcon,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCourseContext } from "@/contexts/CourseContext";
+import { CoursePages } from "./constants";
 
-const CoursePages: Record<string, NavElementProps> = {
-  modules: {
-    label: "Modules",
-    Icon: ModulesIcon,
-    active: false,
-    url: "/",
-  },
-  announcements: {
-    label: "Announcements",
-    Icon: AnnouncementsIcon,
-    active: false,
-    url: "/",
-  },
-  classwork: {
-    label: "Classwork",
-    Icon: AssignmentIcon,
-    active: false,
-    url: "/",
-  },
-  members: {
-    label: "Members",
-    Icon: MemberIcon,
-    active: false,
-    url: "/",
-  },
-} as const;
+type CourseNavProps = {
+  selected: keyof typeof CoursePages;
+  setSelected: (page: keyof typeof CoursePages) => void;
+};
 
-type CourseNavProps = {};
-
-const CourseNav: React.FC<CourseNavProps> = () => {
-  const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
+const CourseNav: React.FC<CourseNavProps> = ({ selected, setSelected }) => {
   const { course } = useCourseContext();
   const [filteredCoursePages, setFilteredCoursePages] =
     useState<Record<string, NavElementProps>>(CoursePages);

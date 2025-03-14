@@ -7,6 +7,8 @@ import {
   CourseContextProvider,
   useCourseContext,
 } from "@/contexts/CourseContext";
+import Button from "@/components/Buttons/Button";
+import { CoursePages, pageToInfo } from "./constants";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -37,8 +39,7 @@ const CourseInstructorViewContent = ({
 }) => {
   const { course, loadingCourse } = useCourseContext();
   // TODO: change the edit page title and subtitles depending on the current page
-  const [pageTitle, setPageTitle] = useState("");
-  const [pageSubtitle, setPageSubtitle] = useState("");
+  const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
 
   if (!loadingCourse && !course)
     return <ErrorScreen text={"Couldn't load course info"} />;
@@ -48,18 +49,21 @@ const CourseInstructorViewContent = ({
     <div className="p-page flex flex-col gap-8">
       <h2>{course?.title}</h2>
       <div className="flex flex-col gap-0 items-start">
-        <h3 className="text-lms-purple-600">Create the Material</h3>
-        <div className="label-sm">
-          Don&apos;t worry, you can save your progress and come back to this
-          page later (even after the course is published)!
-        </div>
+        <h3 className="text-lms-purple-600">{pageToInfo[selected].title}</h3>
+        <div className="label-sm">{pageToInfo[selected].description}</div>
       </div>
       <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
         {/* Course Nav */}
-        <CourseNav />
+        <CourseNav selected={selected} setSelected={setSelected} />
         {/* Page Content */}
         <div className="flex w-full flex-col gap-4 items-start">{children}</div>
       </main>
+
+      <Button
+        className="fixed bottom-4 right-4"
+        text={"Publish Course"}
+        appearanceType={"normal"}
+      />
     </div>
   );
 };

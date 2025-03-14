@@ -55,14 +55,9 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
 
   return (
     <>
-      {/* INTERACTION ICON */}
+      {/* INTERACTION ICONS */}
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton
-          icon={"edit"}
-          onClick={() => router.push(`/manageCourses/${_id}/editInfo`)}
-        />
         <IconButton icon={"eye"} />
-        <IconButton icon={"archive"} />
         <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
       </div>
 
