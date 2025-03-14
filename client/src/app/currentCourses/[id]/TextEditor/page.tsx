@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import Quill from "quill";
 import "quill/dist/quill.snow.css";
-import "./TextEditor.css";
+import "./TextEditorStyling.css";
 
 // Time interval (in milliseconds) to save the document
 const SAVE_INTERVAL = 1000;
