@@ -12,6 +12,7 @@ import Module from "./Module";
 import useFetchCourse from "@/hooks/useFetchCourse";
 import { Course } from "@/schema/course.types";
 import Announce from "./Announce";
+import TextArea from "@/components/Inputs/TextArea";
 
 const NavElements: Record<string, NavElementProps> = {
   modules: {
@@ -48,6 +49,8 @@ const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
   const [selected, setSelected] = useState<keyof typeof NavElements>("modules");
 
   const course: Course | null = useFetchCourse(id);
+
+  // const [modalOpen, setModalOpen] = useState<boolean>(false);
 
   return (
     <>
@@ -89,23 +92,47 @@ const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
         course == null ? (
           <></>
         ) : (
-          // course.announcements.map((announcement, index) => (
-          //   <div key={index}>
-          //     <Announce announcement={announcement} />
-          //   </div>
-          // ))
-          <Announce
-            announcement={{
-              title: "abc",
-              description: "The quick brown fox jumps over the lazy dog.",
-              createdAt: "2015-01-29",
-              author: {
-                username: "alex",
-                email: "alex@gmail.com",
-                about: "abc",
-              },
-            }}
-          />
+          <div className="flex-col">
+            {/* Create Announcement */}
+            <div
+              className="flex flex-col h-fit w-fit gap-0 relative mb-6"
+              onClick={() => setModalOpen(true)}
+            >
+              <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md hover-effect">
+                <div className="flex gap-4 w-full justify-start items-center">
+                  <h5>Create Announcement</h5>
+                </div>
+              </div>
+            </div>
+
+            {/* Create Announcement Modal */}
+            {/* {modalOpen && (
+              <div className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12">
+                <div className="px-24 w-[40vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
+                  <TextArea label={"Title"} name={"title"} />
+                </div>
+              </div>
+            )} */}
+
+            {/* TODO: uncomment once the API is integrated */}
+            {/* {course.announcements.map((announcement, index) => (
+              <div key={index}>
+                <Announce announcement={announcement} />
+              </div>
+            ))} */}
+            <Announce
+              announcement={{
+                title: "abc",
+                description: "The quick brown fox jumps over the lazy dog.",
+                createdAt: "2015-01-29",
+                author: {
+                  username: "alex",
+                  email: "alex@gmail.com",
+                  about: "abc",
+                },
+              }}
+            />
+          </div>
         )
       ) : selected === "classwork" ? (
         <></>
