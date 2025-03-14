@@ -7,10 +7,9 @@ import {
   PersonStanding as MemberIcon,
 } from "lucide-react";
 import { useState } from "react";
-import Members from "./Members";
-import Module from "./Module";
 import useFetchCourse from "@/hooks/useFetchCourse";
 import { Course } from "@/schema/course.types";
+import { useCourseContext } from "@/contexts/CourseContext";
 
 const NavElements: Record<string, NavElementProps> = {
   modules: {
@@ -39,15 +38,11 @@ const NavElements: Record<string, NavElementProps> = {
   },
 } as const;
 
-type CourseNavProps = {
-  id: string;
-};
+type CourseNavProps = {};
 
-const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
+const CourseNav: React.FC<CourseNavProps> = () => {
   const [selected, setSelected] = useState<keyof typeof NavElements>("modules");
-
-  const course: Course | null = useFetchCourse(id);
-
+  const { course } = useCourseContext();
   return (
     <>
       <div className="flex flex-col gap-6 items-start w-full">
@@ -57,42 +52,11 @@ const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
             label={info.label}
             Icon={info.Icon}
             active={selected === name}
-            url={`/manageCourses/${id}/${info.url}`}
+            url={`/manageCourses/${course?._id}/${info.url}`}
             onClick={() => setSelected(name as keyof typeof NavElements)}
           />
         ))}
       </div>
-      {selected === "modules" ? (
-        /* Course Modules */
-        /* TODO: uncomment once the API is integrated */
-        /* <div className="flex flex-col h-fit w-full justify-start gap-8">
-            {course?.modules.map((module, index) => (
-              <Module key={index} index={index + 1} module={module} />
-            ))}
-          </div> */
-        <Module
-          index={1}
-          module={{
-            title: "Introduction to the Course",
-            description: "This is the first module of the course.",
-            materials: [
-              {
-                title: "Introduction to the Course",
-                type: "file",
-                url: "https://www.youtube.com/watch?v=7sDY4m8KNLc",
-              },
-            ],
-          }}
-        />
-      ) : selected === "announcements" ? (
-        <></>
-      ) : selected === "classwork" ? (
-        <></>
-      ) : selected === "members" ? (
-        <Members students={course ? course.students : []} />
-      ) : (
-        <></>
-      )}
     </>
   );
 };

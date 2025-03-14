@@ -114,7 +114,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
             {updatedAt}
           </div>
         </div>
-        <LinkButton text={"Enter"} href={`/manageCourses/${_id}`} />
+        <LinkButton text={"Enter"} href={`/manageCourses/${_id}/modules`} />
       </div>
 
       {deleteModalOpen && <DeleteModal />}

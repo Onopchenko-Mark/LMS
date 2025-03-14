@@ -4,6 +4,7 @@ import Card from "@/components/CourseCards/Card";
 import NewCourseButton from "@/app/manageCourses/NewCourseButton";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import useLoadCourses from "@/hooks/useLoadCourses";
+import { CourseContextProvider } from "@/contexts/CourseContext";
 
 const ManagePage = () => {
   const { courses, loadingCourses, refetch } = useLoadCourses({
@@ -28,7 +29,7 @@ const ManagePage = () => {
             courses.map((course, index) => {
               return (
                 <div key={index}>
-                  <Card type="manage" course={course} onDelete={refetch}/>
+                  <Card type="manage" course={course} onDelete={refetch} />
                 </div>
               );
             })
