@@ -8,6 +8,8 @@ import courseRouter from "./routes/courseRouter.js";
 import authenticationRouter from "./routes/authenticationRouter.js";
 import documentRouter from "./routes/documentRouter.js";
 import getSessionConfig from "./controllers/session.js"; // Import the function
+import { Server as SocketIOServer } from "socket.io"; // Import Socket.IO
+import setupSocket from "./Sockets/documentSockets.js";
 
 // Load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
@@ -51,7 +53,20 @@ async function startServer() {
     next();
   });
 
-  createServer(app).listen(PORT, function (err) {
+  // Setup Socket server with CORS for frontend communication
+  const http = createServer(app);
+  const io = new SocketIOServer(http, {
+    // Use the imported SocketIOServer class
+    cors: {
+      origin: FRONTEND_URL, // Use FRONTEND_URL here
+      methods: ["GET", "POST"],
+      credentials: true,
+    },
+  });
+  // Initialize Socket.io event handling for docs collabs
+  setupSocket(io, sessionConfig); // Initialize socket handling
+
+  http.listen(PORT, function (err) {
     if (err) console.log(err);
     else {
       // Database connection

@@ -1,15 +1,14 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
-import Quill from "quill";
 import "quill/dist/quill.snow.css";
+import type Quill from "quill";
 import "./TextEditorStyling.css";
 
-// Time interval (in milliseconds) to save the document
 const SAVE_INTERVAL = 1000;
-const serverUrl = ""; // NEED TO CONFIGURE BACKEND
+const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 
 // QUILL Editor Toolbar Options //
 const EDITOR_TOOLBAR_OPTIONS = [
@@ -39,139 +38,121 @@ function createColorForUser(username: string): string {
     .reduce((acc, char) => acc + char.charCodeAt(0), 0);
   return colorPalette[userHash % colorPalette.length];
 }
-
 export default function DocumentEditor() {
   const { id: docId } = useParams<{ id: string }>();
-
-  // State hooks for managing socket, Quill editor instance, document title, user info, and cursor positions
   const [socketConnection, setSocketConnection] = useState<Socket | null>(null);
-  const [editorInstance, setEditorInstance] = useState<Quill | null>(null);
   const [title, setTitle] = useState<string>("");
 
-  // Track user cursor and active users (cursors positions, and active editors)
-  const [userIdentifier, setUserIdentifier] = useState<string | null>(null);
-  const [currentCursorPos, setCurrentCursorPos] = useState<number | null>(null);
-  const [userCursorPositions, setUserCursorPositions] = useState<
-    { userId: string; cursorIndex: number }[]
-  >([]);
-  const [documentEditors, setDocumentEditors] = useState<
-    { userId: string; cursorIndex: number }[]
-  >([]);
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const quillInstanceRef = useRef<Quill | null>(null);
+  const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Set up the socket connection and request user info from the server
+  // Socket connection setup
   useEffect(() => {
     if (!serverUrl) return;
 
     const socket = io(serverUrl, {
       withCredentials: true,
+      path: "/socket.io",
+      transports: ["websocket"],
+    });
+
+    socket.on("connect_error", (err) => {
+      console.error("Connection error:", err.message);
+    });
+
+    socket.on("document-not-found", () => {
+      alert("Document not found!");
+      window.location.href = "/";
+    });
+
+    socket.on("redirect", (path) => {
+      window.location.href = path;
     });
 
     setSocketConnection(socket);
 
-    // Request user info from the server to assign a user ID
-    socket.emit("request-user-info");
-    socket.on("user-info", ({ id }: { id: string }) => {
-      setUserIdentifier(id);
+    return () => {
+      socket.disconnect();
+      setSocketConnection(null);
+    };
+  }, [serverUrl]);
+
+  useEffect(() => {
+    if (!socketConnection) return;
+
+    socketConnection.on("document-error", (errorMessage) => {
+      console.error("Document error:", errorMessage);
+      alert(`Document error: ${errorMessage}`);
     });
 
     return () => {
-      socket.disconnect();
+      socketConnection.off("document-error");
     };
-  }, []);
+  }, [socketConnection]);
 
-  // Periodically save the document to the server at specified intervals
+  // Add this debug effect
   useEffect(() => {
-    if (!socketConnection || !editorInstance) return;
+    console.log("Current document ID:", docId);
+  }, [docId]);
 
-    const saveInterval = setInterval(() => {
-      socketConnection.emit("save-document", editorInstance.getContents());
-    }, SAVE_INTERVAL);
-
-    return () => {
-      clearInterval(saveInterval);
-    };
-  }, [socketConnection, editorInstance]);
-
-  // Listen for text changes and send updates to the server
+  // Quill initialization and document handling
   useEffect(() => {
-    if (!socketConnection || !editorInstance) return;
+    if (!editorRef.current || !socketConnection) return;
 
-    const onTextChange = (
-      dataChange: any,
-      _oldDataChange: any,
-      source: string
-    ) => {
-      if (source !== "user") return;
-      socketConnection.emit("send-changes", dataChange);
+    const initializeEditor = async () => {
+      const Quill = (await import("quill")).default;
+      const quill = new Quill(editorRef.current!, {
+        theme: "snow",
+        modules: { toolbar: EDITOR_TOOLBAR_OPTIONS },
+      });
 
-      // Track cursor position of the user making the changes
-      const selectionRange = editorInstance.getSelection();
-      if (selectionRange) {
-        setCurrentCursorPos(selectionRange.index);
-        socketConnection.emit("update-cursor", docId, selectionRange.index);
-      }
-    };
+      quill.disable();
+      quill.setText("Loading...");
+      quillInstanceRef.current = quill;
 
-    editorInstance.on("text-change", onTextChange);
-    return () => {
-      editorInstance.off("text-change", onTextChange);
-    };
-  }, [socketConnection, editorInstance, docId]);
+      // Real-time text synchronization
+      quill.on("text-change", (delta, _, source) => {
+        if (source === "user") {
+          socketConnection.emit("send-changes", delta);
+        }
+      });
 
-  // Listen for incoming changes from the server and apply them to the editor
-  useEffect(() => {
-    if (!socketConnection || !editorInstance) return;
+      socketConnection.on("receive-changes", (delta) => {
+        quill.updateContents(delta);
+      });
 
-    const applyChanges = (dataChange: any) => {
-      editorInstance.updateContents(dataChange);
-    };
-    socketConnection.on("receive-changes", applyChanges);
-
-    return () => {
-      socketConnection.off("receive-changes", applyChanges);
-    };
-  }, [socketConnection, editorInstance]);
-
-  // Load the document content
-  useEffect(() => {
-    if (!socketConnection || !editorInstance) return;
-
-    socketConnection.once(
-      "load-document",
-      (document: { data: any; title: string }) => {
-        editorInstance.setContents(document.data);
-        editorInstance.enable();
+      // Document loading
+      socketConnection.once("load-document", (document) => {
+        quill.setContents(document.data);
+        quill.enable();
         setTitle(document.title);
-        socketConnection.emit("update-cursor", docId, 0);
-      }
-    );
 
-    socketConnection.emit("get-document", docId);
-  }, [socketConnection, editorInstance, docId]);
+        // Setup auto-save
+        saveIntervalRef.current = setInterval(() => {
+          const contents = quill.getContents();
+          socketConnection.emit("save-document", contents);
+        }, SAVE_INTERVAL);
+      });
 
-  // Handle title change by the user
+      // Request document
+      socketConnection.emit("get-document", docId);
+    };
+
+    initializeEditor();
+
+    return () => {
+      if (saveIntervalRef.current) clearInterval(saveIntervalRef.current);
+      quillInstanceRef.current = null;
+    };
+  }, [socketConnection, docId]);
+
+  // Title change handler
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = event.target.value;
     setTitle(newTitle);
-    socketConnection?.emit("update-title", newTitle, docId);
+    socketConnection?.emit("update-title", newTitle);
   };
-
-  // Set up the Quill editor and attach it to the wrapper element
-  const editorWrapperRef = useCallback((wrapper: HTMLDivElement | null) => {
-    if (!wrapper) return;
-
-    wrapper.innerHTML = "";
-    const editorElement = document.createElement("div");
-    wrapper.append(editorElement);
-
-    const quillEditor = new Quill(editorElement, {
-      theme: "snow",
-      modules: { toolbar: EDITOR_TOOLBAR_OPTIONS },
-    });
-
-    quillEditor.setText("Loading..."); // default for until document is loaded
-    setEditorInstance(quillEditor);
-  }, []);
 
   return (
     <div className="container documentEditor">
@@ -181,22 +162,10 @@ export default function DocumentEditor() {
           value={title}
           onChange={handleTitleChange}
           className="docTitle"
+          placeholder="Document Title"
         />
-        <div className="activeUsers">
-          <h3>Active Document Editors</h3>
-          <ul>
-            {documentEditors.map((cursor) => (
-              <li
-                key={cursor.userId}
-                style={{ color: createColorForUser(cursor.userId) }}
-              >
-                {cursor.userId}
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
-      <div ref={editorWrapperRef}></div>
+      <div ref={editorRef} className="editor-container"></div>
     </div>
   );
 }

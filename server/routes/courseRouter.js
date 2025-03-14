@@ -5,6 +5,35 @@ import { UserModel } from "../models/userSchema.js"; // Import user model
 
 const router = Router();
 
+// Create a course document (text editor) when a new course is created
+async function createDocumentForCourse(username, courseId) {
+  try {
+    // Check if a document with the courseId already exists
+    const existingDocument = await DocumentModel.findById(courseId);
+    if (existingDocument) {
+      console.log(`Document already exists for course ID: ${courseId}`);
+      return existingDocument; // Maybe NULL instead?
+    }
+
+    // Create the new document instance with the current user as the owner
+    const newDocument = new DocumentModel({
+      _id: courseId, // Using courseId as document ID
+      title: "Untitled Document",
+      data: "",
+      owner: username,
+      sharedUsers0: [], // Empty by default
+    });
+
+    // Save the document
+    const savedDocument = await newDocument.save();
+    console.log(`Document created for course ID: ${courseId}`);
+    return savedDocument;
+  } catch (error) {
+    console.error("Error occurred while creating the document:", error);
+    return null; // Or throw the error if you want the calling function to handle it
+  }
+}
+
 // Create a new course
 router.post("/", async (req, res) => {
   try {
@@ -30,10 +59,22 @@ router.post("/", async (req, res) => {
       instructor: req.session.user._id,
     });
 
-    await newCourse.save();
-    res.status(201).json(newCourse);
+    const savedCourse = await newCourse.save();
+
+    // After successfully saving the course, create the associated document
+    const owner = req.session.user._id;
+    const courseId = savedCourse._id;
+    const newDocument = await createDocumentForCourse(owner, courseId);
+
+    // Send the document information back in the response
+    const responseData = {
+      course: savedCourse,
+      document: newDocument, // This might be null if document creation failed
+    };
+
+    res.status(201).json(responseData);
   } catch (error) {
-    //console.error("Error creating course:", error);
+    console.error("Error creating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
