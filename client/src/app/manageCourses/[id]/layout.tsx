@@ -1,6 +1,6 @@
 "use client";
-import { use, useEffect } from "react";
-import CourseNav from "./components/CourseNav";
+import { use, useEffect, useState } from "react";
+import CourseNav from "./CourseNav";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
 import {
@@ -36,6 +36,9 @@ const CourseInstructorViewContent = ({
   children: React.ReactNode;
 }) => {
   const { course, loadingCourse } = useCourseContext();
+  // TODO: change the edit page title and subtitles depending on the current page
+  const [pageTitle, setPageTitle] = useState("");
+  const [pageSubtitle, setPageSubtitle] = useState("");
 
   if (!loadingCourse && !course)
     return <ErrorScreen text={"Couldn't load course info"} />;

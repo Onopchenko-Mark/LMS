@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
-import AddModuleButton from "../components/AddModuleButton";
-import Module from "../components/Module";
+import AddModuleButton from "./components/AddModuleButton";
+import Module from "./components/Module";
 import { useCourseContext } from "@/contexts/CourseContext";
 
 const CourseModules = () => {

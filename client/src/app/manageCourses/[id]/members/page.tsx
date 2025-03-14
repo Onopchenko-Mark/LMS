@@ -5,7 +5,7 @@ import { useState } from "react";
 
 type MembersProps = { students: User[] };
 
-const Members = ({ students }: MembersProps) => {
+const MembersPage = ({ students }: MembersProps) => {
   const [chevronDown, setChevronDown] = useState<boolean>(true);
 
   const toggleChevron = () => {
@@ -85,4 +85,4 @@ const Members = ({ students }: MembersProps) => {
   );
 };
 
-export default Members;
+export default MembersPage;

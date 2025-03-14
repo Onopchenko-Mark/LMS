@@ -8,8 +8,7 @@ const router = Router();
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { title, description, status, difficulty, startDate, endDate } =
-      req.body;
+    const { title } = req.body;
 
     // Check if the user is logged in
     if (!req.session.user)
@@ -31,6 +30,7 @@ router.post("/", async (req, res) => {
     });
 
     await newCourse.save();
+    console.log(newCourse);
     res.status(201).json(newCourse);
   } catch (error) {
     //console.error("Error creating course:", error);

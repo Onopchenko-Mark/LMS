@@ -6,12 +6,10 @@ import {
   ClipboardList as AssignmentIcon,
   PersonStanding as MemberIcon,
 } from "lucide-react";
-import { useState } from "react";
-import useFetchCourse from "@/hooks/useFetchCourse";
-import { Course } from "@/schema/course.types";
+import { useEffect, useState } from "react";
 import { useCourseContext } from "@/contexts/CourseContext";
 
-const NavElements: Record<string, NavElementProps> = {
+const CoursePages: Record<string, NavElementProps> = {
   modules: {
     label: "Modules",
     Icon: ModulesIcon,
@@ -41,19 +39,37 @@ const NavElements: Record<string, NavElementProps> = {
 type CourseNavProps = {};
 
 const CourseNav: React.FC<CourseNavProps> = () => {
-  const [selected, setSelected] = useState<keyof typeof NavElements>("modules");
+  const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
   const { course } = useCourseContext();
+  const [filteredCoursePages, setFilteredCoursePages] =
+    useState<Record<string, NavElementProps>>(CoursePages);
+
+  useEffect(() => {
+    if (!course) return;
+
+    // Deletes classwork and announcements when the course is in draft status
+    if (course.status === "Draft") {
+      setFilteredCoursePages(
+        Object.fromEntries(
+          Object.entries(CoursePages).filter(
+            ([key]) => key !== "announcements" && key !== "members"
+          )
+        )
+      );
+    }
+  }, [course]);
+
   return (
     <>
       <div className="flex flex-col gap-6 items-start w-full">
-        {Object.entries(NavElements).map(([name, info], index) => (
+        {Object.entries(filteredCoursePages).map(([name, info], index) => (
           <NavElement
             key={index}
             label={info.label}
             Icon={info.Icon}
             active={selected === name}
             url={`/manageCourses/${course?._id}/${info.url}`}
-            onClick={() => setSelected(name as keyof typeof NavElements)}
+            onClick={() => setSelected(name as keyof typeof CoursePages)}
           />
         ))}
       </div>

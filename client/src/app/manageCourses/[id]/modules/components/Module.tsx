@@ -1,7 +1,7 @@
 "use client";
 import { Module as ModuleType } from "@/schema/module.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import Material from "./Material";
+import Material from "../components/Material";
 import { useState } from "react";
 
 type ModuleProps = {
