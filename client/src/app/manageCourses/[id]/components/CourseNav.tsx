@@ -11,6 +11,7 @@ import Members from "./Members";
 import Module from "./Module";
 import useFetchCourse from "@/hooks/useFetchCourse";
 import { Course } from "@/schema/course.types";
+import Announce from "./Announce";
 
 const NavElements: Record<string, NavElementProps> = {
   modules: {
@@ -85,7 +86,27 @@ const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
           }}
         />
       ) : selected === "announcements" ? (
-        <></>
+        course == null ? (
+          <></>
+        ) : (
+          // course.announcements.map((announcement, index) => (
+          //   <div key={index}>
+          //     <Announce announcement={announcement} />
+          //   </div>
+          // ))
+          <Announce
+            announcement={{
+              title: "abc",
+              description: "The quick brown fox jumps over the lazy dog.",
+              createdAt: "2015-01-29",
+              author: {
+                username: "alex",
+                email: "alex@gmail.com",
+                about: "abc",
+              },
+            }}
+          />
+        )
       ) : selected === "classwork" ? (
         <></>
       ) : selected === "members" ? (
