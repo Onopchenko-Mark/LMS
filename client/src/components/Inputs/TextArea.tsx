@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { TextAreaProps } from "./types";
+import { TextAreaProps } from "./InputTypes";
 
 const TextArea: FC<TextAreaProps> = ({ name, ...props }) => {
   return (

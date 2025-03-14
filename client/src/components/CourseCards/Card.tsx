@@ -1,4 +1,4 @@
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import { FC } from "react";
 import Image from "next/image";
 import ExploreCourseCard from "./ExploreCourseCard";
@@ -8,6 +8,7 @@ import ManageCourseCard from "./ManageCourseCard";
 export interface CommonCardProps {
   course: Course;
   onClick?: () => void;
+  onDelete?: () => void;
 }
 
 interface MasterCardProps extends CommonCardProps {
@@ -16,7 +17,13 @@ interface MasterCardProps extends CommonCardProps {
 }
 
 // This is a card wrapper component that displays a course preview image
-const Card: FC<MasterCardProps> = ({ course, type, className, onClick }) => {
+const Card: FC<MasterCardProps> = ({
+  course,
+  type,
+  className,
+  onClick,
+  onDelete,
+}) => {
   return (
     <div
       className={`${className} w-full overflow-hidden h-fit grid rounded-xl relative bg-white shadow-large`}
@@ -37,7 +44,11 @@ const Card: FC<MasterCardProps> = ({ course, type, className, onClick }) => {
         ) : type === "current" ? (
           <CurrentCourseCard course={course} onClick={onClick} />
         ) : (
-          <ManageCourseCard course={course} onClick={onClick} />
+          <ManageCourseCard
+            course={course}
+            onClick={onClick}
+            onDelete={onDelete}
+          />
         )}
       </div>
     </div>

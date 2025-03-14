@@ -8,7 +8,8 @@ const router = Router();
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { title, ...otherCourseData } = req.body;
+    const { title, description, status, difficulty, startDate, endDate } =
+      req.body;
 
     // Check if the user is logged in
     if (!req.session.user)
@@ -25,21 +26,20 @@ router.post("/", async (req, res) => {
 
     // Create the new course (with instructor info)
     const newCourse = new CourseModel({
-      title,
-      ...otherCourseData,
+      ...req.body,
       instructor: req.session.user._id,
     });
 
     await newCourse.save();
     res.status(201).json(newCourse);
   } catch (error) {
-    console.error("Error creating course:", error);
+    //console.error("Error creating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
 
-// Get all courses (For courses as a student)
-router.get("/current", async (req, res) => {
+// Get enrolled courses (For courses as a student)
+router.get("/enrolled", async (req, res) => {
   try {
     // Check if the user is logged in and has courses
     if (!req.session.user)
@@ -51,14 +51,12 @@ router.get("/current", async (req, res) => {
     });
 
     if (!courses || courses.length === 0) {
-      return res
-        .status(204)
-        .json({ message: "No courses found for this user" });
+      return res.status(204).end();
     }
 
     res.json(courses);
   } catch (error) {
-    console.error("Error getting courses:", error);
+    //console.error("Error getting courses:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -77,25 +75,25 @@ router.get("/public", async (req, res) => {
       const enrolledCourseIds = enrolledCourses.map((course) => course._id);
 
       // Query for public courses that are NOT in the enrolledCourseIds list
+      // AND are NOT instructed by the current user
       publicCourses = await CourseModel.find({
-        status: "Public",
+        visibility: "Public",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
+        instructor: { $ne: userId }, // Add condition: instructor is NOT the current user
       });
     } else {
       // If user is not logged in, just return all public courses as before
-      publicCourses = await CourseModel.find({ status: "Public" });
+      publicCourses = await CourseModel.find({ visibility: "Public" });
     }
 
     if (!publicCourses || publicCourses.length === 0) {
-      return res
-        .status(204) // No Content
-        .json({ message: "No public courses found." });
+      return res.json([]); // Return an empty array if no public courses
     }
 
     // Respond with the courses
     res.json(publicCourses);
   } catch (error) {
-    console.error("Error getting public courses:", error);
+    //console.error("Error getting public courses:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -115,15 +113,14 @@ router.get("/managing", async (req, res) => {
     });
 
     if (!instructorCourses || instructorCourses.length === 0) {
-      return res
-        .status(204) // No Content - successful request, but no courses found for this instructor
-        .json({ message: "No courses found for this instructor." });
+      // No Content - successful request, but no courses found for this instructor
+      return res.status(204).end();
     }
 
     // Respond with the courses
     res.json(instructorCourses);
   } catch (error) {
-    console.error("Error getting instructor courses:", error);
+    //console.error("Error getting instructor courses:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -137,9 +134,8 @@ router.get("/:id", async (req, res) => {
       .populate("students") // Populate students details
       .populate("tas") // Populate TAs details
       .populate("assignments") // Populate assignments details
-      .populate("modules")
-      .populate("announcements");
-
+      .populate("modules") // Populate assignments details
+      .populate("announcements"); // Populate assignments details
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
     }
@@ -176,7 +172,48 @@ router.get("/:id", async (req, res) => {
       res.json(course);
     }
   } catch (error) {
-    console.error("Error getting course:", error);
+    //console.error("Error getting course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update a course
+router.put("/:id", async (req, res) => {
+  try {
+    const courseId = req.params.id;
+
+    const course = await CourseModel.findById(courseId).populate("instructor"); // Populate instructor to access instructor info
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      courseId,
+      { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
+      { new: true, runValidators: true } // Return the updated course and validate
+    ).populate("instructor"); // Optionally populate instructor in the updated course as well
+
+    // final check
+    if (!updatedCourse) {
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
+    }
+    res.json(updatedCourse);
+  } catch (error) {
+    console.error("Error updating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -200,15 +237,11 @@ router.delete("/:id", async (req, res) => {
     }
 
     // Delete the course (now that authorization is confirmed)
-    const deletedCourse = await CourseModel.findByIdAndDelete(req.params.id);
+    await CourseModel.findByIdAndDelete(req.params.id);
 
-    if (!deletedCourse) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-
-    res.status(204).end();
+    return res.status(204).end();
   } catch (error) {
-    console.error("Error deleting course:", error);
+    //console.error("Error deleting course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -235,8 +268,7 @@ router.post("/:id/students", async (req, res) => {
     const { studentId } = req.body; // Get studentId from request body
 
     // Verify the studentId
-    const studentUser = await UserModel.findById(studentId);
-    if (!studentUser) {
+    if (!(await UserModel.findById(studentId))) {
       return res.status(400).json({ message: "Invalid user." });
     }
 
@@ -259,7 +291,7 @@ router.post("/:id/students", async (req, res) => {
 
     res.json(updatedCourse);
   } catch (error) {
-    console.error("Error adding student to course:", error);
+    //console.error("Error adding student to course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -305,7 +337,7 @@ router.delete("/:id/students", async (req, res) => {
 
     res.json(updatedCourse); // Send back the updated course
   } catch (error) {
-    console.error("Error removing student from course:", error);
+    //console.error("Error removing student from course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -328,9 +360,8 @@ router.post("/:id/join", async (req, res) => {
     if (!course) {
       return res.status(404).json({ message: "Course not found." });
     }
-
     // Check if the course is public
-    if (course.status !== "Public") {
+    if (course.visibility !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });
@@ -369,7 +400,7 @@ router.post("/:id/join", async (req, res) => {
       course: updatedCourse,
     });
   } catch (error) {
-    console.error("Error joining public course:", error);
+    //console.error("Error joining public course:", error);
     res.status(500).json({ message: error.message });
   }
 });

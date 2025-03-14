@@ -1,19 +1,16 @@
 "use client";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { use, useEffect, useState } from "react";
-
-type CourseStudentViewPageProps = {
-  params: Promise<{ id: string }>;
-};
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 // This is where the user is redirected to after creating a course
-const CourseStudentViewPage = ({ params }: CourseStudentViewPageProps) => {
+const CourseStudentViewPage = () => {
   const [course, setCourse] = useState<Course | null>(null);
-
   // Retrieve the course id from the URL
-  const { id } = use(params);
+  const { id } = useParams<{ id: string }>();
+
   useEffect(() => {
     const fetchCourse = async () => {
       try {
@@ -27,7 +24,7 @@ const CourseStudentViewPage = ({ params }: CourseStudentViewPageProps) => {
   }, []);
 
   return (
-    <main>
+    <main className="p-page flex flex-col gap-8">
       <h2>{course?.title}</h2>
     </main>
   );

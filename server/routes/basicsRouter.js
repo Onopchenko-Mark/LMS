@@ -7,10 +7,12 @@ const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'i
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { createSession } from "../controllers/session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const router = Router();
+
 router.post("/signup/", async function (req, res, next) {
   try {
     const { username, email, password } = req.body;
@@ -26,7 +28,7 @@ router.post("/signup/", async function (req, res, next) {
       }
     }
 
-    const existingUser = await UserModel.findOne({ email }); // Check BOTH email
+    const existingUser = await UserModel.findOne({ email: email }); // if email exists
 
     if (existingUser) {
       return res
@@ -34,8 +36,7 @@ router.post("/signup/", async function (req, res, next) {
         .json({ message: "User with that email/username already exists" });
     }
 
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = new UserModel({
       username,
@@ -43,6 +44,8 @@ router.post("/signup/", async function (req, res, next) {
       hash: hashedPassword,
     });
     await newUser.save();
+
+    createSession(req, newUser); // Create a session
 
     return res.status(201).json({ username }); // 201 Created status code
   } catch (error) {
@@ -56,26 +59,15 @@ router.post("/signin", async (req, res) => {
     const { email, password } = req.body;
 
     const user = await UserModel.findOne({ email });
-    if (!user) {
+    if (!user || !password) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const validPassword = await bcrypt.compare(password, user.hash);
-
-    if (!validPassword) {
+    if (!(await bcrypt.compare(password, user.hash))) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    // Success, start session
-    req.session.user = {
-      _id: user._id.toString(), // Store the _id as a string (important!)
-      username: user.username,
-      email: user.email,
-      courses: user.courses,
-      about: user.about,
-      profilePicture: user.profilePicture,
-    };
-    console.log(req.session.user);
+    createSession(req, user); // Create a session
 
     return res.json({
       username: user.username,
@@ -129,7 +121,7 @@ router.get("/session", async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ error: "Failed to get user information." });
+    res.status(401).json({ error: "User in not authenticated" });
   }
 });
 
@@ -146,8 +138,24 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     }
 
     // Update user profile data
-    if (name) user.username = name;
-    if (email) user.email = email;
+    if (email) {
+      let existingUser = await UserModel.findOne({ email: email }); // if email exists
+      if (existingUser) {
+        return res
+          .status(409)
+          .json({ message: "User with that email/username already exists" });
+      }
+      user.email = email;
+    }
+    if (name) {
+      let existingUser = await UserModel.findOne({ username: name }); // if username exists
+      if (existingUser) {
+        return res
+          .status(409)
+          .json({ message: "User with that email/username already exists" });
+      }
+      user.username = name;
+    }
     if (about) user.about = about;
 
     // If a new profile picture is uploaded, update it
@@ -187,12 +195,13 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     // If password is provided, hash it and update
     if (password) {
       const hashedPassword = await bcrypt.hash(password, 10);
-      user.password = hashedPassword;
+      user.hash = hashedPassword;
     }
 
     await user.save();
     res.status(200).json({ message: "Profile updated successfully!" });
   } catch (error) {
+    console.log(error);
     res.status(500).json({ error: "Failed to update profile." });
   }
 });

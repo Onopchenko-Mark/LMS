@@ -1,14 +1,15 @@
 "use client";
 
-import { FormEvent, useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
 
 export default function LoginPage() {
+  const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
   const { user, loading, login } = useAuth();
 
@@ -21,7 +22,9 @@ export default function LoginPage() {
       form.querySelector<HTMLInputElement>('input[name="password"]')?.value ||
       "";
 
+    setSubmitting(true);
     await login(email, password);
+    setSubmitting(false);
   };
 
   useEffect(() => {
@@ -30,6 +33,8 @@ export default function LoginPage() {
 
   return loading ? (
     <LoadingSpinner text="Loading..." />
+  ) : submitting ? (
+    <LoadingSpinner text="Logging you in..." />
   ) : (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link

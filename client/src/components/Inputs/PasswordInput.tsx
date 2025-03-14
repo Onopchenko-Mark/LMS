@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { TextInputProps } from "./types";
+import { TextInputProps } from "./InputTypes";
 
 const PasswordInput: FC<TextInputProps> = ({ name = "password", ...props }) => {
   return (

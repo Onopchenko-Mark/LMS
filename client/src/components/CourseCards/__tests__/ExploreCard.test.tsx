@@ -1,6 +1,6 @@
 import { screen, render } from "@testing-library/react";
 import Card from "../Card";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 
 const mockCourse: Course = {
   _id: "1",
@@ -12,7 +12,7 @@ const mockCourse: Course = {
     email: "email@example.com",
     about: "about me section",
   },
-  status: "Public",
+  visibility: "Public",
   students: [],
   modules: [],
   assignments: [],

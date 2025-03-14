@@ -9,7 +9,7 @@ import {
   TextInputProps,
   SelectInputProps,
   AdderInputProps,
-} from "./types";
+} from "./InputTypes";
 
 type InputProps =
   | (TextInputProps & { type: "text" | "number" | "password" | "date" })

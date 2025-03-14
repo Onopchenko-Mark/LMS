@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
@@ -9,7 +9,7 @@ import useLoadCourses from "@/hooks/useLoadCourses";
 export default function CoursesPage() {
   const router = useRouter();
   const { courses, loadingCourses } = useLoadCourses({
-    coursesType: "current",
+    coursesType: "enrolled",
   });
 
   const checkAuthorized = useProtectedPage();

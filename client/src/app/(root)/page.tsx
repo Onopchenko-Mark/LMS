@@ -2,16 +2,17 @@
 import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
 import { useState } from "react";
-import { Course } from "@/schema/course";
+import { Course } from "@/schema/course.types";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const LandingPage = () => {
   const [search, setSearch] = useState("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
   const { courses, loadingCourses } = useLoadCourses({ coursesType: "public" });
 
+  console.log(courses);
   // TODO: replace with skeleton loading
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
@@ -54,15 +55,28 @@ const LandingPage = () => {
       </div>
 
       <div className="w-full h-fit grid grid-cols-3 p-page gap-6">
-        {courses
-          .filter((course: Course) =>
-            course.title.toLowerCase().includes(search.toLowerCase())
-          )
-          .map((course: Course, index: number) => (
-            <div key={index}>
-              <Card course={course} type="explore" />
+        {courses.length ? (
+          courses
+            .filter((course: Course) =>
+              course.title.toLowerCase().includes(search.toLowerCase())
+            )
+            .map((course: Course, index: number) => (
+              <div key={index}>
+                <Card course={course} type="explore" />
+              </div>
+            ))
+        ) : (
+          <>
+            {/* Fill the first grid column */}
+            <div className=""></div>
+            {/* No courses message */}
+            <div className="label-sm text-center">
+              No courses posted just yet...
+              <br />
+              Be the first one!
             </div>
-          ))}
+          </>
+        )}
       </div>
     </>
   );

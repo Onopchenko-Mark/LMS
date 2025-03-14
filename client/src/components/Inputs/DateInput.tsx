@@ -1,6 +1,6 @@
 "use client";
 import { FC } from "react";
-import { TextInputProps } from "./types";
+import { TextInputProps } from "./InputTypes";
 
 const DateInput: FC<TextInputProps> = ({ name, ...props }) => {
   return (
