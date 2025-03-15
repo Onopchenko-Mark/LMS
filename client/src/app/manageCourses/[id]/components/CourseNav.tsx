@@ -11,8 +11,8 @@ import Members from "./Members";
 import Module from "./Module";
 import useFetchCourse from "@/hooks/useFetchCourse";
 import { Course } from "@/schema/course.types";
-import Announce from "./Announce";
 import TextArea from "@/components/Inputs/TextArea";
+import Announce from "./Announce";
 
 const NavElements: Record<string, NavElementProps> = {
   modules: {
@@ -50,7 +50,7 @@ const CourseNav: React.FC<CourseNavProps> = ({ id }) => {
 
   const course: Course | null = useFetchCourse(id);
 
-  // const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
 
   return (
     <>
