@@ -91,10 +91,10 @@ export default function DocumentEditor() {
     };
   }, [socketConnection]);
 
-  // Add this debug effect
-  useEffect(() => {
-    console.log("Current document ID:", docId);
-  }, [docId]);
+  // Effect for debugging
+  // useEffect(() => {
+  //   console.log("Current document ID:", docId);
+  // }, [docId]);
 
   // Quill initialization and document handling
   useEffect(() => {

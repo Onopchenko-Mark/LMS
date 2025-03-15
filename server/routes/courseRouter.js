@@ -2,6 +2,7 @@ import { Router } from "express";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import assignment model
 import { UserModel } from "../models/userSchema.js"; // Import user model
+import { DocumentModel } from "../models/documentSchema.js"; // Import Document model
 
 const router = Router();
 
@@ -21,7 +22,7 @@ async function createDocumentForCourse(username, courseId) {
       title: "Untitled Document",
       data: "",
       owner: username,
-      sharedUsers0: [], // Empty by default
+      sharedUsers: [], // Empty by default
     });
 
     // Save the document
@@ -31,6 +32,25 @@ async function createDocumentForCourse(username, courseId) {
   } catch (error) {
     console.error("Error occurred while creating the document:", error);
     return null; // Or throw the error if you want the calling function to handle it
+  }
+}
+
+// Reusable function to delete a document by its ID
+async function deleteDocumentForCourse(courseId) {
+  try {
+    const document = await DocumentModel.findById(courseId);
+    if (!document) {
+      console.log(`Document with ID ${courseId} not found.`);
+      return { message: "Document not found" };
+    }
+
+    // Delete the document
+    const result = await DocumentModel.deleteOne({ _id: courseId });
+    console.log(`Document with ID ${courseId} deleted successfully.`);
+    return { message: "Document deleted successfully", result };
+  } catch (error) {
+    console.error("Error occurred while deleting the document:", error);
+    return { message: "An error occurred while deleting the document." };
   }
 }
 
@@ -128,7 +148,7 @@ router.get("/public", async (req, res) => {
     }
 
     if (!publicCourses || publicCourses.length === 0) {
-      return res.json([]); // Return an empty array if no public courses
+      return res.json(); // Return an empty array if no public courses
     }
 
     // Respond with the courses
@@ -277,8 +297,25 @@ router.delete("/:id", async (req, res) => {
         .json({ message: "You are not authorized to delete this course" });
     }
 
+    const courseId = req.params.id;
+
+    // Delete the associated document
+    const documentDeletionResult = await deleteDocumentForCourse(courseId);
+    if (documentDeletionResult?.message === "Document not found") {
+      console.log(`No document found to delete for course ID: ${courseId}`);
+    } else if (
+      documentDeletionResult?.message === "Document deleted successfully"
+    ) {
+      console.log(`Associated document deleted for course ID: ${courseId}`);
+    } else if (documentDeletionResult) {
+      console.error(
+        `Error deleting associated document for course ID: ${courseId}`,
+        documentDeletionResult
+      );
+    }
+
     // Delete the course (now that authorization is confirmed)
-    await CourseModel.findByIdAndDelete(req.params.id);
+    await CourseModel.findByIdAndDelete(courseId);
 
     return res.status(204).end();
   } catch (error) {
