@@ -9,6 +9,9 @@ import {
 } from "@/contexts/CourseContext";
 import Button from "@/components/Buttons/Button";
 import { CoursePages, pageToInfo } from "./constants";
+import api from "@/utils/axiosInstance"; // Import your axios instance
+import toast from "react-hot-toast"; // You might want to use toast for success messages
+import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -37,13 +40,62 @@ const CourseInstructorViewContent = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const { course, loadingCourse } = useCourseContext();
+  const { course, loadingCourse, fetchCourse } = useCourseContext();
   // TODO: change the edit page title and subtitles depending on the current page
   const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
+  const courseId = course?._id; // Extract the course ID from the course object
+  const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
+  const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
+    null
+  );
 
   if (!loadingCourse && !course)
     return <ErrorScreen text={"Couldn't load course info"} />;
   if (loadingCourse) return <LoadingSpinner text="Loading course..." />;
+
+  const handleSetToDraft = async () => {
+    await updateCourseStatus("Draft");
+  };
+
+  const handleSetToArchived = async () => {
+    await updateCourseStatus("Archived");
+  };
+
+  const handlePublishCourse = async () => {
+    await updateCourseStatus("Published");
+  };
+
+  const updateCourseStatus = async (
+    newStatus: "Published" | "Draft" | "Archived"
+  ) => {
+    if (!courseId) {
+      console.error("Course ID not found.");
+      return;
+    }
+
+    setStatusUpdateLoading(true);
+    setStatusUpdateError(null);
+
+    try {
+      const response = await api.put(`/courses/status/${courseId}`, {
+        status: newStatus,
+      });
+
+      if (response.status === 200) {
+        toast.success(`Course status updated to ${newStatus} successfully!`);
+        // Optionally, you can refresh the course data in the context
+        fetchCourse(courseId);
+      } else {
+        handleAxiosError({ response });
+        setStatusUpdateError(`Failed to update course status to ${newStatus}.`);
+      }
+    } catch (error: any) {
+      handleAxiosError(error);
+      setStatusUpdateError(error.message || "An unexpected error occurred.");
+    } finally {
+      setStatusUpdateLoading(false);
+    }
+  };
 
   return (
     <div className="p-page flex flex-col gap-8">
@@ -59,11 +111,46 @@ const CourseInstructorViewContent = ({
         <div className="flex w-full flex-col gap-4 items-start">{children}</div>
       </main>
 
-      <Button
-        className="fixed bottom-4 right-4"
-        text={"Publish Course"}
-        appearanceType={"normal"}
-      />
+      {statusUpdateError && (
+        <div className="text-red-500">{statusUpdateError}</div>
+      )}
+
+      {course?.status === "Archived" || course?.status === "Draft" ? (
+        <Button
+          className="fixed bottom-4 right-4"
+          text={
+            statusUpdateLoading
+              ? course?.status === "Archived"
+                ? "Setting to Draft..."
+                : "Publishing..."
+              : course?.status === "Archived"
+              ? "Set to Draft"
+              : "Publish Course"
+          }
+          appearanceType={"normal"}
+          onClick={
+            course?.status === "Archived"
+              ? handleSetToDraft
+              : handlePublishCourse
+          }
+          disabled={statusUpdateLoading}
+        />
+      ) : course?.status === "Published" ? (
+        <div className="fixed bottom-4 right-4 flex gap-2">
+          <Button
+            text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
+            appearanceType={"normal"}
+            onClick={handleSetToDraft}
+            disabled={statusUpdateLoading}
+          />
+          <Button
+            text={statusUpdateLoading ? "Archiving..." : "Set to Archived"}
+            appearanceType={"normal"}
+            onClick={handleSetToArchived}
+            disabled={statusUpdateLoading}
+          />
+        </div>
+      ) : null}
     </div>
   );
 };
