@@ -49,7 +49,6 @@ export default function DocumentEditor() {
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [username, setUsername] = useState<string | null>(null); // Track username
   const [userCursors, setUserCursors] = useState<
     Array<{
       userId: string;
@@ -80,23 +79,23 @@ export default function DocumentEditor() {
       console.error("Connection error:", err.message);
     });
 
+    // Handle Redirects
     socket.on("document-not-found", () => {
       alert("Document not found!");
       window.location.href = "/";
     });
-
     socket.on("redirect", (path) => {
       window.location.href = path;
     });
 
     setSocketConnection(socket);
-
     return () => {
       socket.disconnect();
       setSocketConnection(null);
     };
   }, [serverUrl]);
 
+  // Keep track of errors
   useEffect(() => {
     if (!socketConnection) return;
 
@@ -165,33 +164,28 @@ export default function DocumentEditor() {
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = event.target.value;
     setTitle(newTitle);
-    socketConnection?.emit("update-title", newTitle); // DocId is already in connection context
+    socketConnection?.emit("update-title", newTitle);
   };
-  // Listen for document title updates
+  // Reflect title changes in real time
   useEffect(() => {
     if (!socketConnection) return;
 
-    const handleDocumentTitleUpdated = (updatedTitle: string) => {
-      setTitle(updatedTitle);
+    const handleTitleUpdate = (newTitle: string) => {
+      setTitle(newTitle);
     };
 
-    socketConnection.on("document-title-updated", handleDocumentTitleUpdated);
+    socketConnection.on("document-title-updated", handleTitleUpdate);
 
     return () => {
-      socketConnection.off(
-        "document-title-updated",
-        handleDocumentTitleUpdated
-      );
+      socketConnection.off("document-title-updated", handleTitleUpdate);
     };
   }, [socketConnection]);
-
   // Get user ID and username from server
   useEffect(() => {
     if (!socketConnection) return;
 
     socketConnection.on("user-info", ({ id, username }) => {
       setUserId(id);
-      setUsername(username); // Save the username
     });
 
     return () => {
@@ -199,6 +193,25 @@ export default function DocumentEditor() {
     };
   }, [socketConnection]);
 
+  // Receive active users list when someone joins
+  useEffect(() => {
+    if (!socketConnection || !userId) return;
+
+    const handler = (users: Array<{ userId: string; username: string }>) => {
+      // Filter out current user and ensure unique entries
+      const filtered = users.filter((u) => u.userId !== userId);
+      setActiveUsers(filtered);
+    };
+
+    socketConnection.on("active-users", handler);
+
+    return () => {
+      socketConnection.off("active-users", handler);
+    };
+  }, [socketConnection, userId]);
+
+  ////
+  // NEED TO IMPLEMENT STILL //
   // Track and send cursor position
   useEffect(() => {
     if (!socketConnection || !quillInstanceRef.current || !userId) return;
@@ -223,7 +236,7 @@ export default function DocumentEditor() {
     const handler = (
       cursors: Array<{
         userId: string;
-        username: string; // Include username
+        username: string;
         cursorIndex: number;
         color: string;
       }>
@@ -271,35 +284,6 @@ export default function DocumentEditor() {
       layer.appendChild(cursor);
     });
   }, [userCursors]);
-
-  // Receive and render active user list
-  useEffect(() => {
-    if (!socketConnection || !userId) return;
-
-    const handler = (users: Array<{ userId: string; username: string }>) => {
-      setActiveUsers(users.filter((u) => u.userId !== userId));
-    };
-
-    socketConnection.on("active-users", handler);
-    return () => {
-      socketConnection.off("active-users");
-    };
-  }, [socketConnection, userId]);
-
-  // Add this useEffect
-  useEffect(() => {
-    if (!socketConnection) return;
-
-    const handleTitleUpdate = (newTitle: string) => {
-      setTitle(newTitle);
-    };
-
-    socketConnection.on("document-title-updated", handleTitleUpdate);
-
-    return () => {
-      socketConnection.off("document-title-updated", handleTitleUpdate);
-    };
-  }, [socketConnection]);
 
   return (
     <div className="container documentEditor">

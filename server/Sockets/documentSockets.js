@@ -3,7 +3,7 @@ import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import
 
 const SAVE_INTERVAL = 1000;
 
-// Debounce utility
+// Utility function to debounce a given function
 function debounce(func, wait) {
   let timeout;
   return function (...args) {
@@ -13,6 +13,7 @@ function debounce(func, wait) {
   };
 }
 
+// Asynchronously retrieves a document from the database by its ID
 async function getDocument(id) {
   try {
     console.log(`Fetching document with ID: ${id}`);
@@ -26,36 +27,54 @@ async function getDocument(id) {
   }
 }
 
+// Sets up the Socket.IO listeners and handlers
 function setupSocket(io, sessionMiddleware) {
   // Initialize cursor storage
   io.cursorPositions = {};
   io.activeUsers = {}; // Track active users by document ID
 
+  // Middleware to use the session for authentication
   io.use((socket, next) => {
     sessionMiddleware(socket.request, {}, next);
   });
 
+  // Event handler for when a new socket connection is established
   io.on("connection", (socket) => {
     console.log(`Socket ${socket.id} connected`);
 
+    // Get user information from the session, disconnect if not authenticated
     const user = socket.request.session.user;
     if (!user?._id) {
       socket.disconnect();
       return;
     }
     const userId = user._id.toString();
-    const username = user.username; // Assuming 'username' is stored in session
+    const username = user.username;
 
     socket.on("request-user-info", () => {
       socket.emit("user-info", { id: userId, username });
     });
 
+    // Event handler for when a client requests to join a specific document
     socket.on("get-document", async (docId) => {
       try {
         if (!io.cursorPositions[docId]) {
           io.cursorPositions[docId] = {};
         }
 
+        // Debounced function to save the document content to the database
+        const saveDocument = debounce(async (data) => {
+          try {
+            await DocumentModel.findByIdAndUpdate(docId, { data });
+          } catch (error) {
+            console.error("Save error:", error);
+          }
+        }, SAVE_INTERVAL);
+
+        // Add this event listener for save-document
+        socket.on("save-document", saveDocument);
+
+        // Event handler for updating the document's title
         socket.on("update-title", async (newTitle) => {
           try {
             const updatedDoc = await DocumentModel.findByIdAndUpdate(
@@ -70,11 +89,22 @@ function setupSocket(io, sessionMiddleware) {
               console.log(
                 `Document with ID ${docId} not found during title update.`
               );
-              // Optionally, you could emit an error back to the client if needed
             }
           } catch (error) {
             console.error("Title update error:", error);
           }
+        });
+
+        // Join the room first
+        socket.join(docId);
+
+        // Initialize active users structure
+        if (!io.activeUsers[docId]) io.activeUsers[docId] = new Map();
+
+        // Add user to active users (using Map for better management)
+        io.activeUsers[docId].set(socket.id, {
+          userId: userId,
+          username: username,
         });
 
         // Add the user to active users list for the document
@@ -86,7 +116,9 @@ function setupSocket(io, sessionMiddleware) {
         // Emit active users list to all clients in the document
         io.to(docId).emit("active-users", Object.values(io.activeUsers[docId]));
 
-        // Cursor position handler
+        //
+        // NEED TO IMPLEMENT
+        // Event handler for updating the user's cursor position
         socket.on("update-cursor", (cursorIndex) => {
           io.cursorPositions[docId][socket.id] = {
             userId,
@@ -100,6 +132,8 @@ function setupSocket(io, sessionMiddleware) {
             Object.values(io.cursorPositions[docId])
           );
         });
+        ///
+        ///
 
         // Cleanup on disconnect
         const cleanup = () => {
