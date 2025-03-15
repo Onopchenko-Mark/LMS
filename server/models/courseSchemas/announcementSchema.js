@@ -27,4 +27,4 @@ announcementSchema.pre("save", function (next) {
   next();
 });
 
-export default mongoose.model("Announcement", announcementSchema);
+export const AnnouncementModel = mongoose.model("Announcement", announcementSchema);
