@@ -1,17 +1,26 @@
+"use client";
+
 import SearchBar from "@/components/Inputs/SearchBar";
+import useFetchCourse from "@/hooks/useFetchCourse";
 import { User } from "@/schema/user.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 
-type MembersProps = { students: User[] };
+const MembersPage = () => {
+  // students
+  const { id } = useParams<{ id: string }>();
+  const course = useFetchCourse(id);
+  const students = course ? course.students : [];
 
-const MembersPage = ({ students }: MembersProps) => {
+  // chevron
   const [chevronDown, setChevronDown] = useState<boolean>(true);
 
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
   };
 
+  // search
   const [search, setSearch] = useState<string>("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
 
