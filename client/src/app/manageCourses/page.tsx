@@ -4,9 +4,6 @@ import Card from "@/components/CourseCards/Card";
 import NewCourseButton from "@/app/manageCourses/NewCourseButton";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import { CourseContextProvider } from "@/contexts/CourseContext";
-import { useState } from "react";
-import { Course } from "@/schema/course.types";
 
 const ManagePage = () => {
   const { courses, loadingCourses, refetch } = useLoadCourses({
@@ -67,19 +64,21 @@ const ManagePage = () => {
       <div className="">
         <h3>Archived Courses</h3>
 
-        {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
-          archivedCourses
-            .filter((course) => course.status === "Archived")
-            .map((course, index) => {
-              return (
-                <div key={index}>
-                  <Card type="manage" course={course} onDelete={refetch} />
-                </div>
-              );
-            })
-        ) : (
-          <div>No archived courses</div>
-        )}
+        <div className="w-full h-fit grid grid-cols-3 gap-6">
+          {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
+            archivedCourses
+              .filter((course) => course.status === "Archived")
+              .map((course, index) => {
+                return (
+                  <div key={index}>
+                    <Card type="manage" course={course} onDelete={refetch} />
+                  </div>
+                );
+              })
+          ) : (
+            <div>No archived courses</div>
+          )}
+        </div>
       </div>
     </div>
   );
