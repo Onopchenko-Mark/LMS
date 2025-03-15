@@ -92,7 +92,8 @@ router.post("/", async (req, res) => {
       document: newDocument, // This might be null if document creation failed
     };
 
-    res.status(201).json(responseData);
+    // FRONTEND only needs the course data
+    res.status(201).json(newCourse);
   } catch (error) {
     console.error("Error creating course:", error);
     res.status(500).json({ message: error.message });
