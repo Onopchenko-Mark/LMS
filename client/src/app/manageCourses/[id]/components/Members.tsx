@@ -33,6 +33,7 @@ const Members = ({ students }: MembersProps) => {
         </div>
 
         {/* TOGGLE */}
+        {/* TODO: implement toggle */}
         {chevronDown ? (
           <ChevronDown
             color="var(--black-200)"
@@ -50,7 +51,7 @@ const Members = ({ students }: MembersProps) => {
 
       {
         /* INFO SECTION */
-        chevronDown && (
+        chevronDown ? (
           <>
             <div className="w-full flex flex-col gap-3 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               <SearchBar
@@ -76,6 +77,8 @@ const Members = ({ students }: MembersProps) => {
               </table>
             </div>
           </>
+        ) : (
+          <></>
         )
       }
     </div>
