@@ -124,3 +124,17 @@ body {
   width: 150px;
   text-align: left;
 }
+
+/* Add to TextEditorStyling.css */
+.editor-container {
+  position: relative;
+  height: calc(100vh - 150px);
+}
+
+.ql-container {
+  height: 100%;
+}
+
+.ql-editor {
+  padding: 20px;
+}

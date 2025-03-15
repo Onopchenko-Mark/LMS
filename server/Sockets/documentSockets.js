@@ -27,6 +27,10 @@ async function getDocument(id) {
 }
 
 function setupSocket(io, sessionMiddleware) {
+  // Initialize cursor storage
+  io.cursorPositions = {};
+  io.activeUsers = {}; // Track active users by document ID
+
   io.use((socket, next) => {
     sessionMiddleware(socket.request, {}, next);
   });
@@ -40,13 +44,86 @@ function setupSocket(io, sessionMiddleware) {
       return;
     }
     const userId = user._id.toString();
+    const username = user.username; // Assuming 'username' is stored in session
+
+    socket.on("request-user-info", () => {
+      socket.emit("user-info", { id: userId, username });
+    });
 
     socket.on("get-document", async (docId) => {
       try {
-        if (!docId.match(/^[0-9a-fA-F]{24}$/)) {
-          socket.emit("document-not-found");
-          return socket.disconnect();
+        if (!io.cursorPositions[docId]) {
+          io.cursorPositions[docId] = {};
         }
+
+        socket.on("update-title", async (newTitle) => {
+          try {
+            const updatedDoc = await DocumentModel.findByIdAndUpdate(
+              docId,
+              { title: newTitle },
+              { new: true }
+            );
+            if (updatedDoc) {
+              // Broadcast to all clients in the document room
+              io.to(docId).emit("document-title-updated", updatedDoc.title);
+            } else {
+              console.log(
+                `Document with ID ${docId} not found during title update.`
+              );
+              // Optionally, you could emit an error back to the client if needed
+            }
+          } catch (error) {
+            console.error("Title update error:", error);
+          }
+        });
+
+        // Add the user to active users list for the document
+        if (!io.activeUsers[docId]) {
+          io.activeUsers[docId] = {};
+        }
+        io.activeUsers[docId][socket.id] = { userId, username };
+
+        // Emit active users list to all clients in the document
+        io.to(docId).emit("active-users", Object.values(io.activeUsers[docId]));
+
+        // Cursor position handler
+        socket.on("update-cursor", (cursorIndex) => {
+          io.cursorPositions[docId][socket.id] = {
+            userId,
+            username, // Store username with the cursor position
+            cursorIndex,
+          };
+
+          // Broadcast updated cursor positions to the document
+          io.to(docId).emit(
+            "receive-cursors",
+            Object.values(io.cursorPositions[docId])
+          );
+        });
+
+        // Cleanup on disconnect
+        const cleanup = () => {
+          // Remove cursor position
+          if (io.cursorPositions[docId]?.[socket.id]) {
+            delete io.cursorPositions[docId][socket.id];
+            io.to(docId).emit(
+              "receive-cursors",
+              Object.values(io.cursorPositions[docId])
+            );
+          }
+
+          // Remove user from active users list
+          if (io.activeUsers[docId]?.[socket.id]) {
+            delete io.activeUsers[docId][socket.id];
+            io.to(docId).emit(
+              "active-users",
+              Object.values(io.activeUsers[docId]) // Emit updated active users list
+            );
+          }
+        };
+
+        socket.on("disconnect", cleanup);
+        socket.on("leave-document", cleanup);
 
         const document = await getDocument(docId);
         if (!document) {
@@ -54,35 +131,6 @@ function setupSocket(io, sessionMiddleware) {
           return socket.disconnect();
         }
 
-        const isOwner = document.owner.toString() === userId;
-
-        const course = await CourseModel.findById(docId);
-        let isInstructor = false;
-        let isStudent = false;
-
-        if (course) {
-          isInstructor = course.instructor?._id.toString() === userId;
-          isStudent = course.students?.some(
-            (student) => student._id.toString() === userId
-          );
-          // console.log(
-          //   `Course found. Instructor: ${
-          //     course.instructor?._id
-          //   }, Students: ${course.students?.map((s) => s._id).join(", ")}`
-          // );
-          // console.log(
-          //   `Is Instructor: ${isInstructor}, Is Student: ${isStudent}`
-          // );
-        } else {
-          console.log(`Course with ID ${docId} not found.`);
-        }
-
-        if (!isOwner && !isInstructor && !isStudent) {
-          socket.emit("redirect", "/currentCourses");
-          return socket.disconnect();
-        }
-
-        console.log(`Granting access to doc ${docId}`);
         socket.join(docId);
         socket.emit("load-document", {
           _id: document._id,
@@ -92,29 +140,6 @@ function setupSocket(io, sessionMiddleware) {
 
         socket.on("send-changes", (delta) => {
           socket.broadcast.to(docId).emit("receive-changes", delta);
-        });
-
-        const saveDocument = debounce(async (data) => {
-          try {
-            await DocumentModel.findByIdAndUpdate(docId, { data });
-          } catch (error) {
-            console.error("Save error:", error);
-          }
-        }, SAVE_INTERVAL);
-
-        socket.on("save-document", saveDocument);
-
-        socket.on("update-title", async (newTitle) => {
-          try {
-            const updatedDoc = await DocumentModel.findByIdAndUpdate(
-              docId,
-              { title: newTitle },
-              { new: true }
-            );
-            io.to(docId).emit("document-title-updated", updatedDoc.title);
-          } catch (error) {
-            console.error("Title update error:", error);
-          }
         });
       } catch (error) {
         console.error("Document error:", error);
