@@ -282,23 +282,25 @@ router.put("/:id", async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
-// Update Course Visibility
+
+// Update Course Status
 router.put("/status/:id", async (req, res) => {
   try {
     const courseId = req.params.id;
-    // Get the new visibility status from the request body
+    // Get the new status from the request body
     const newStatus = req.body.status;
 
-    // Define the allowed visibility values
+    // Define the allowed status values
     const allowedStatus = ["Published", "Draft", "Archived"];
-    // Validate if the provided visibility value is one of the allowed options
+    // Validate if the provided status value is one of the allowed options
     if (!allowedStatus.includes(newStatus)) {
       return res.status(400).json({
-        message: `Invalid visibility. Only: ${allowedStatus.join(", ")}`,
+        message: `Invalid Status. Only: ${allowedStatus.join(", ")}`,
       });
     }
 
-    const course = await CourseModel.findById(courseId).populate("instructor"); // Populate instructor to access instructor info
+    // Populate instructor to access instructor info
+    const course = await CourseModel.findById(courseId).populate("instructor");
 
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
@@ -315,7 +317,7 @@ router.put("/status/:id", async (req, res) => {
         .json({ message: "You are not authorized to update this course" });
     }
 
-    // Update the course visibility
+    // Update the course status
     const updatedCourse = await CourseModel.findByIdAndUpdate(
       courseId,
       { status: newStatus },

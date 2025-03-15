@@ -9,6 +9,10 @@ import {
 } from "@/contexts/CourseContext";
 import Button from "@/components/Buttons/Button";
 import { CoursePages, pageToInfo } from "./constants";
+import api from "@/utils/axiosInstance";
+import handleAxiosError from "@/utils/handleAxiosError";
+import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -37,6 +41,8 @@ const CourseInstructorViewContent = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const router = useRouter();
+
   const { course, loadingCourse } = useCourseContext();
   // TODO: change the edit page title and subtitles depending on the current page
   const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
@@ -44,6 +50,22 @@ const CourseInstructorViewContent = ({
   if (!loadingCourse && !course)
     return <ErrorScreen text={"Couldn't load course info"} />;
   if (loadingCourse) return <LoadingSpinner text="Loading course..." />;
+
+  const publishCourse = async () => {
+    if (!course) {
+      return;
+    }
+
+    try {
+      await api.put(`/courses/status/${course._id}`, {
+        status: "Published",
+      });
+      toast.success("Successfully Publish the Course.");
+      router.push("/manageCourses");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
 
   return (
     <div className="p-page flex flex-col gap-8">
@@ -63,6 +85,7 @@ const CourseInstructorViewContent = ({
         className="fixed bottom-4 right-4"
         text={"Publish Course"}
         appearanceType={"normal"}
+        onClick={publishCourse}
       />
     </div>
   );
