@@ -56,137 +56,103 @@ const CourseInstructorViewContent = ({
     return <ErrorScreen text={"Couldn't load course info"} />;
   if (loadingCourse) return <LoadingSpinner text="Loading course..." />;
 
-  const publishCourse = async () => {
-    if (!course) {
+  const handleSetToDraft = async () => {
+    await updateCourseStatus("Draft");
+  };
+
+  const handleSetToArchived = async () => {
+    await updateCourseStatus("Archived");
+  };
+
+  const handlePublishCourse = async () => {
+    await updateCourseStatus("Published");
+  };
+
+  const updateCourseStatus = async (
+    newStatus: "Published" | "Draft" | "Archived"
+  ) => {
+    if (!courseId) {
+      console.error("Course ID not found.");
       return;
     }
 
+    setStatusUpdateLoading(true);
+    setStatusUpdateError(null);
+
     try {
-      await api.put(`/courses/status/${course._id}`, {
-        status: "Published",
+      const response = await api.put(`/courses/status/${courseId}`, {
+        status: newStatus,
       });
-      toast.success("Successfully Publish the Course.");
-      router.push("/manageCourses");
-    } catch (error) {
+
+      if (response.status === 200) {
+        toast.success(`Course status updated to ${newStatus} successfully!`);
+        router.push("/manageCourses");
+      } else {
+        handleAxiosError({ response });
+        setStatusUpdateError(`Failed to update course status to ${newStatus}.`);
+      }
+    } catch (error: any) {
       handleAxiosError(error);
-      const handleSetToDraft = async () => {
-        await updateCourseStatus("Draft");
-      };
-
-      const handleSetToArchived = async () => {
-        await updateCourseStatus("Archived");
-      };
-
-      const handlePublishCourse = async () => {
-        await updateCourseStatus("Published");
-      };
-
-      const updateCourseStatus = async (
-        newStatus: "Published" | "Draft" | "Archived"
-      ) => {
-        if (!courseId) {
-          console.error("Course ID not found.");
-          return;
-        }
-
-        setStatusUpdateLoading(true);
-        setStatusUpdateError(null);
-
-        try {
-          const response = await api.put(`/courses/status/${courseId}`, {
-            status: newStatus,
-          });
-
-          if (response.status === 200) {
-            toast.success(
-              `Course status updated to ${newStatus} successfully!`
-            );
-            // Optionally, you can refresh the course data in the context
-            fetchCourse(courseId);
-          } else {
-            handleAxiosError({ response });
-            setStatusUpdateError(
-              `Failed to update course status to ${newStatus}.`
-            );
-          }
-        } catch (error: any) {
-          handleAxiosError(error);
-          setStatusUpdateError(
-            error.message || "An unexpected error occurred."
-          );
-        } finally {
-          setStatusUpdateLoading(false);
-        }
-      };
-
-      return (
-        <div className="p-page flex flex-col gap-8">
-          <h2>{course?.title}</h2>
-          <div className="flex flex-col gap-0 items-start">
-            <h3 className="text-lms-purple-600">
-              {pageToInfo[selected].title}
-            </h3>
-            <div className="label-sm">{pageToInfo[selected].description}</div>
-          </div>
-          <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
-            {/* Course Nav */}
-            <CourseNav selected={selected} setSelected={setSelected} />
-            {/* Page Content */}
-            <div className="flex w-full flex-col gap-4 items-start">
-              {children}
-            </div>
-          </main>
-
-          <Button
-            className="fixed bottom-4 right-4"
-            text={"Publish Course"}
-            appearanceType={"normal"}
-            onClick={publishCourse}
-          />
-          {statusUpdateError && (
-            <div className="text-red-500">{statusUpdateError}</div>
-          )}
-
-          {course?.status === "Archived" || course?.status === "Draft" ? (
-            <Button
-              className="fixed bottom-4 right-4"
-              text={
-                statusUpdateLoading
-                  ? course?.status === "Archived"
-                    ? "Setting to Draft..."
-                    : "Publishing..."
-                  : course?.status === "Archived"
-                  ? "Set to Draft"
-                  : "Publish Course"
-              }
-              appearanceType={"normal"}
-              onClick={
-                course?.status === "Archived"
-                  ? handleSetToDraft
-                  : handlePublishCourse
-              }
-              disabled={statusUpdateLoading}
-            />
-          ) : course?.status === "Published" ? (
-            <div className="fixed bottom-4 right-4 flex gap-2">
-              <Button
-                text={
-                  statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"
-                }
-                appearanceType={"normal"}
-                onClick={handleSetToDraft}
-                disabled={statusUpdateLoading}
-              />
-              <Button
-                text={statusUpdateLoading ? "Archiving..." : "Set to Archived"}
-                appearanceType={"normal"}
-                onClick={handleSetToArchived}
-                disabled={statusUpdateLoading}
-              />
-            </div>
-          ) : null}
-        </div>
-      );
+      setStatusUpdateError(error.message || "An unexpected error occurred.");
+    } finally {
+      setStatusUpdateLoading(false);
     }
   };
+
+  return (
+    <div className="p-page flex flex-col gap-8">
+      <h2>{course?.title}</h2>
+      <div className="flex flex-col gap-0 items-start">
+        <h3 className="text-lms-purple-600">{pageToInfo[selected].title}</h3>
+        <div className="label-sm">{pageToInfo[selected].description}</div>
+      </div>
+      <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
+        {/* Course Nav */}
+        <CourseNav selected={selected} setSelected={setSelected} />
+        {/* Page Content */}
+        <div className="flex w-full flex-col gap-4 items-start">{children}</div>
+      </main>
+
+      {statusUpdateError && (
+        <div className="text-red-500">{statusUpdateError}</div>
+      )}
+
+      {course?.status === "Archived" || course?.status === "Draft" ? (
+        <Button
+          className="fixed bottom-4 right-4"
+          text={
+            statusUpdateLoading
+              ? course?.status === "Archived"
+                ? "Setting to Draft..."
+                : "Publishing..."
+              : course?.status === "Archived"
+              ? "Set to Draft"
+              : "Publish Course"
+          }
+          appearanceType={"normal"}
+          onClick={
+            course?.status === "Archived"
+              ? handleSetToDraft
+              : handlePublishCourse
+          }
+          disabled={statusUpdateLoading}
+        />
+      ) : course?.status === "Published" ? (
+        <div className="fixed bottom-4 right-4 flex gap-2">
+          <Button
+            text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
+            appearanceType={"normal"}
+            onClick={handleSetToDraft}
+            disabled={statusUpdateLoading}
+          />
+          <Button
+            text={statusUpdateLoading ? "Archiving..." : "Set to Archived"}
+            appearanceType={"normal"}
+            onClick={handleSetToArchived}
+            disabled={statusUpdateLoading}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
 };
