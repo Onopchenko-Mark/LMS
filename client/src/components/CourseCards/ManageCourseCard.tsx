@@ -55,14 +55,9 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
 
   return (
     <>
-      {/* INTERACTION ICON */}
+      {/* INTERACTION ICONS */}
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton
-          icon={"edit"}
-          onClick={() => router.push(`/manageCourses/${_id}/editInfo`)}
-        />
         <IconButton icon={"eye"} />
-        <IconButton icon={"archive"} />
         <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
       </div>
 
@@ -80,27 +75,31 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
       </div>
       {/* INFO SECTION */}
       <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
-        <DetailsRow
-          text={visibility}
-          icon="status"
-          highlightColor={
-            visibility === "Public" || visibility === "Private"
-              ? "green"
-              : visibility === "Draft"
-              ? "yellow"
-              : "red"
-          }
-        />
+        {course.status === "Published" && (
+          <DetailsRow
+            text={visibility}
+            icon="status"
+            highlightColor={
+              visibility === "Public" || visibility === "Private"
+                ? "green"
+                : visibility === "Draft"
+                ? "yellow"
+                : "red"
+            }
+          />
+        )}
 
         {difficulty && <DetailsRow text={difficulty} icon="level" />}
         {/* <DetailsRow
             text={`${lessons} Lesson${lessons > 1 ? "s" : ""}`}
             icon={"lessons"}
           /> */}
-        <DetailsRow
-          text={`${students.length ? students.length : "No"} students`}
-          icon="students"
-        />
+        {course.status === "Published" && (
+          <DetailsRow
+            text={`${students.length ? students.length : "No"} students`}
+            icon="students"
+          />
+        )}
         {/* <DetailsRow text={`${lessons} lessons`} icon="lessons" /> */}
         <DetailsRow text={price ? `$${price}` : "Free"} icon="price" />
         {/* <DetailsRow text={duration} icon="duration" /> */}
@@ -114,7 +113,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
             {updatedAt}
           </div>
         </div>
-        <LinkButton text={"Enter"} href={`/manageCourses/${_id}`} />
+        <LinkButton text={"Enter"} href={`/manageCourses/${_id}/modules`} />
       </div>
 
       {deleteModalOpen && <DeleteModal />}

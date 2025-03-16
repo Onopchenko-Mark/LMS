@@ -8,20 +8,20 @@ const { Schema } = mongoose;
 const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
+
     description: { type: String, trim: true },
-    // status: {
-    //   type: String,
-    //   enum: ["Public", "Private", "Draft", "Archived"],
-    //   default: "Draft",
-    //   required: true,
-    // },
+
     visibility: {
       type: String,
-      enum: ["Public", "Private", "Draft", "Archived"],
-      default: "Draft",
+      enum: ["Public", "Private"],
       required: true,
-      default: "Public",
     },
+    status: {
+      type: String,
+      enum: ["Published", "Draft", "Archived"],
+      default: "Draft",
+    },
+
     price: { type: Number, default: 0 },
 
     difficulty: {

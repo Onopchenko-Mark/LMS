@@ -10,6 +10,14 @@ const ManagePage = () => {
     coursesType: "managing",
   });
 
+  const publishedCourses = courses.filter(
+    (course) => course.status === "Published"
+  );
+  const draftCourses = courses.filter((course) => course.status === "Draft");
+  const archivedCourses = courses.filter(
+    (course) => course.status === "Archived"
+  );
+
   const checkAuth = useProtectedPage();
   if (checkAuth) return checkAuth;
 
@@ -24,11 +32,11 @@ const ManagePage = () => {
         <h3>Published Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
-          {Array.isArray(courses) ? ( // Check if courses is an array
-            courses.map((course, index) => {
+          {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
+            publishedCourses.map((course, index) => {
               return (
                 <div key={index}>
-                  <Card type="manage" course={course} onDelete={refetch}/>
+                  <Card type="manage" course={course} onDelete={refetch} />
                 </div>
               );
             })
@@ -42,16 +50,35 @@ const ManagePage = () => {
         <h3>Draft Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
+          {draftCourses.map((course, index) => {
+            return (
+              <div key={index}>
+                <Card type="manage" course={course} onDelete={refetch} />
+              </div>
+            );
+          })}
           <NewCourseButton />
-
-          {/* TODO: Draft Courses */}
         </div>
       </div>
 
-      <div className="w-full h-fi grid grid-cols-3 gap-6">
+      <div className="">
         <h3>Archived Courses</h3>
 
-        {/* TODO: Archived Courses */}
+        <div className="w-full h-fit grid grid-cols-3 gap-6">
+          {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
+            archivedCourses
+              .filter((course) => course.status === "Archived")
+              .map((course, index) => {
+                return (
+                  <div key={index}>
+                    <Card type="manage" course={course} onDelete={refetch} />
+                  </div>
+                );
+              })
+          ) : (
+            <div>No archived courses</div>
+          )}
+        </div>
       </div>
     </div>
   );
