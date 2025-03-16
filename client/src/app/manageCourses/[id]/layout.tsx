@@ -103,8 +103,8 @@ const CourseInstructorViewContent = ({
     <div className="p-page flex flex-col gap-8">
       <h2>{course?.title}</h2>
       <div className="flex flex-col gap-0 items-start">
-        <h3 className="text-lms-purple-600">{pageToInfo[selected].title}</h3>
-        <div className="label-sm">{pageToInfo[selected].description}</div>
+        <h3 className="text-lms-purple-600">{pageToInfo[selected]?.title}</h3>
+        <div className="label-sm">{pageToInfo[selected]?.description}</div>
       </div>
       <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
         {/* Course Nav */}
