@@ -1,7 +1,11 @@
+import Button from "@/components/Buttons/Button";
 import { Announcement } from "@/schema/announcement.types";
+import api from "@/utils/axiosInstance";
+import handleAxiosError from "@/utils/handleAxiosError";
 import { convertTime } from "@/utils/timeConverter";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
+import toast from "react-hot-toast";
 
 type AnnounceProps = {
   announcement: Announcement;
@@ -9,13 +13,23 @@ type AnnounceProps = {
 
 const Announce = ({ announcement }: AnnounceProps) => {
   // Announcement
-  const { title, content, createdAt, postedBy } = announcement;
+  const { _id, title, content, createdAt, postedBy } = announcement;
 
   // Chevron
   const [chevronDown, setChevronDown] = useState<boolean>(false);
 
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
+  };
+
+  // Delete
+  const handleDelete = async () => {
+    try {
+      await api.delete(`announcements/${_id}`);
+      toast.success(`Successfully delete the announcement with title ${title}`);
+    } catch (error) {
+      handleAxiosError(error);
+    }
   };
 
   return (
@@ -48,6 +62,15 @@ const Announce = ({ announcement }: AnnounceProps) => {
           <div className="label-sm w-fit ml-auto">
             {convertTime(createdAt)} <br />
             {postedBy}
+          </div>
+
+          <div className="flex gap-4 justify-end">
+            <Button
+              text={"Delete"}
+              appearanceType={"normal"}
+              onClick={handleDelete}
+            />
+            <Button text={"Edit"} appearanceType={"normal"} />
           </div>
         </div>
       )}
