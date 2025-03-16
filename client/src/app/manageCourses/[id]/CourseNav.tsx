@@ -3,6 +3,7 @@ import NavElement, { NavElementProps } from "@/components/NavElement";
 import { useEffect, useState } from "react";
 import { useCourseContext } from "@/contexts/CourseContext";
 import { CoursePages } from "./constants";
+import { FileText as DocumentIcon } from "lucide-react";
 
 type CourseNavProps = {
   selected: keyof typeof CoursePages;
@@ -42,6 +43,14 @@ const CourseNav: React.FC<CourseNavProps> = ({ selected, setSelected }) => {
             onClick={() => setSelected(name as keyof typeof CoursePages)}
           />
         ))}
+        <NavElement
+          // key={index}
+          label={"Document"}
+          Icon={DocumentIcon}
+          active={selected === "Document"}
+          url={`/currentCourses/${course?._id}/TextEditor`}
+          onClick={() => setSelected("Document" as keyof typeof CoursePages)}
+        />
       </div>
     </>
   );
