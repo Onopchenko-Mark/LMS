@@ -185,6 +185,10 @@ export default function DocumentEditor() {
         quill.enable();
         setTitle(document.title);
 
+        // Send initial cursor position
+        const initialRange = quill.getSelection();
+        socketConnection.emit("update-cursor", initialRange?.index || 0, docId);
+
         // Setup auto-save
         saveIntervalRef.current = setInterval(() => {
           const contents = quill.getContents();
