@@ -13,7 +13,7 @@ const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 // QUILL Editor Toolbar Options //
 const EDITOR_TOOLBAR_OPTIONS = [
   [{ header: [1, 2, 3, 4, 5, 6, false] }],
-  [{ font: [] }, { size: ["small", false, "large", "huge"] }],
+  [{ font: [] }],
   [{ list: "ordered" }, { list: "bullet" }],
   ["bold", "italic", "underline"],
   [{ color: [] }, { background: [] }],
@@ -37,6 +37,14 @@ function createColorForUser(username: string): string {
     .split("")
     .reduce((acc, char) => acc + char.charCodeAt(0), 0);
   return colorPalette[userHash % colorPalette.length];
+}
+
+function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
+  let timeout: NodeJS.Timeout;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), delay);
+  };
 }
 
 export default function DocumentEditor() {
@@ -124,11 +132,28 @@ export default function DocumentEditor() {
       quill.setText("Loading...");
       quillInstanceRef.current = quill;
 
-      // Real-time text synchronization
+      // Modified text-change handler
       quill.on("text-change", (delta, _, source) => {
         if (source === "user") {
           socketConnection.emit("send-changes", delta);
+
+          // Add this to sync cursor position on text changes
+          const range = quill.getSelection();
+          if (range) {
+            socketConnection.emit("update-cursor", range.index, docId);
+          }
         }
+      });
+
+      // Add receive-cursors handler
+      socketConnection.on("receive-cursors", (cursors) => {
+        const filtered = cursors.filter((c: any) => c.userId !== userId);
+        setUserCursors(
+          filtered.map((c: any) => ({
+            ...c,
+            color: createColorForUser(c.username),
+          }))
+        );
       });
 
       socketConnection.on("receive-changes", (delta) => {
@@ -210,78 +235,98 @@ export default function DocumentEditor() {
     };
   }, [socketConnection, userId]);
 
-  ////
-  // NEED TO IMPLEMENT STILL //
-  // Track and send cursor position
+  // Update the cursor tracking effects
   useEffect(() => {
-    if (!socketConnection || !quillInstanceRef.current || !userId) return;
+    if (!quillInstanceRef.current || !socketConnection) return;
 
-    const handler = (range: { index: number }) => {
-      if (range) {
-        socketConnection.emit("update-cursor", range.index);
+    // Debounce cursor updates for performance
+    const emitCursorUpdate = debounce((index: number) => {
+      socketConnection.emit("update-cursor", index, docId);
+    }, 50);
+
+    const selectionHandler = (range: any) => {
+      const index = range?.index ?? 0;
+      console.log("Cursor position:", index);
+      emitCursorUpdate(index);
+    };
+
+    const textHandler = (_delta: any, _old: any, source: string) => {
+      if (source === "user") {
+        const range = quillInstanceRef.current?.getSelection();
+        range && emitCursorUpdate(range.index);
       }
     };
 
-    quillInstanceRef.current.on("selection-change", handler);
+    quillInstanceRef.current.on("selection-change", selectionHandler);
+    quillInstanceRef.current.on("text-change", textHandler);
 
     return () => {
-      quillInstanceRef.current?.off("selection-change", handler);
+      quillInstanceRef.current?.off("selection-change", selectionHandler);
+      quillInstanceRef.current?.off("text-change", textHandler);
     };
-  }, [socketConnection, userId]);
+  }, [socketConnection, docId]);
 
-  // Receive and render cursor positions of other users
-  useEffect(() => {
-    if (!socketConnection || !userId) return;
-
-    const handler = (
-      cursors: Array<{
-        userId: string;
-        username: string;
-        cursorIndex: number;
-        color: string;
-      }>
-    ) => {
-      setUserCursors(cursors.filter((c) => c.userId !== userId));
-    };
-
-    socketConnection.on("receive-cursors", handler);
-    return () => {
-      socketConnection.off("receive-cursors");
-    };
-  }, [socketConnection, userId]);
-
-  // Render cursor positions on the document
+  // Update cursor rendering effect
   useEffect(() => {
     if (!quillInstanceRef.current || !cursorsLayerRef.current) return;
 
     const quill = quillInstanceRef.current;
-    const layer = cursorsLayerRef.current;
-    while (layer.firstChild) {
-      layer.removeChild(layer.firstChild);
-    }
+    const cursorsLayer = cursorsLayerRef.current;
+
+    // Get positions relative to the editor container
+    const editorRect = quill.container.getBoundingClientRect();
+    const contentRect = quill.root.getBoundingClientRect();
+    const scrollY = quill.root.scrollTop;
+    //const scrollX = quill.root.scrollLeft;
+
+    // Clear previous cursors
+    cursorsLayer.innerHTML = "";
 
     userCursors.forEach(({ username, cursorIndex, color }) => {
-      const bounds = quill.getBounds(cursorIndex);
-      if (!bounds) return;
+      try {
+        const bounds = quill.getBounds(cursorIndex);
+        if (!bounds) {
+          console.warn("No bounds for cursor index:", cursorIndex);
+          return;
+        }
 
-      const cursor = document.createElement("div");
-      cursor.style.position = "absolute";
-      cursor.style.left = `${bounds.left}px`;
-      cursor.style.top = `${bounds.top}px`;
-      cursor.style.width = "2px";
-      cursor.style.height = "20px";
-      cursor.style.backgroundColor = color;
+        // Calculate final position with scroll offset
+        const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
+        const finalLeft = bounds.left - 1;
 
-      const label = document.createElement("div");
-      label.textContent = username;
-      label.style.position = "absolute";
-      label.style.left = "4px";
-      label.style.top = "-20px";
-      label.style.color = color;
-      label.style.fontSize = "12px";
+        // Create cursor element
+        const cursorEl = document.createElement("div");
+        cursorEl.className = "cursor-indicator";
+        Object.assign(cursorEl.style, {
+          position: "absolute",
+          backgroundColor: color,
+          width: "2px",
+          height: `${bounds.height}px`,
+          left: `${finalLeft}px`,
+          top: `${finalTop}px`,
+          transition: "left 0.1s, top 0.1s",
+        });
 
-      cursor.appendChild(label);
-      layer.appendChild(cursor);
+        // Add username label
+        const label = document.createElement("div");
+        label.textContent = username;
+        Object.assign(label.style, {
+          position: "absolute",
+          top: "-20px",
+          left: "2px",
+          backgroundColor: color,
+          color: "white",
+          padding: "2px 5px",
+          borderRadius: "3px",
+          fontSize: "12px",
+          whiteSpace: "nowrap",
+        });
+
+        cursorEl.appendChild(label);
+        cursorsLayer.appendChild(cursorEl);
+      } catch (error) {
+        console.error("Error rendering cursor:", error);
+      }
     });
   }, [userCursors]);
 
@@ -308,9 +353,10 @@ export default function DocumentEditor() {
           </ul>
         </div>
       </div>
-
-      <div className="editor" ref={editorRef}></div>
-      <div className="cursors-layer" ref={cursorsLayerRef}></div>
+      <div className="editor">
+        <div ref={editorRef}></div>
+        <div className="cursors-layer" ref={cursorsLayerRef}></div>
+      </div>
     </div>
   );
 }

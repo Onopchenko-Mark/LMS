@@ -58,6 +58,36 @@ function setupSocket(io, sessionMiddleware) {
     // Event handler for when a client requests to join a specific document
     socket.on("get-document", async (docId) => {
       try {
+        // Update the cursor handler to expect parameters correctly
+        socket.on("update-cursor", (cursorIndex, receivedDocId) => {
+          if (typeof cursorIndex !== "number" || cursorIndex < 0) {
+            console.log("Invalid cursor index:", cursorIndex);
+            return;
+          }
+
+          if (receivedDocId !== docId) {
+            console.log(
+              `DOC ID MISMATCH - Expected ${docId}, Got ${receivedDocId}`
+            );
+            return;
+          }
+
+          if (!io.cursorPositions[docId]) {
+            io.cursorPositions[docId] = {};
+          }
+
+          io.cursorPositions[docId][socket.id] = {
+            userId: userId,
+            username: username,
+            cursorIndex: cursorIndex, // Now gets the actual number
+          };
+
+          console.log("TESTTT", io.cursorPositions[docId]);
+          io.to(docId).emit(
+            "receive-cursors",
+            Object.values(io.cursorPositions[docId])
+          );
+        });
         if (!io.cursorPositions[docId]) {
           io.cursorPositions[docId] = {};
         }
@@ -115,25 +145,6 @@ function setupSocket(io, sessionMiddleware) {
 
         // Emit active users list to all clients in the document
         io.to(docId).emit("active-users", Object.values(io.activeUsers[docId]));
-
-        //
-        // NEED TO IMPLEMENT
-        // Event handler for updating the user's cursor position
-        socket.on("update-cursor", (cursorIndex) => {
-          io.cursorPositions[docId][socket.id] = {
-            userId,
-            username, // Store username with the cursor position
-            cursorIndex,
-          };
-
-          // Broadcast updated cursor positions to the document
-          io.to(docId).emit(
-            "receive-cursors",
-            Object.values(io.cursorPositions[docId])
-          );
-        });
-        ///
-        ///
 
         // Cleanup on disconnect
         const cleanup = () => {
