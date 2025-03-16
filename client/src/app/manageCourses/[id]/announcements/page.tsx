@@ -3,6 +3,7 @@
 import useFetchCourse from "@/hooks/useFetchCourse";
 import { useParams } from "next/navigation";
 import Announce from "./components/Announce";
+import AddAnnounceButton from "./components/AddAnnounceButton";
 
 const AnnouncementsPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -11,9 +12,16 @@ const AnnouncementsPage = () => {
 
   return (
     <>
-      {announcements.map((announcement, index) => (
-        <Announce key={index} announcement={announcement} />
-      ))}
+      <AddAnnounceButton />
+
+      {announcements.map((announcement, index) => {
+        console.log(announcement);
+        return (
+          <div key={index}>
+            <Announce announcement={announcement} />
+          </div>
+        );
+      })}
     </>
   );
 };

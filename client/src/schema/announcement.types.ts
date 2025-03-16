@@ -1,8 +1,6 @@
-import { User } from "./user.types";
-
 export interface Announcement {
   title: string;
-  description: string;
+  content: string;
   createdAt: string;
-  author: User;
+  postedBy: string;
 }
