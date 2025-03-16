@@ -15,7 +15,6 @@ const AnnouncementsPage = () => {
       <AddAnnounceButton />
 
       {announcements.map((announcement, index) => {
-        console.log(announcement);
         return (
           <div key={index}>
             <Announce announcement={announcement} />
