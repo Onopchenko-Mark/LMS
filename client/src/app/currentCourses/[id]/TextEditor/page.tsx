@@ -39,7 +39,7 @@ function createColorForUser(username: string): string {
   return colorPalette[userHash % colorPalette.length];
 }
 
-function debounce<T extends (...args: any[]) => void>(fn: T, delay: number) {
+function debounce<T extends (...args: any) => void>(fn: T, delay: number) {
   let timeout: NodeJS.Timeout;
   return (...args: Parameters<T>) => {
     clearTimeout(timeout);
@@ -64,10 +64,9 @@ export default function DocumentEditor() {
       cursorIndex: number;
       color: string;
     }>
-  >([]);
-  const [activeUsers, setActiveUsers] = useState<
-    Array<{ userId: string; username: string }>
-  >([]); // Track active users
+  >();
+  const [activeUsers, setActiveUsers] =
+    useState<Array<{ userId: string; username: string }>>(); // Track active users
   const cursorsLayerRef = useRef<HTMLDivElement>(null);
 
   // Socket connection setup
@@ -132,12 +131,32 @@ export default function DocumentEditor() {
       quill.setText("Loading...");
       quillInstanceRef.current = quill;
 
-      // Modified text-change handler
+      const emitCursorUpdate = (index: number) => {
+        socketConnection.emit("update-cursor", index, docId);
+      };
+
+      const selectionHandler = (range: any) => {
+        console.log("selectionHandler CALLED - Range:", range);
+        const index = range?.index ?? 0;
+        console.log("Cursor position:", index);
+        emitCursorUpdate(index);
+      };
+
+      const textHandler = (_delta: any, _old: any, source: string) => {
+        if (source === "user") {
+          const range = quillInstanceRef.current?.getSelection();
+          range && emitCursorUpdate(range.index);
+        }
+      };
+
+      quill.on("selection-change", selectionHandler);
+      quill.on("text-change", textHandler);
+
       quill.on("text-change", (delta, _, source) => {
         if (source === "user") {
           socketConnection.emit("send-changes", delta);
 
-          // Add this to sync cursor position on text changes
+          // sync cursor position on text changes
           const range = quill.getSelection();
           if (range) {
             socketConnection.emit("update-cursor", range.index, docId);
@@ -145,7 +164,7 @@ export default function DocumentEditor() {
         }
       });
 
-      // Add receive-cursors handler
+      // receive-cursors handler
       socketConnection.on("receive-cursors", (cursors) => {
         const filtered = cursors.filter((c: any) => c.userId !== userId);
         setUserCursors(
@@ -235,37 +254,6 @@ export default function DocumentEditor() {
     };
   }, [socketConnection, userId]);
 
-  // Update the cursor tracking effects
-  useEffect(() => {
-    if (!quillInstanceRef.current || !socketConnection) return;
-
-    // Debounce cursor updates for performance
-    const emitCursorUpdate = debounce((index: number) => {
-      socketConnection.emit("update-cursor", index, docId);
-    }, 50);
-
-    const selectionHandler = (range: any) => {
-      const index = range?.index ?? 0;
-      console.log("Cursor position:", index);
-      emitCursorUpdate(index);
-    };
-
-    const textHandler = (_delta: any, _old: any, source: string) => {
-      if (source === "user") {
-        const range = quillInstanceRef.current?.getSelection();
-        range && emitCursorUpdate(range.index);
-      }
-    };
-
-    quillInstanceRef.current.on("selection-change", selectionHandler);
-    quillInstanceRef.current.on("text-change", textHandler);
-
-    return () => {
-      quillInstanceRef.current?.off("selection-change", selectionHandler);
-      quillInstanceRef.current?.off("text-change", textHandler);
-    };
-  }, [socketConnection, docId]);
-
   // Update cursor rendering effect
   useEffect(() => {
     if (!quillInstanceRef.current || !cursorsLayerRef.current) return;
@@ -282,7 +270,7 @@ export default function DocumentEditor() {
     // Clear previous cursors
     cursorsLayer.innerHTML = "";
 
-    userCursors.forEach(({ username, cursorIndex, color }) => {
+    userCursors?.forEach(({ username, cursorIndex, color }) => {
       try {
         const bounds = quill.getBounds(cursorIndex);
         if (!bounds) {
@@ -342,7 +330,7 @@ export default function DocumentEditor() {
         <div className="activeUsers">
           <h3>Active Editors</h3>
           <ul>
-            {activeUsers.map((user) => (
+            {activeUsers?.map((user) => (
               <li
                 key={user.userId}
                 style={{ color: createColorForUser(user.username) }}
