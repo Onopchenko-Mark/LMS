@@ -10,10 +10,8 @@ export interface InitialCourseInfo {
   description: string;
   price: string;
   difficulty?: "Beginner" | "Intermediate" | "Advanced";
-  //timing?: {
   startDate?: string;
   endDate?: string;
-  //};
   prerequisites: string[];
   visibility: "Public" | "Private";
 }
@@ -21,7 +19,7 @@ export interface InitialCourseInfo {
 // invitedInstructors: string[];
 
 // This is what the course object looks like when it's fetched from the server
-export interface Course extends Omit<InitialCourseInfo, "visibility"> {
+export interface Course extends InitialCourseInfo {
   _id: string;
   instructor: User;
   students: User[];
@@ -30,7 +28,7 @@ export interface Course extends Omit<InitialCourseInfo, "visibility"> {
   announcements: Announcement[];
   updatedAt: string;
   // Additional visibility options are available for the instructor
-  visibility: "Draft" | "Archived" | "Public" | "Private";
+  status: "Published" | "Draft" | "Archived";
 }
 
 // TODO: add course review to course object

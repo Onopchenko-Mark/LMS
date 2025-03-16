@@ -57,8 +57,7 @@ async function deleteDocumentForCourse(courseId) {
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { title, description, status, difficulty, startDate, endDate } =
-      req.body;
+    const { title } = req.body;
 
     // Check if the user is logged in
     if (!req.session.user)
@@ -140,12 +139,16 @@ router.get("/public", async (req, res) => {
       // AND are NOT instructed by the current user
       publicCourses = await CourseModel.find({
         visibility: "Public",
+        status: "Published",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
         instructor: { $ne: userId }, // Add condition: instructor is NOT the current user
       });
     } else {
       // If user is not logged in, just return all public courses as before
-      publicCourses = await CourseModel.find({ visibility: "Public" });
+      publicCourses = await CourseModel.find({
+        visibility: "Public",
+        status: "Published",
+      });
     }
 
     if (!publicCourses || publicCourses.length === 0) {
@@ -276,6 +279,60 @@ router.put("/:id", async (req, res) => {
     res.json(updatedCourse);
   } catch (error) {
     console.error("Error updating course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update Course Status
+router.put("/status/:id", async (req, res) => {
+  try {
+    const courseId = req.params.id;
+    // Get the new status from the request body
+    const newStatus = req.body.status;
+
+    // Define the allowed status values
+    const allowedStatus = ["Published", "Draft", "Archived"];
+    // Validate if the provided status value is one of the allowed options
+    if (!allowedStatus.includes(newStatus)) {
+      return res.status(400).json({
+        message: `Invalid Status. Only: ${allowedStatus.join(", ")}`,
+      });
+    }
+
+    // Populate instructor to access instructor info
+    const course = await CourseModel.findById(courseId).populate("instructor");
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
+    // Update the course status
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      courseId,
+      { status: newStatus },
+      { new: true } // Return the updated document
+    );
+
+    // final check
+    if (!updatedCourse) {
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
+    }
+    res.json(updatedCourse);
+  } catch (error) {
+    console.error("Error updating course status:", error);
     res.status(500).json({ message: error.message });
   }
 });

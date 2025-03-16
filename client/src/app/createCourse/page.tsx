@@ -43,7 +43,7 @@ const CreateCoursePage = () => {
       const response = await api.post("/courses/", course);
       const { title, _id } = response.data;
       toast.success(`Course ${title} created successfully!`);
-      router.push(`/manageCourses/${_id}`);
+      router.push(`/manageCourses/${_id}/modules`);
     } catch (error) {
       handleAxiosError(error);
     }
