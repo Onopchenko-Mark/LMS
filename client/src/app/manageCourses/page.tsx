@@ -9,14 +9,15 @@ const ManagePage = () => {
   const { courses, loadingCourses, refetch } = useLoadCourses({
     coursesType: "managing",
   });
-
-  const publishedCourses = courses.filter(
-    (course) => course.status === "Published"
-  );
-  const draftCourses = courses.filter((course) => course.status === "Draft");
-  const archivedCourses = courses.filter(
-    (course) => course.status === "Archived"
-  );
+  const publishedCourses = Array.isArray(courses)
+    ? courses.filter((course) => course && course.status === "Published")
+    : [];
+  const draftCourses = Array.isArray(courses)
+    ? courses.filter((course) => course && course.status === "Draft")
+    : [];
+  const archivedCourses = Array.isArray(courses)
+    ? courses.filter((course) => course && course.status === "Archived")
+    : [];
 
   const checkAuth = useProtectedPage();
   if (checkAuth) return checkAuth;

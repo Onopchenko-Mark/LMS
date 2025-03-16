@@ -112,7 +112,7 @@ router.get("/enrolled", async (req, res) => {
     });
 
     if (!courses || courses.length === 0) {
-      return res.status(204).end();
+      return res.json([]);
     }
 
     res.json(courses);
@@ -152,7 +152,7 @@ router.get("/public", async (req, res) => {
     }
 
     if (!publicCourses || publicCourses.length === 0) {
-      return res.json(); // Return an empty array if no public courses
+      return res.json([]); // Return an empty array if no public courses
     }
 
     // Respond with the courses
@@ -179,7 +179,7 @@ router.get("/managing", async (req, res) => {
 
     if (!instructorCourses || instructorCourses.length === 0) {
       // No Content - successful request, but no courses found for this instructor
-      return res.status(204).end();
+      return res.json([]);
     }
 
     // Respond with the courses

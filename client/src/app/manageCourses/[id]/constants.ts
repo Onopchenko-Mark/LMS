@@ -1,3 +1,4 @@
+// src/app/manageCourses/[id]/constants.tsx
 import { NavElementProps } from "@/components/NavElement";
 import {
   Info as DetailsIcon,
@@ -66,5 +67,9 @@ export const pageToInfo: Record<keyof typeof CoursePages, PageInfo> = {
   members: {
     title: "Course Members",
     description: "Manage the members of your course",
+  },
+  document: {
+    title: "Course Document",
+    description: "Manage the documents of your course",
   },
 };
