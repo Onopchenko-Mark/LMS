@@ -2,11 +2,16 @@ import { Announcement } from "@/schema/announcement.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 
-type AnnouncementProps = { announcement: Announcement };
+type AnnounceProps = {
+  key: number;
+  announcement: Announcement;
+};
 
-const Announce = ({ announcement }: AnnouncementProps) => {
+const Announce = ({ key, announcement }: AnnounceProps) => {
+  // Announcement
   const { title, description, createdAt, author } = announcement;
 
+  // Chevron
   const [chevronDown, setChevronDown] = useState<boolean>(false);
 
   const toggleChevron = () => {
@@ -14,13 +19,11 @@ const Announce = ({ announcement }: AnnouncementProps) => {
   };
 
   return (
-    <div className="flex flex-col h-fit w-full gap-0 relative">
+    <div className="flex flex-col h-fit w-full gap-0 relative" key={key}>
       {/* TOP SECTION */}
-      <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
+      <div className="flex gap-4 w-full justify-start items-center">
         {/* TITLE */}
-        <div className="flex gap-4 w-full justify-start items-center">
-          <h3>{title}</h3>
-        </div>
+        <h3>{title}</h3>
 
         {/* TOGGLE */}
         {chevronDown ? (
@@ -37,7 +40,6 @@ const Announce = ({ announcement }: AnnouncementProps) => {
           />
         )}
       </div>
-
       {chevronDown && (
         <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
           <div className="label-sm w-full">{description}</div>

@@ -1,5 +1,6 @@
 "use client";
-import { use, useEffect, useState } from "react";
+
+import { use, useState } from "react";
 import CourseNav from "./CourseNav";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
@@ -43,7 +44,7 @@ const CourseInstructorViewContent = ({
 }) => {
   const router = useRouter();
 
-  const { course, loadingCourse, fetchCourse } = useCourseContext();
+  const { course, loadingCourse } = useCourseContext();
   // TODO: change the edit page title and subtitles depending on the current page
   const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
   const courseId = course?._id; // Extract the course ID from the course object
