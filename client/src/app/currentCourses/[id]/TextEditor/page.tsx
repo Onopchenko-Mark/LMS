@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import "quill/dist/quill.snow.css";
 import type Quill from "quill";
@@ -68,6 +68,20 @@ export default function DocumentEditor() {
   const [activeUsers, setActiveUsers] =
     useState<Array<{ userId: string; username: string }>>(); // Track active users
   const cursorsLayerRef = useRef<HTMLDivElement>(null);
+  // Function to trigger cursor re-render
+  const forceCursorReRender = useCallback(() => {
+    setUserCursors((prevCursors) => [...(prevCursors || [])]); // Create a new array to trigger re-render
+  }, []);
+  // Debounced resize handler
+  const debouncedResizeHandler = useRef(debounce(forceCursorReRender, 200));
+
+  // Add event listener for window resize
+  useEffect(() => {
+    window.addEventListener("resize", debouncedResizeHandler.current);
+    return () => {
+      window.removeEventListener("resize", debouncedResizeHandler.current);
+    };
+  }, [debouncedResizeHandler]);
 
   // Socket connection setup
   useEffect(() => {
@@ -321,6 +335,14 @@ export default function DocumentEditor() {
       }
     });
   }, [userCursors]);
+
+  // Add event listener for window resize
+  useEffect(() => {
+    window.addEventListener("resize", debouncedResizeHandler.current);
+    return () => {
+      window.removeEventListener("resize", debouncedResizeHandler.current);
+    };
+  }, [debouncedResizeHandler]);
 
   return (
     <div className="container documentEditor">

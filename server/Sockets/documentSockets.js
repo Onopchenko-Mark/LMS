@@ -1,7 +1,7 @@
 import { DocumentModel } from "../models/documentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
 
-const SAVE_INTERVAL = 1000;
+const SAVE_INTERVAL = 100;
 
 // Utility function to debounce a given function
 function debounce(func, wait) {
@@ -16,7 +16,7 @@ function debounce(func, wait) {
 // Asynchronously retrieves a document from the database by its ID
 async function getDocument(id) {
   try {
-    console.log(`Fetching document with ID: ${id}`);
+    console.log(`Workspaceing document with ID: ${id}`);
     if (!id) return null;
     const Doc = await DocumentModel.findOne({ _id: id });
 
@@ -185,6 +185,38 @@ function setupSocket(io, sessionMiddleware) {
 
         socket.on("send-changes", (delta) => {
           socket.broadcast.to(docId).emit("receive-changes", delta);
+
+          // Adjust other users' cursors
+          if (io.cursorPositions[docId]) {
+            const changeIndex = delta.ops.reduce((sum, op) => {
+              if (op.retain) return sum + op.retain;
+              if (op.insert && typeof op.insert === "string") return sum;
+              if (op.delete) return sum;
+              return sum;
+            }, 0);
+
+            const lengthChange = delta.ops.reduce((sum, op) => {
+              if (op.insert && typeof op.insert === "string")
+                return sum + op.insert.length;
+              if (op.delete) return sum - op.delete;
+              return sum;
+            }, 0);
+
+            for (const socketId in io.cursorPositions[docId]) {
+              if (socketId !== socket.id) {
+                const cursorInfo = io.cursorPositions[docId][socketId];
+                if (cursorInfo.cursorIndex > changeIndex) {
+                  io.cursorPositions[docId][socketId].cursorIndex +=
+                    lengthChange;
+                }
+              }
+            }
+            // Broadcast updated cursors
+            io.to(docId).emit(
+              "receive-cursors",
+              Object.values(io.cursorPositions[docId])
+            );
+          }
         });
       } catch (error) {
         console.error("Document error:", error);
