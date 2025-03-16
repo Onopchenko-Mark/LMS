@@ -1,4 +1,5 @@
 import { Announcement } from "@/schema/announcement.types";
+import { convertTime } from "@/utils/timeConverter";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 
@@ -19,10 +20,11 @@ const Announce = ({ announcement }: AnnounceProps) => {
 
   return (
     <div className="flex flex-col h-fit w-full gap-0 relative">
-      {/* TOP SECTION */}
-      <div className="flex gap-4 w-full justify-start items-center">
+      <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
         {/* TITLE */}
-        <h3>{title}</h3>
+        <div className="flex gap-4 w-full justify-start items-center">
+          <h3>{title}</h3>
+        </div>
 
         {/* TOGGLE */}
         {chevronDown ? (
@@ -39,11 +41,12 @@ const Announce = ({ announcement }: AnnounceProps) => {
           />
         )}
       </div>
+
       {chevronDown && (
-        <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
+        <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
           <div className="label-sm w-full">{content}</div>
           <div className="label-sm w-fit ml-auto">
-            {createdAt} <br />
+            {convertTime(createdAt)} <br />
             {postedBy}
           </div>
         </div>

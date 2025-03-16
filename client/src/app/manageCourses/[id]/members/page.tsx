@@ -42,7 +42,6 @@ const MembersPage = () => {
         </div>
 
         {/* TOGGLE */}
-        {/* TODO: implement toggle */}
         {chevronDown ? (
           <ChevronDown
             color="var(--black-200)"

@@ -13,14 +13,11 @@ const AnnouncementsPage = () => {
   return (
     <>
       <AddAnnounceButton />
-
-      {announcements.map((announcement, index) => {
-        return (
-          <div key={index}>
-            <Announce announcement={announcement} />
-          </div>
-        );
-      })}
+      <div className="flex flex-col h-fit w-full gap-4">
+        {announcements.map((announcement, index) => (
+          <Announce key={index} announcement={announcement} />
+        ))}
+      </div>
     </>
   );
 };
