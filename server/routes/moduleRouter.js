@@ -1,17 +1,17 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { ModuleModel } from "../models/moduleSchema.js";
-import { FileModel } from "../models/fileSchema.js";
-import { CourseModel } from "../models/courseSchema.js";
+import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
+import { FileModel } from "../models/courseSchemas/fileSchema.js";
+import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { GridFSBucket } from "mongodb";
 
 const router = Router();
 
 // Create a GridFS bucket for storing files
-const conn = mongoose.connection;
-const bucket = new GridFSBucket(conn.db, {
-    bucketName: "files", // The name of the bucket to store the files
-});
+// const conn = mongoose.connection;
+// const bucket = new GridFSBucket(conn.db, {
+//     bucketName: "files", // The name of the bucket to store the files
+// });
 
 /*
 * Files and materials are WIP as of right now
@@ -92,15 +92,21 @@ async function inCourse(req, res, next) {
 router.post("/:courseId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId } = req.params;
     const { title, description } = req.body;
+    const course = await CourseModel.findById(courseId);
+    const findDuplicateMod = await ModuleModel.findOne({
+        title,
+        course: courseId,
+    });
 
     if(!title) {
         return res.status(404).json({ message: "Missing module title"});
     }
+    else if(findDuplicateMod) return res.status(404).json({ message : `Module with title '${title}' already exists`});
 
     try {
         const module = new ModuleModel({
             title,
-            description,
+            description: description || "",
             course: courseId,
             materials: []
         });
@@ -152,7 +158,7 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, async (re
 });
 
 // GET: Get a single module by ID within a course
-router.get("/:courseId/:moduleId", async (req, res) => {
+router.get("/:courseId/:moduleId", isAuthenticated, courseExists, inCourse, async (req, res) => {
     const { courseId, moduleId } = req.params;
 
     try {
@@ -177,7 +183,7 @@ router.get("/:courseId/:moduleId", async (req, res) => {
 });
 
 // GET: Get all modules in a course
-router.get("/:courseId", async (req, res) => {
+router.get("/:courseId", isAuthenticated, courseExists, inCourse, async (req, res) => {
     const { courseId } = req.params;
 
     try {
@@ -195,7 +201,7 @@ router.get("/:courseId", async (req, res) => {
 });
 
 // PATCH: Edit a module's information, or replace a file with the same name
-router.patch("/:courseId/:moduleId", async (req, res) => {
+router.patch("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId, moduleId } = req.params;
     const { title, description, materials } = req.body;
 
@@ -257,7 +263,7 @@ router.patch("/:courseId/:moduleId", async (req, res) => {
 });
 
 // DELETE: Delete a module and associated files
-router.delete("/:courseId/:moduleId", async (req, res) => {
+router.delete("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId, moduleId } = req.params;
 
     try {
@@ -288,7 +294,7 @@ router.delete("/:courseId/:moduleId", async (req, res) => {
         );
         await course.save();
 
-        return res.status(200).json({ message: "Module and files deleted" });
+        return res.status(200).json({ message: "Module deleted" });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: "Error deleting module" });
@@ -296,7 +302,7 @@ router.delete("/:courseId/:moduleId", async (req, res) => {
 });
 
 // DELETE: Delete all modules and associated files in a course
-router.delete("/:courseId", async (req, res) => {
+router.delete("/:courseId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId } = req.params;
 
     try {
