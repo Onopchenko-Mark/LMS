@@ -4,4 +4,5 @@ export interface Announcement {
   content: string;
   createdAt: string;
   postedBy: string;
+  course: string
 }

@@ -12,32 +12,39 @@ const AnnouncementsPage = () => {
   const cid = course ? course._id : "";
   const announcements = course ? course.announcements : [];
 
-  // Edit Modal
+  // Edit Modal State
   const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
+  const [selectedAnnouncement, setSelectedAnnouncement] =
+    useState<Announcement | null>(null);
 
   return (
     <>
       <AddAnnounceButton />
       <div className="flex flex-col h-fit w-full gap-4">
-        {announcements.map((announcement: Announcement, index: number) => {
-          return (
+        {announcements
+          .slice() // Create copy to avoid modifying the original array
+          .reverse() // Reverse so newest announcements appear first
+          .map((announcement: Announcement, index: number) => (
             <div key={index}>
               <Announce
                 announcement={announcement}
-                setEditModalOpen={setEditModalOpen}
+                setEditModalOpen={(isOpen) => {
+                  setSelectedAnnouncement(isOpen ? announcement : null);
+                  setEditModalOpen(isOpen);
+                }}
               />
-              {editModalOpen && (
-                <EditAnnounceModal
-                  cid={cid}
-                  announcement={announcement}
-                  setEditModalOpen={setEditModalOpen}
-                  fetchCourse={fetchCourse}
-                />
-              )}
             </div>
-          );
-        })}
+          ))}
       </div>
+
+      {editModalOpen && selectedAnnouncement && (
+        <EditAnnounceModal
+          cid={cid}
+          announcement={selectedAnnouncement} // Pass the correct announcement
+          setEditModalOpen={setEditModalOpen}
+          fetchCourse={fetchCourse}
+        />
+      )}
     </>
   );
 };

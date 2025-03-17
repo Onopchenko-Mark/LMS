@@ -8,6 +8,7 @@ import Button from "@/components/Buttons/Button";
 import handleAxiosError from "@/utils/handleAxiosError";
 import api from "@/utils/axiosInstance";
 import { useParams } from "next/navigation";
+import { useCourseContext } from "@/contexts/CourseContext";
 
 const AddAnnounceButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -41,6 +42,7 @@ const AddAnnounceModal: React.FC<AddAnnounceModalProps> = ({
   setIsModalOpen,
 }) => {
   const { id } = useParams<{ id: string }>();
+  const { fetchCourse } = useCourseContext();
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -54,6 +56,7 @@ const AddAnnounceModal: React.FC<AddAnnounceModalProps> = ({
         content: content,
       });
       toast.success(`Announcement ${title} is added successfully!`);
+      await fetchCourse(id); // Fetch updated course data
     } catch (error) {
       handleAxiosError(error);
     } finally {

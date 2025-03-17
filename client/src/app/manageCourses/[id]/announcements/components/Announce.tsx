@@ -6,6 +6,7 @@ import { convertTime } from "@/utils/timeConverter";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Dispatch, SetStateAction, useState } from "react";
 import toast from "react-hot-toast";
+import { useCourseContext } from "@/contexts/CourseContext";
 
 type AnnounceProps = {
   announcement: Announcement;
@@ -13,7 +14,7 @@ type AnnounceProps = {
 };
 
 const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
-  const { _id, title, content, createdAt, postedBy } = announcement;
+  const { _id, title, content, createdAt, postedBy, course } = announcement;
 
   // Chevron
   const [chevronDown, setChevronDown] = useState<boolean>(false);
@@ -22,11 +23,16 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
     setChevronDown(!chevronDown);
   };
 
+  const { fetchCourse } = useCourseContext(); // Get fetchCourse from context
+
   // Delete
   const handleDelete = async () => {
     try {
       await api.delete(`announcements/${_id}`);
-      toast.success(`Successfully delete the announcement with title ${title}`);
+      toast.success(
+        `Successfully deleted the announcement with title ${title}`
+      );
+      await fetchCourse(course); // Fetch updated course data
     } catch (error) {
       handleAxiosError(error);
     }
