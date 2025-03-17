@@ -1,13 +1,11 @@
 "use client";
 
-import useFetchCourse from "@/hooks/useFetchCourse";
-import { useParams } from "next/navigation";
 import Announce from "./components/Announce";
 import AddAnnounceButton from "./components/AddAnnounceButton";
+import { useCourseContext } from "@/contexts/CourseContext";
 
 const AnnouncementsPage = () => {
-  const { id } = useParams<{ id: string }>();
-  const course = useFetchCourse(id);
+  const { course } = useCourseContext();
   const announcements = course ? course.announcements : [];
 
   return (
