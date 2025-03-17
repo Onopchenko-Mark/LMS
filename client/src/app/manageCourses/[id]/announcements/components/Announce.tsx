@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Dispatch, SetStateAction, useState } from "react";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/contexts/CourseContext";
+import { useParams } from "next/navigation";
 
 type AnnounceProps = {
   announcement: Announcement;
@@ -14,7 +15,9 @@ type AnnounceProps = {
 };
 
 const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
-  const { _id, title, content, createdAt, postedBy, course } = announcement;
+  const { id } = useParams<{ id: string }>();
+
+  const { _id, title, content, createdAt, postedBy } = announcement;
 
   // Chevron
   const [chevronDown, setChevronDown] = useState<boolean>(false);
@@ -32,7 +35,7 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
       toast.success(
         `Successfully deleted the announcement with title ${title}`
       );
-      await fetchCourse(course); // Fetch updated course data
+      await fetchCourse(id); // Fetch updated course data
     } catch (error) {
       handleAxiosError(error);
     }
