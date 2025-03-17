@@ -13,7 +13,6 @@ const AddModuleButton = () => {
   const handleAddModule = () => {
     setIsModalOpen(true);
   };
-  console.log(isModalOpen);
 
   return (
     <>

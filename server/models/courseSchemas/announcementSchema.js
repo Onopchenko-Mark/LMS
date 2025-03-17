@@ -4,8 +4,7 @@ const { Schema } = mongoose;
 const announcementSchema = new Schema({
   title: { type: String, required: true },
   postedBy: {
-    type: Schema.Types.ObjectId,
-    ref: "User",
+    type: String,
     required: true,
   },
   content: { type: String },
@@ -27,4 +26,7 @@ announcementSchema.pre("save", function (next) {
   next();
 });
 
-export const AnnouncementModel = mongoose.model("Announcement", announcementSchema);
+export const AnnouncementModel = mongoose.model(
+  "Announcement",
+  announcementSchema
+);

@@ -1,11 +1,5 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useState,
-  PropsWithChildren,
-  useEffect,
-} from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
