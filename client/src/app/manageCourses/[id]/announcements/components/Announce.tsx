@@ -26,7 +26,7 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
     setChevronDown(!chevronDown);
   };
 
-  const { fetchCourse } = useCourseContext(); // Get fetchCourse from context
+  const { fetchCourse } = useCourseContext();
 
   // Delete
   const handleDelete = async () => {
