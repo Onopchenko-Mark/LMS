@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 const { Schema } = mongoose;
 
 const fileSchema = new Schema({
+  fileName: { type: String, required: true},
   uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true},
   location: {
     // what object the file is uploaded to

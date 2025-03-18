@@ -10,14 +10,8 @@ import { fileTypeFromBuffer } from 'file-type';
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({storage, limits: {fileSize: 10*1024*1024}}) //limit to 10MB per file
+const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } }) //limit to 10MB per file
     .array('files', 5); // limit to 5 files at a time
-
-// List of common code file extensions
-const codeFileExtensions = [
-    'py', 'js', 'java', 'cpp', 'c', 'rb', 'php', 'go', 'ts', 
-    'html', 'css', 'sh', 'pl', 'swift', 'r', 'lua', 'ts'
-];
 
 const handleFileUpload = (req, res, next) => {
     upload(req, res, (err) => {
@@ -34,37 +28,6 @@ const handleFileUpload = (req, res, next) => {
         next();
     });
 };
-
-// Helper function to convert stream to buffer
-const streamToBuffer = (stream) => {
-    return new Promise((resolve, reject) => {
-        const chunks = [];
-        stream.on('data', chunk => chunks.push(chunk));
-        stream.on('end', () => resolve(Buffer.concat(chunks)));
-        stream.on('error', reject);
-    });
-};
-
-async function getFileDataFromGridFS(bucket, fileId) {
-    return new Promise((resolve, reject) => {
-        const downloadStream = bucket.openDownloadStream(fileId);
-        let fileData = [];
-
-        // Collect the file data chunks
-        downloadStream.on('data', (chunk) => {
-            fileData.push(chunk);
-        });
-
-        // Resolve when the file is fully retrieved
-        downloadStream.on('end', () => {
-            resolve(Buffer.concat(fileData)); // Returning the full file data as a buffer
-        });
-
-        downloadStream.on('error', (err) => {
-            reject(err);
-        });
-    });
-}
 
 // check if user is logged in or not
 function isAuthenticated(req, res, next) {
@@ -87,13 +50,13 @@ async function isInstructor(req, res, next) {
     try {
         const { courseId, moduleId } = req.params; // Accepts either courseId or announcementId
         const userId = req.session.user._id;
-        
+
         let course = null;
 
         // If courseId is provided, fetch the course directly
         if (courseId) {
             course = await CourseModel.findById(courseId);
-        } 
+        }
         // If moduleId is provided, fetch the announcement and its associated course
         else if (moduleId) {
             const module = await ModuleModel.findById(moduleId);
@@ -148,10 +111,10 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, handleFil
     const bucket = getGridFSBucket();
     const moduleFiles = [];
 
-    if(!title) {
-        return res.status(404).json({ message: "Missing module title"});
+    if (!title) {
+        return res.status(404).json({ message: "Missing module title" });
     }
-    else if(findDuplicateMod) return res.status(404).json({ message : `Module with title '${title}' already exists`});
+    else if (findDuplicateMod) return res.status(404).json({ message: `Module with title '${title}' already exists` });
 
     try {
         const module = new ModuleModel({
@@ -163,16 +126,26 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, handleFil
         });
         await module.save();
 
-        if(req.files) {
+        if (req.files) {
             for (const file of req.files) {
-                const { originalname, mimetype, size, buffer } = file;
+                const { originalname, size, buffer } = file;
+
+                // Determine content type
+                let contentType = mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+                if (!contentType.startsWith("image/") && !contentType.startsWith("audio/") && !contentType.startsWith("video/") && contentType !== "application/pdf") {
+                    // console.log("-----setting new contenttype...");
+                    const detectedType = await fileTypeFromBuffer(buffer);
+                    contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
+                }
+
+                // console.log("++++++final contenttype: ", contentType);
 
                 // Upload file to GridFS
                 const uploadStream = bucket.openUploadStream(originalname, {
                     metadata: {
                         uploadedAt: new Date(),
-                        size: size,
-                        contentType: mimetype
+                        size,
+                        contentType
                     },
                 });
 
@@ -184,6 +157,7 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, handleFil
                 });
 
                 const newFile = new FileModel({
+                    fileName: originalname,
                     uploadedBy: req.session.user._id,
                     location: { type: "module", refId: module._id },
                     fileId: uploadStream.id, // GridFS file id
@@ -207,8 +181,8 @@ router.post("/:courseId", isAuthenticated, courseExists, isInstructor, handleFil
     }
 });
 
-// GET: Stream a file from GridFS for embedding
-router.get("/files/:fileId", async (req, res) => {
+// GET: file for displaying
+router.get("/files/view/:fileId", async (req, res) => {
     const { fileId } = req.params;
     const bucket = getGridFSBucket();
 
@@ -216,47 +190,61 @@ router.get("/files/:fileId", async (req, res) => {
         // Stream file from GridFS
         const stream = bucket.openDownloadStream(new mongoose.Types.ObjectId(fileId));
 
-        const file = await bucket.find({ _id: new mongoose.Types.ObjectId(fileId) }).toArray();
+        const file = await bucket.find({ _id: new mongoose.Types.ObjectId(fileId) }).next();
         if (!file || file.length === 0) {
-            return res.status(404).json({ message: `File not found: ${fileId}` });
+            return res.status(404).json({ message: `View: File not found: ${fileId}` });
         }
 
-        const fileMetadata = file[0];  // The first file metadata object
-        const filename = fileMetadata.filename;  // Filename from the metadata
-
-        // Ensure filename exists before proceeding
-        if (!filename) {
-            return res.status(400).json({ message: "File does not have a valid filename" });
-        }
-
-        // Get file extension to determine MIME type
-        const fileExtension = filename.split('.').pop().toLowerCase();
-        let contentType = mime.lookup(fileExtension);
-
-        // If mime lookup fails, use file-type to detect based on content
-        if (!contentType) {
-            const buffer = await streamToBuffer(stream);  // Convert the stream to buffer for inspection
-            const fileContentType = await fileTypeFromBuffer(buffer);
-            if (fileContentType) {
-                contentType = fileContentType.mime;
-            }
-        }
-        // Set content-type as text/plain for common code files
-        if (codeFileExtensions.includes(fileExtension)) {
-            contentType = 'text/plain';
-        }
-
-        // Default to binary if no MIME type could be determined
-        contentType = contentType || "application/octet-stream";
+        const contentType = file.metadata.contentType;
 
         // Set content-type and content-disposition for inline viewing
         res.set("Content-Type", contentType);
         res.set("Content-Disposition", "inline");
 
-        console.log("---", fileId);
+        // console.log("---", fileId);
 
         stream.on("error", () => res.status(404).json({ message: "File not found in GridFS" }));
         stream.pipe(res);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Error retrieving file" });
+    }
+});
+
+// GET: file for downloading
+router.get("/files/download/:fileId", async (req, res) => {
+    const { fileId } = req.params;
+    const bucket = getGridFSBucket();
+
+    try {
+        // Convert fileId to ObjectId
+        const fileObjectId = new mongoose.Types.ObjectId(fileId);
+
+        // Find the file in GridFS
+        const file = await bucket.find({ _id: fileObjectId }).toArray();
+
+        if (!file || file.length === 0) {
+            return res.status(404).json({ message: "Download: File not found" });
+        }
+
+        const fileMetadata = file[0]; // Get the first (and only) file object
+
+        // Set the appropriate headers for downloading the file
+        res.setHeader("Content-Disposition", `attachment; filename=${fileMetadata.filename}`);
+        res.setHeader("Content-Type", fileMetadata.metadata.contentType || "application/octet-stream");
+        res.setHeader("Content-Length", fileMetadata.length);
+
+        // Create a readable stream to send the file as a download
+        const downloadStream = bucket.openDownloadStream(fileMetadata._id);
+
+        // Pipe the stream to the response
+        downloadStream.pipe(res);
+
+        // Handle stream errors
+        downloadStream.on("error", (error) => {
+            console.error(error);
+            res.status(500).json({ message: "Error streaming the file" });
+        });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Error retrieving file" });
@@ -295,7 +283,9 @@ router.get("/:courseId/:moduleId", isAuthenticated, courseExists, inCourse, asyn
                         _id: file._id,
                         fileId: file.fileId,
                         filename: gridFSFile.filename, // The filename from GridFS
-                        url: `/api/modules/files/${file.fileId}`, // File access URL
+                        contentType: gridFSFile.metadata.contentType,
+                        url: `/api/modules/files/view/${file.fileId}`
+                        // url: `/api/modules/files/download/${file.fileId}`
                     };
                 })
             ),
@@ -314,36 +304,48 @@ router.get("/:courseId", isAuthenticated, courseExists, inCourse, async (req, re
     const bucket = getGridFSBucket();
 
     try {
-        const modules = await ModuleModel.find({ course: courseId }).populate("files")
+        const modules = await ModuleModel.find({ course: courseId })
             .populate("files").populate({
                 path: "materials.refId",
                 refPath: "materials.type"  // Dynamically reference either Quiz or Assignment
             }
         );
-        
-        const modulesWithFileData = await Promise.all(modules.map(async (module) => {
-            const filesWithData = await Promise.all(module.files.map(async (file) => {
-                const fileData = await getFileDataFromGridFS(bucket, file.fileId); // Retrieve the file data from GridFS
-                return {
-                    ...file.toObject(), // Include file metadata
-                    fileData: fileData.toString('base64') // Convert the file buffer to base64 string for the frontend
-                };
-            }));
 
+        if(!modules) return res.status(404).json({message: "Get all: cannot find any modules"});
+
+        const modulesWithFiles = await Promise.all(modules.map(async (module) => {
+            const filesWithData = await Promise.all(
+                module.files.map(async (file) => {
+                    const gridFSFile = await mongoose.connection.db
+                        .collection("fs.files")
+                        .findOne({ _id: file.fileId });
+
+                    return {
+                        _id: file._id,
+                        fileId: file.fileId,
+                        filename: gridFSFile.filename, // The filename from GridFS
+                        contentType: gridFSFile.metadata.contentType,
+                        url: `/api/modules/files/view/${file.fileId}`
+                        // url: `/api/modules/files/download/${file.fileId}`
+                    };
+                })
+            );
+
+            // Return the module with the file details included
             return {
                 ...module.toObject(),
-                files: filesWithData // Attach the file data to the module
+                files: filesWithData, // Add the file data (with GridFS details) to the module
             };
         }));
 
-        return res.status(200).json(modules);
+        return res.status(200).json(modulesWithFiles);
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: "Error retrieving modules" });
     }
 });
 
-// PATCH: Edit a module's information, or replace a file with the same name
+// PATCH: Edit a module's information
 router.patch("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId, moduleId } = req.params;
     const { title, description, materials } = req.body;
@@ -369,6 +371,117 @@ router.patch("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor
     }
 });
 
+// PATCH: Add/replace files in the module
+router.patch("/editFiles/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor, handleFileUpload, async (req, res) => {
+    const { courseId, moduleId, fileId } = req.params;
+
+    try {
+        const module = await ModuleModel.findOne({
+            _id: moduleId,
+            course: courseId,
+        });
+
+        if (!module) {
+            return res.status(404).json({ message: "Add/replace file: Module not found" });
+        }
+
+        if (!req.files) return res.status(404).json({ message: "Add/replace file: no file uploaded." });
+        const uploadedFiles = req.files;
+        const bucket = getGridFSBucket();
+
+        for (const file of uploadedFiles) {
+            const existingFile = await FileModel.findOne({ fileName: file.originalname });
+
+            // If file with the same name exists, replace it
+            if (existingFile) {
+                // console.log("---dupe file found");
+                await bucket.delete(existingFile.fileId);
+
+                module.files = module.files.filter(fileId => !fileId.equals(existingFile._id));
+
+                await FileModel.deleteOne({ _id: existingFile._id });
+            }
+
+            const { originalname, size, buffer } = file;
+
+            // Determine content type
+            let contentType = mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+            if (!contentType.startsWith("image/") && !contentType.startsWith("audio/") && !contentType.startsWith("video/") && contentType !== "application/pdf") {
+                const detectedType = await fileTypeFromBuffer(buffer);
+                contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
+            }
+
+            // Upload file to GridFS
+            const uploadStream = bucket.openUploadStream(originalname, {
+                metadata: {
+                    uploadedAt: new Date(),
+                    size,
+                    contentType
+                }
+            });
+
+            await new Promise((resolve, reject) => {
+                uploadStream.end(buffer, (err) => {
+                    if (err) reject(err);
+                    else resolve();
+                });
+            });
+
+            const newFile = new FileModel({
+                fileName: originalname,
+                uploadedBy: req.session.user._id,
+                location: { type: "module", refId: module._id },
+                fileId: uploadStream.id, // GridFS file id
+            });
+
+            await newFile.save();
+            module.files.push(newFile._id);
+        }
+
+        await module.save();
+        return res.status(200).json(module);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error updating module" });
+    }
+});
+
+// PATCH: Delete a file from a module
+router.patch("/editFiles/:courseId/:moduleId/:fileId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+    const { courseId, moduleId, fileId } = req.params;
+
+    try {
+        const module = await ModuleModel.findOne({
+            _id: moduleId,
+            course: courseId,
+        });
+
+        if (!module) {
+            return res.status(404).json({ message: "Delete file: Module not found" });
+        }
+
+        const fileRef = module.files.find(file => file.toString() == fileId.toString());
+        if (!fileRef) {
+            return res.status(404).json({ message: "Delete file: File not found in module" });
+        }
+
+        const file = await FileModel.findOne({ _id: fileId });
+        if (!file) return res.status(404).json({ message: "Delete file: file does not exist" });
+
+        const bucket = getGridFSBucket();
+        await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
+
+        module.files = module.files.filter(file => file.toString() !== fileId.toString());
+        await FileModel.findByIdAndDelete(fileId);
+
+        await module.save();
+        return res.status(200).json({ message: "File deleted from module." });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error updating module" });
+    }
+});
+
 // DELETE: Delete a module and associated files
 router.delete("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId, moduleId } = req.params;
@@ -381,7 +494,7 @@ router.delete("/:courseId/:moduleId", isAuthenticated, courseExists, isInstructo
         });
 
         if (!module) {
-            return res.status(404).json({ message: "Module not found" });
+            return res.status(404).json({ message: "Delete module: Module not found" });
         }
 
         const files = await FileModel.find({ "location.refId": moduleId });
