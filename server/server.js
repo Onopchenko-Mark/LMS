@@ -44,18 +44,18 @@ async function startServer() {
   app.use("/api/modules", moduleRouter);
 
   // Debug traffic
-  app.use(function (req, res, next) {
-    if (process.env.NODE_ENV != "test?") {
-      console.log(
-        "Server logs: HTTP ",
-        req.method,
-        req.url,
-        req.body,
-        req.session.user
-      );
-    }
-    next();
-  });
+  // app.use(function (req, res, next) {
+  //   if (process.env.NODE_ENV != "test?") {
+  //     console.log(
+  //       "Server logs: HTTP ",
+  //       req.method,
+  //       req.url,
+  //       req.body,
+  //       req.session.user
+  //     );
+  //   }
+  //   next();
+  // });
 
   // Setup Socket server with CORS for frontend communication
   const http = createServer(app);
