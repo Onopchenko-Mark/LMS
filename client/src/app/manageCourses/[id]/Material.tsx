@@ -5,7 +5,7 @@ import {
 import {
   FileBox as FileIcon,
   CircleHelp as QuizIcon,
-  DiamondPlus as ExerciseIcon,
+  // DiamondPlus as ExerciseIcon,
   ClipboardList as AssignmentIcon,
   X as CloseIcon,
 } from "lucide-react";
