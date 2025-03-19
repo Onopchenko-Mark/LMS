@@ -24,7 +24,7 @@ const CourseStudentViewPage = ({ params }: CourseStudentViewPageProps) => {
       }
     };
     fetchCourse();
-  }, []);
+  }, [id]);
 
   return (
     <main className="p-page flex flex-col gap-8">

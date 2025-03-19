@@ -17,6 +17,7 @@ import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
+import Image from "next/image";
 
 const NavElements: Record<string, NavElementProps> = {
   in: {
@@ -129,7 +130,9 @@ const Navigation = () => {
             {/* Profile Image */}
             <div className="w-10 h-10 rounded-full overflow-hidden">
               {profilePicture ? (
-                <img
+                <Image
+                  width={500}
+                  height={500}
                   src={profilePicture} // Use base64-encoded profile picture or image URL
                   alt="Profile Picture"
                   className="w-full h-full object-cover"
