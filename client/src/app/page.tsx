@@ -1,4 +1,4 @@
-import LandingPage from "./(root)/page";
+import LandingPage from "./LandingPage";
 
 export default function Home() {
   return (
