@@ -77,6 +77,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const response = await api.get("/session");
       setUser(response.data.user);
+      /* eslint-disable @typescript-eslint/no-explicit-any */
     } catch (error: any) {
       if (["/", "/login", "/signup"].includes(pathname)) setUser(null);
       // If session fails then send back to login page

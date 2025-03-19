@@ -1,4 +1,4 @@
-import { screen, render, waitFor, act } from "@testing-library/react";
+import { screen, render } from "@testing-library/react";
 import Card from "../Card";
 import { Course } from "@/schema/course.types";
 import { User } from "@/schema/user.types";
