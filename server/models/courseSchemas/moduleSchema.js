@@ -17,6 +17,12 @@ const moduleSchema = new Schema({
       },
     },
   ],
+  files: [
+    {
+      type: Schema.Types.ObjectId,
+      ref: "File"
+    }
+  ]
 });
 
 export const ModuleModel = mongoose.model("Module", moduleSchema);

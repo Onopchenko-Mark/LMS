@@ -1,0 +1,19 @@
+import mongoose from "mongoose";
+const { Schema } = mongoose;
+
+const fileSchema = new Schema({
+  fileName: { type: String, required: true},
+  uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true},
+  location: {
+    // what object the file is uploaded to
+    type: { type: String, enum: ["module", "quiz", "assignment"], required: true },
+    // Dynamically references the type of material based on the provided id
+    refId: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      refPath: "location.type",
+    }, },
+  fileId: { type: Schema.Types.ObjectId, required: true, ref: "fs.files" }, // Reference to the GridFS file document
+});
+
+export const FileModel = mongoose.model("File", fileSchema);
