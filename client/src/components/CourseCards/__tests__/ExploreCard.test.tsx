@@ -12,7 +12,7 @@ const mockCourse: Course = {
     email: "email@example.com",
     about: "about me section",
   },
-  status: "Public",
+  visibility: "Public",
   students: [],
   modules: [],
   assignments: [],

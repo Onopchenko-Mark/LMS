@@ -1,6 +1,6 @@
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "../utils/handleAxiosError";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Course } from "../schema/course.types";
 
 type useLoadCoursesProps = {
@@ -11,22 +11,22 @@ const useLoadCourses = ({ coursesType }: useLoadCoursesProps) => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
 
-  useEffect(() => {
-    const fetchCourses = async () => {
-      setLoadingCourses(true);
-      try {
-        const response = await api.get(`/courses/${coursesType}`);
-        console.log(response.data);
-        setCourses(response.data);
-      } catch (error) {
-        handleAxiosError(error);
-      }
-      setLoadingCourses(false);
-    };
-    fetchCourses();
+  const fetchCourses = useCallback(async () => {
+    setLoadingCourses(true);
+    try {
+      const response = await api.get(`/courses/${coursesType}`);
+      setCourses(response.data);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setLoadingCourses(false);
   }, [coursesType]);
 
-  return { courses, loadingCourses };
+  useEffect(() => {
+    fetchCourses();
+  }, [fetchCourses]);
+
+  return { courses, loadingCourses, refetch: fetchCourses };
 };
 
 export default useLoadCourses;

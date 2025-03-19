@@ -7,35 +7,38 @@ import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
+import toast from "react-hot-toast";
 
 export default function LoginPage() {
-  const [submitting, setSubmitting] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  // state for smoother transition to the dashboard and no flickering
+  const [redirecting, setRedirecting] = useState(false);
+
   const router = useRouter();
   const { user, loading, login } = useAuth();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const email =
-      form.querySelector<HTMLInputElement>('input[name="email"]')?.value || "";
-    const password =
-      form.querySelector<HTMLInputElement>('input[name="password"]')?.value ||
-      "";
 
-    setSubmitting(true);
+    if (loading || redirecting) return;
+
     await login(email, password);
-    setSubmitting(false);
+
+    if (user) setRedirecting(true);
+    toast.success("Login successful!");
   };
 
   useEffect(() => {
-    if (user && !loading) router.replace("/currentCourses");
+    if (user && !loading) {
+      setRedirecting(true);
+      router.replace("/currentCourses");
+    }
   }, [user, loading, router]);
 
-  return loading ? (
-    <LoadingSpinner text="Loading..." />
-  ) : submitting ? (
-    <LoadingSpinner text="Logging you in..." />
-  ) : (
+  if (loading || redirecting) return <LoadingSpinner text="Loading..." />;
+
+  return (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"
@@ -56,11 +59,19 @@ export default function LoginPage() {
             name="email"
             label="Email"
             placeholder="Your Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
 
           <div className="flex flex-col gap-1 w-full">
-            <Input type="password" name="password" label="Password" />
+            <Input
+              type="password"
+              name="password"
+              label="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
             <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
               Forgot Password?
             </div>

@@ -1,15 +1,63 @@
 import { Router } from "express";
-import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import your Course model
-import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import your assignment model
-import { UserModel } from "../models/userSchema.js"; // Import your Course model
+import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
+import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import assignment model
+import { UserModel } from "../models/userSchema.js"; // Import user model
+import { DocumentModel } from "../models/documentSchema.js"; // Import Document model
 
 const router = Router();
+
+// Create a course document (text editor) when a new course is created
+async function createDocumentForCourse(username, courseId) {
+  try {
+    // Check if a document with the courseId already exists
+    const existingDocument = await DocumentModel.findById(courseId);
+    if (existingDocument) {
+      console.log(`Document already exists for course ID: ${courseId}`);
+      return existingDocument; // Maybe NULL instead?
+    }
+
+    // Create the new document instance with the current user as the owner
+    const newDocument = new DocumentModel({
+      _id: courseId, // Using courseId as document ID
+      title: "Untitled Document",
+      data: "",
+      owner: username,
+      sharedUsers: [], // Empty by default
+    });
+
+    // Save the document
+    const savedDocument = await newDocument.save();
+    console.log(`Document created for course ID: ${courseId}`);
+    return savedDocument;
+  } catch (error) {
+    console.error("Error occurred while creating the document:", error);
+    return null; // Or throw the error if you want the calling function to handle it
+  }
+}
+
+// Reusable function to delete a document by its ID
+async function deleteDocumentForCourse(courseId) {
+  try {
+    const document = await DocumentModel.findById(courseId);
+    if (!document) {
+      console.log(`Document with ID ${courseId} not found.`);
+      return { message: "Document not found" };
+    }
+
+    // Delete the document
+    const result = await DocumentModel.deleteOne({ _id: courseId });
+    console.log(`Document with ID ${courseId} deleted successfully.`);
+    return { message: "Document deleted successfully", result };
+  } catch (error) {
+    console.error("Error occurred while deleting the document:", error);
+    return { message: "An error occurred while deleting the document." };
+  }
+}
 
 // Create a new course
 router.post("/", async (req, res) => {
   try {
-    const { title, description, status, difficulty, startDate, endDate } =
-      req.body;
+    const { title } = req.body;
 
     // Check if the user is logged in
     if (!req.session.user)
@@ -26,19 +74,27 @@ router.post("/", async (req, res) => {
 
     // Create the new course (with instructor info)
     const newCourse = new CourseModel({
-      title,
-      description,
-      status,
-      difficulty,
-      startDate,
-      endDate,
+      ...req.body,
       instructor: req.session.user._id,
     });
 
-    await newCourse.save();
+    const savedCourse = await newCourse.save();
+
+    // After successfully saving the course, create the associated document
+    const owner = req.session.user._id;
+    const courseId = savedCourse._id;
+    const newDocument = await createDocumentForCourse(owner, courseId);
+
+    // Send the document information back in the response
+    const responseData = {
+      course: savedCourse,
+      document: newDocument, // This might be null if document creation failed
+    };
+
+    // FRONTEND only needs the course data
     res.status(201).json(newCourse);
   } catch (error) {
-    //console.error("Error creating course:", error);
+    console.error("Error creating course:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -56,7 +112,7 @@ router.get("/enrolled", async (req, res) => {
     });
 
     if (!courses || courses.length === 0) {
-      return res.status(204).end();
+      return res.json([]);
     }
 
     res.json(courses);
@@ -80,13 +136,19 @@ router.get("/public", async (req, res) => {
       const enrolledCourseIds = enrolledCourses.map((course) => course._id);
 
       // Query for public courses that are NOT in the enrolledCourseIds list
+      // AND are NOT instructed by the current user
       publicCourses = await CourseModel.find({
-        status: "Public",
+        visibility: "Public",
+        status: "Published",
         _id: { $nin: enrolledCourseIds }, // $nin: not in
+        instructor: { $ne: userId }, // Add condition: instructor is NOT the current user
       });
     } else {
       // If user is not logged in, just return all public courses as before
-      publicCourses = await CourseModel.find({ status: "Public" });
+      publicCourses = await CourseModel.find({
+        visibility: "Public",
+        status: "Published",
+      });
     }
 
     if (!publicCourses || publicCourses.length === 0) {
@@ -117,7 +179,7 @@ router.get("/managing", async (req, res) => {
 
     if (!instructorCourses || instructorCourses.length === 0) {
       // No Content - successful request, but no courses found for this instructor
-      return res.status(204).end();
+      return res.json([]);
     }
 
     // Respond with the courses
@@ -183,17 +245,94 @@ router.get("/:id", async (req, res) => {
 // Update a course
 router.put("/:id", async (req, res) => {
   try {
+    const courseId = req.params.id;
+
+    const course = await CourseModel.findById(courseId).populate("instructor"); // Populate instructor to access instructor info
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
     const updatedCourse = await CourseModel.findByIdAndUpdate(
-      req.params.id,
+      courseId,
       { ...req.body, updatedAt: Date.now() }, // Update updatedAt manually+changes
       { new: true, runValidators: true } // Return the updated course and validate
-    );
+    ).populate("instructor"); // Optionally populate instructor in the updated course as well
+
+    // final check
     if (!updatedCourse) {
-      return res.status(404).json({ message: "Course not found" });
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
     }
     res.json(updatedCourse);
   } catch (error) {
     console.error("Error updating course:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update Course Status
+router.put("/status/:id", async (req, res) => {
+  try {
+    const courseId = req.params.id;
+    // Get the new status from the request body
+    const newStatus = req.body.status;
+
+    // Define the allowed status values
+    const allowedStatus = ["Published", "Draft", "Archived"];
+    // Validate if the provided status value is one of the allowed options
+    if (!allowedStatus.includes(newStatus)) {
+      return res.status(400).json({
+        message: `Invalid Status. Only: ${allowedStatus.join(", ")}`,
+      });
+    }
+
+    // Populate instructor to access instructor info
+    const course = await CourseModel.findById(courseId).populate("instructor");
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    // Authorization check: Ensure user is the instructor
+    // Check if the user is the instructor of the course
+    const isNotInstructor =
+      req.session.user &&
+      course.instructor._id.toString() !== req.session.user._id.toString();
+    if (isNotInstructor) {
+      return res
+        .status(403)
+        .json({ message: "You are not authorized to update this course" });
+    }
+
+    // Update the course status
+    const updatedCourse = await CourseModel.findByIdAndUpdate(
+      courseId,
+      { status: newStatus },
+      { new: true } // Return the updated document
+    );
+
+    // final check
+    if (!updatedCourse) {
+      return res
+        .status(404)
+        .json({ message: "Course not found after update attempt" });
+    }
+    res.json(updatedCourse);
+  } catch (error) {
+    console.error("Error updating course status:", error);
     res.status(500).json({ message: error.message });
   }
 });
@@ -216,8 +355,25 @@ router.delete("/:id", async (req, res) => {
         .json({ message: "You are not authorized to delete this course" });
     }
 
+    const courseId = req.params.id;
+
+    // Delete the associated document
+    const documentDeletionResult = await deleteDocumentForCourse(courseId);
+    if (documentDeletionResult?.message === "Document not found") {
+      console.log(`No document found to delete for course ID: ${courseId}`);
+    } else if (
+      documentDeletionResult?.message === "Document deleted successfully"
+    ) {
+      console.log(`Associated document deleted for course ID: ${courseId}`);
+    } else if (documentDeletionResult) {
+      console.error(
+        `Error deleting associated document for course ID: ${courseId}`,
+        documentDeletionResult
+      );
+    }
+
     // Delete the course (now that authorization is confirmed)
-    await CourseModel.findByIdAndDelete(req.params.id);
+    await CourseModel.findByIdAndDelete(courseId);
 
     return res.status(204).end();
   } catch (error) {
@@ -341,7 +497,7 @@ router.post("/:id/join", async (req, res) => {
       return res.status(404).json({ message: "Course not found." });
     }
     // Check if the course is public
-    if (course.status !== "Public") {
+    if (course.visibility !== "Public") {
       return res.status(400).json({
         message: "This course is not public and cannot be joined directly.",
       });

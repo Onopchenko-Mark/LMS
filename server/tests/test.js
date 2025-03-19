@@ -363,7 +363,11 @@ describe("user post course tests", async () => {
       });
     await agents[0]
       .post("/api/courses/")
-      .send({ title: "title2", description: "description2" })
+      .send({
+        title: "title2",
+        description: "description2",
+        visibility: "Private",
+      })
       .then(async (res) => {
         expect(res.status).to.equal(201);
       });
@@ -387,12 +391,12 @@ describe("user post course tests", async () => {
       });
   });
 
-  it("user create course fail no description", async () => {
+  it("user create course no description", async () => {
     await agents[0]
       .post("/api/courses/")
       .send({ title: "title?" })
       .then(async (res) => {
-        expect(res.status).to.equal(500);
+        expect(res.status).to.equal(201);
       });
   });
 
@@ -443,7 +447,7 @@ describe("user update courses tests", async () => {
       let courses = res.body;
       await agents[0]
         .put("/api/courses/" + courses[0]._id)
-        .send({ status: "Public" })
+        .send({ visibility: "Public" })
         .then(async (res) => {
           expect(res.status).to.equal(200);
         });
@@ -456,7 +460,7 @@ describe("user update courses tests", async () => {
   //     let courses = res.body;
   //     await agents[0]
   //       .put("/api/courses/" + courses[0]._id)
-  //       .send({ status: "unknown" })
+  //       .send({ visibility: "unknown" })
   //       .then(async (res) => {
   //         expect(res.status).to.equal(500);
   //       });
@@ -466,7 +470,7 @@ describe("user update courses tests", async () => {
   it("update non existent course fail", async () => {
     await agents[0]
       .put("/api/courses/17cb4c27783821d9764a1c2d")
-      .send({ status: "Public" })
+      .send({ visibility: "Public" })
       .then(async (res) => {
         expect(res.status).to.equal(404);
         expect(res.body.message).to.equal("Course not found");

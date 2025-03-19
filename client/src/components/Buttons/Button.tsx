@@ -5,6 +5,7 @@ type ButtonProps = {
   text: string;
   appearanceType: "normal" | "hollow";
   type?: "button" | "submit";
+  disabled?: boolean; // To disable double clicking
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
