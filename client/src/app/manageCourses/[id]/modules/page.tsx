@@ -2,7 +2,7 @@
 import React from "react";
 import AddModuleButton from "./components/AddModuleButton";
 import Module from "./components/Module";
-import { useCourseContext } from "@/contexts/CourseContext";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 
 const CourseModules = () => {
   const { course } = useCourseContext();
@@ -11,7 +11,7 @@ const CourseModules = () => {
     <>
       {/* Course Content */}
       {course?.modules.map((module, index) => (
-        <Module key={index} index={index} module={module} />
+        <Module key={index} index={index + 1} module={module} />
       ))}
 
       <AddModuleButton />

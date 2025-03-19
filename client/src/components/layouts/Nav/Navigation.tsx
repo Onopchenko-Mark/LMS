@@ -8,7 +8,7 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
 import NavElement, { NavElementProps } from "../../NavElement";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "./ProfileModal";
@@ -50,7 +50,7 @@ const pagesMap: Record<NavElementUrl, NavElementNames> = {
 };
 
 const Navigation = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [selected, setSelected] = useState<NavElementNames>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);

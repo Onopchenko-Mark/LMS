@@ -19,4 +19,4 @@ const moduleSchema = new Schema({
   ],
 });
 
-export default mongoose.model("Module", moduleSchema);
+export const ModuleModel = mongoose.model("Module", moduleSchema);

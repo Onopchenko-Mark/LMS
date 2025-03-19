@@ -8,7 +8,7 @@ import Button from "@/components/Buttons/Button";
 import handleAxiosError from "@/utils/handleAxiosError";
 import api from "@/utils/axiosInstance";
 import { useParams } from "next/navigation";
-import { useCourseContext } from "@/contexts/CourseContext";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 
 const AddAnnounceButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);

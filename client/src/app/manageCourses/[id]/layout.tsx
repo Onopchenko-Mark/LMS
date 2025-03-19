@@ -7,7 +7,7 @@ import ErrorScreen from "@/components/layouts/ErrorScreen";
 import {
   CourseContextProvider,
   useCourseContext,
-} from "@/contexts/CourseContext";
+} from "@/app/manageCourses/CourseContext";
 import Button from "@/components/Buttons/Button";
 import { CoursePages, pageToInfo } from "./constants";
 import { useRouter } from "next/navigation";
