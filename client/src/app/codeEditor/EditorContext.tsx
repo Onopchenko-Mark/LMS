@@ -1,7 +1,7 @@
 "use client";
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { LANGUAGE_CONFIG, LanguageConfig } from "./constants";
 import api from "@/utils/axiosInstance";
 
