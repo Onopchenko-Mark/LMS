@@ -212,7 +212,7 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
 router.post("/save-code", isAuthenticated, async (req, res) => {
   try {
     const { language, code } = req.body;
-    const userId = req.userId;
+    const userId = req.session.user._id;
 
     if (!language || !code) {
       return res.status(400).json({ error: "Language and code are required." });

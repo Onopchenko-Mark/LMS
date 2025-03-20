@@ -116,20 +116,17 @@ export const EditorContextProvider = ({
 
       if (response.status === 200) {
         console.log("Code saved:", response.data.message);
-        // Optionally, show a success message to the user
       } else {
         console.error(
           "Error saving code:",
           response.data?.error || "Failed to save code"
         );
-        // Optionally, show an error message to the user
       }
     } catch (error) {
       console.error(
         "Error saving code:",
         error instanceof Error ? error.message : "Network error"
       );
-      // Optionally, show a network error message
     }
   };
 

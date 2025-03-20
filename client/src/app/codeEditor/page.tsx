@@ -19,7 +19,7 @@ const CodeEditorPage = () => {
 export default CodeEditorPage;
 
 const CodeEditorPanel = () => {
-  const { language, handleMount, loadedCode } = useEditor();
+  const { language, handleMount, loadedCode, saveCode } = useEditor();
   const [code, setCode] = useState(LANGUAGE_CONFIG[language].defaultCode);
 
   // Update code state when loadedCode is retrieved from backend
@@ -65,6 +65,11 @@ const CodeEditorPanel = () => {
         </div>
         <OutputPanel />
       </div>
+
+      {/* Save Button */}
+      <button onClick={saveCode} className="bg-blue-500 text-white ">
+        Save Code
+      </button>
     </div>
   );
 };
