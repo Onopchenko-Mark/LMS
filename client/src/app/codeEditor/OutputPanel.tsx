@@ -1,12 +1,6 @@
 "use client";
 import useEditor from "./EditorContext";
-import {
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  Copy,
-  Terminal,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Terminal } from "lucide-react";
 import RunButton from "./RunButton";
 
 const OutputPanel = () => {

@@ -4,6 +4,7 @@ import {
   ChartBarBig as ManageCoursesIcon,
   Book as CoursesInIcon,
   Compass as ExploreCoursesIcon,
+  FileCode as CodeEditorIcon,
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -38,6 +39,12 @@ const NavElements: Record<string, NavElementProps> = {
     active: false,
     url: "/exploreCourses",
   },
+  editor: {
+    label: "Code Editor",
+    Icon: CodeEditorIcon,
+    active: false,
+    url: "/codeEditor",
+  },
 } as const;
 
 type NavElementNames = keyof typeof NavElements;
@@ -48,6 +55,7 @@ const pagesMap: Record<NavElementUrl, NavElementNames> = {
   "/currentCourses": "in",
   "/manageCourses": "manage",
   "/exploreCourses": "explore",
+  "/codeEditor": "editor",
 };
 
 const Navigation = () => {
@@ -67,7 +75,7 @@ const Navigation = () => {
 
   const navElementOrder: NavElementNames[] = collapsed
     ? [selected]
-    : ["in", "manage", "explore"];
+    : ["in", "manage", "explore", "editor"];
 
   const onNavElementClick = (element: NavElementNames) => {
     setSelected(element);
@@ -77,6 +85,8 @@ const Navigation = () => {
           ? "currentCourses"
           : element === "manage"
           ? "manageCourses"
+          : element === "editor"
+          ? "codeEditor"
           : "exploreCourses"
       }`
     );

@@ -6,9 +6,9 @@ import React, { useState } from "react";
 const AddMaterialButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleAddMaterial = () => {
-    setIsModalOpen(true);
-  };
+  // const handleAddMaterial = () => {
+  //   setIsModalOpen(true);
+  // };
 
   return (
     <>

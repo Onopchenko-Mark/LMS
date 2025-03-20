@@ -6,8 +6,6 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
-import api from "@/utils/axiosInstance";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import handleAxiosError from "@/utils/handleAxiosError";
 
 const AddModuleButton = () => {
@@ -41,7 +39,6 @@ type AddModuleModalProps = {
 const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
   const [moduleTitle, setModuleTitle] = useState("");
   const [moduleDescription, setModuleDescription] = useState("");
-  const { course, fetchCourse } = useCourseContext();
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

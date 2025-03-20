@@ -5,7 +5,7 @@ import useEditor, { EditorContextProvider } from "./EditorContext";
 import EditorHeader from "./EditorHeader";
 import OutputPanel from "./OutputPanel";
 
-const page = () => {
+const CodeEditorPage = () => {
   return (
     <div className="p-page w-full h-full pt-[10vh]">
       <EditorContextProvider>
@@ -15,7 +15,7 @@ const page = () => {
   );
 };
 
-export default page;
+export default CodeEditorPage;
 
 const CodeEditorPanel = () => {
   const { language, handleMount } = useEditor();
