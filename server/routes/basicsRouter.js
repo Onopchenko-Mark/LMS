@@ -203,7 +203,7 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     res.status(200).json({ message: "Profile updated successfully!" });
   } catch (error) {
     console.log(error);
-    res.status(500).json({ error: "Failed to update profile." });
+    res.status(500).json({ message: "Failed to update profile." });
   }
 });
 
@@ -215,7 +215,9 @@ router.post("/save-code", isAuthenticated, async (req, res) => {
     const userId = req.session.user._id;
 
     if (!language || !code) {
-      return res.status(400).json({ error: "Language and code are required." });
+      return res
+        .status(400)
+        .json({ message: "Language and code are required." });
     }
 
     const updatedUser = await UserModel.findOneAndUpdate(
@@ -233,7 +235,7 @@ router.post("/save-code", isAuthenticated, async (req, res) => {
     }
   } catch (error) {
     console.error("Error saving code to user model:", error);
-    res.status(500).json({ error: "Failed to save code." });
+    res.status(500).json({ message: "Failed to save code." });
   }
 });
 
@@ -250,11 +252,11 @@ router.get("/saved-code", isAuthenticated, async (req, res) => {
         savedLanguage: user.savedLanguage,
       });
     } else {
-      res.status(404).json({ error: "User not found." });
+      res.status(404).json({ message: "User not found." });
     }
   } catch (error) {
     console.error("Error retrieving saved code:", error);
-    res.status(500).json({ error: "Failed to retrieve saved code." });
+    res.status(500).json({ message: "Failed to retrieve saved code." });
   }
 });
 
