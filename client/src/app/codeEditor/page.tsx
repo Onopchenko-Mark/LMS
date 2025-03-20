@@ -4,21 +4,30 @@ import { LANGUAGE_CONFIG } from "./constants";
 import useEditor, { EditorContextProvider } from "./EditorContext";
 import EditorHeader from "./EditorHeader";
 import OutputPanel from "./OutputPanel";
+import { useState, useEffect } from "react";
 
 const CodeEditorPage = () => {
   return (
-    <div className="p-page w-full h-full pt-[10vh]">
-      <EditorContextProvider>
+    <EditorContextProvider>
+      <div className="p-page w-full h-full pt-[10vh]">
         <CodeEditorPanel />
-      </EditorContextProvider>
-    </div>
+      </div>
+    </EditorContextProvider>
   );
 };
 
 export default CodeEditorPage;
 
 const CodeEditorPanel = () => {
-  const { language, handleMount } = useEditor();
+  const { language, handleMount, loadedCode } = useEditor();
+  const [code, setCode] = useState(LANGUAGE_CONFIG[language].defaultCode);
+
+  // Update code state when loadedCode is retrieved from backend
+  useEffect(() => {
+    if (loadedCode !== null) {
+      setCode(loadedCode);
+    }
+  }, [loadedCode]);
 
   return (
     <div className="w-full h-full flex flex-col gap-4">
@@ -27,7 +36,8 @@ const CodeEditorPanel = () => {
         <div className="h-full w-full relative rounded-xl overflow-hidden ring-1 ring-white/[0.05]">
           <Editor
             language={LANGUAGE_CONFIG[language].monacoLanguage}
-            defaultValue={LANGUAGE_CONFIG[language].defaultCode}
+            value={code}
+            onChange={(newValue) => setCode(newValue || "")}
             theme="vs-dark"
             onMount={handleMount}
             options={{
