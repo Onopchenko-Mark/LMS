@@ -6,7 +6,7 @@ import { convertTime } from "@/utils/timeConverter";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Dispatch, SetStateAction, useState } from "react";
 import toast from "react-hot-toast";
-import { useCourseContext } from "@/contexts/CourseContext";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import { useParams } from "next/navigation";
 
 type AnnounceProps = {

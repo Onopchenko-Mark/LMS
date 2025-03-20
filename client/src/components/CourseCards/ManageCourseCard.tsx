@@ -3,7 +3,6 @@ import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import { CommonCardProps } from "./Card";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
@@ -11,8 +10,6 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "../Buttons/Button";
 
 const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
-  const router = useRouter();
-
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
     course;
 

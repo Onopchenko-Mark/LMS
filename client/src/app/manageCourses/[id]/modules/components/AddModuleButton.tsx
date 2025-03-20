@@ -6,6 +6,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
+import handleAxiosError from "@/utils/handleAxiosError";
 
 const AddModuleButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -34,14 +35,24 @@ export default AddModuleButton;
 type AddModuleModalProps = {
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
 };
+
 const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
-  const [moduleName, setModuleName] = useState("");
+  const [moduleTitle, setModuleTitle] = useState("");
   const [moduleDescription, setModuleDescription] = useState("");
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: add module in the server once the API endpoint is ready
-    toast.success(`Module ${moduleName} added successfully!`);
+    try {
+      // await api.post(`/courses/${course?._id}/modules`, {
+      //   title: moduleTitle,
+      //   description: moduleDescription,
+      // });
+      toast.success(`Module ${moduleTitle} added successfully!`);
+      // fetchCourse(course?._id || "");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+
     setIsModalOpen(false);
   };
 
@@ -70,8 +81,8 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
             placeholder={"Module Name"}
             label={"Name"}
             required
-            value={moduleName}
-            onChange={(e) => setModuleName(e.target.value)}
+            value={moduleTitle}
+            onChange={(e) => setModuleTitle(e.target.value)}
           />
           <Input
             type="textarea"

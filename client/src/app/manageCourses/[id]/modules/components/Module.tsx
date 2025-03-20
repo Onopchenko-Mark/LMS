@@ -3,6 +3,7 @@ import { Module as ModuleType } from "@/schema/module.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import Material from "../components/Material";
 import { useState } from "react";
+import AddMaterialButton from "./AddMaterialButton";
 
 type ModuleProps = {
   index: number;
@@ -61,6 +62,7 @@ const Module: React.FC<ModuleProps> = ({ index, module }) => {
                   <Material material={material} />
                 </div>
               ))}
+              <AddMaterialButton />
             </div>
           </div>
         ) : (

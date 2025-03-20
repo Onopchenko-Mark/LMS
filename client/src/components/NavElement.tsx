@@ -17,7 +17,7 @@ const NavElement = ({ Icon, label, active, url, onClick }: NavElementProps) => {
 
   return (
     <div
-      className={`relative h-fit w-full px-4 py-3 bg-white/10 rounded-lg shadow-md backdrop-blur-md border-2 border-white/50 justify-start items-center gap-4 inline-flex cursor-pointer inner-shadow-md hover-effect ${
+      className={`relative h-fit w-[16vw] px-4 py-3 bg-white/10 rounded-lg shadow-md backdrop-blur-md border-2 border-white/50 justify-start items-center gap-4 inline-flex cursor-pointer inner-shadow-md hover-effect ${
         active ? "shadow-lg" : ""
       }`}
       onClick={() => {

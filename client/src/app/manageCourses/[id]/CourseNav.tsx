@@ -1,7 +1,7 @@
 "use client";
 import NavElement, { NavElementProps } from "@/components/NavElement";
 import { useEffect, useState } from "react";
-import { useCourseContext } from "@/contexts/CourseContext";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import { CoursePages } from "./constants";
 import { FileText as DocumentIcon } from "lucide-react";
 
