@@ -158,7 +158,7 @@ const Navigation = () => {
           <IconButton icon="settings" onClick={() => setIsProfileOpen(true)} />
         </div>
         {/* NAVIGATION OPTIONS */}
-        <div className="w-full h-fit relative justify-end items-end gap-3 inline-flex flex-col">
+        <div className="w-[16vw] h-fit relative justify-end items-end gap-3 inline-flex flex-col">
           <nav className="absolute -left-8 top-0 cursor-pointer">
             {collapsed ? (
               <ChevronUp
