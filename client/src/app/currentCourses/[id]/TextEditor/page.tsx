@@ -212,6 +212,17 @@ export default function DocumentEditor() {
 
       // Request document
       socketConnection.emit("get-document", docId);
+
+      quill.root.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          setTimeout(() => {
+            const range = quill.getSelection();
+            if (range) {
+              socketConnection.emit("update-cursor", range.index, docId);
+            }
+          }, 0);
+        }
+      });
     };
 
     initializeEditor();
@@ -345,7 +356,7 @@ export default function DocumentEditor() {
   }, [debouncedResizeHandler]);
 
   return (
-    <div className="container documentEditor">
+    <div className="max-w-full container documentEditor">
       <div className="documentHeader">
         <input
           type="text"
