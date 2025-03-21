@@ -223,16 +223,8 @@ const ProfileModal = ({
           </div>
         </div>
         <div className="w-full h-fit flex justify-center items-center gap-4">
-          <Button
-            text="Sign Out"
-            appearanceType="hollow"
-            onClick={handleLogout}
-          />
-          <Button
-            text="Save Changes"
-            appearanceType="normal"
-            onClick={onSubmit}
-          />
+          <Button text="Sign Out" appearance="hollow" onClick={handleLogout} />
+          <Button text="Save Changes" appearance="normal" onClick={onSubmit} />
         </div>
       </div>
     </div>

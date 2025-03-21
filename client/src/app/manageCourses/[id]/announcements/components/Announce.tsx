@@ -76,12 +76,12 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
             <div className="flex gap-4 justify-end">
               <Button
                 text={"Delete"}
-                appearanceType={"normal"}
+                appearance={"normal"}
                 onClick={handleDelete}
               />
               <Button
                 text={"Edit"}
-                appearanceType={"normal"}
+                appearance={"normal"}
                 onClick={() => setEditModalOpen(true)}
               />
             </div>

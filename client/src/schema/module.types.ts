@@ -1,8 +1,11 @@
-import { Material } from "./material.types";
+import Activity from "./activity.types";
+import File from "./file.types";
 
 // MODULE
-export interface Module {
+export default interface Module {
+  _id: string;
   title: string;
   description?: string;
-  materials: Material[];
+  files: File[];
+  activities: Activity[];
 }

@@ -43,7 +43,7 @@ const CreateCoursePage = () => {
       const response = await api.post("/courses/", course);
       const { title, _id } = response.data;
       toast.success(`Course ${title} created successfully!`);
-      router.push(`/manageCourses/${_id}/modules`);
+      router.replace(`/manageCourses/${_id}/modules`);
     } catch (error) {
       handleAxiosError(error);
     }
@@ -203,7 +203,7 @@ const CreateCoursePage = () => {
           </div>
           <Button
             text="Next: Create Material"
-            appearanceType="normal"
+            appearance="normal"
             onClick={() => handleFormSubmit()}
           />
         </form>

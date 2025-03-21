@@ -36,12 +36,12 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
           <div className="flex flex-row gap-6 justify-center">
             <Button
               text="Cancel"
-              appearanceType="hollow"
+              appearance="hollow"
               onClick={() => setDeleteModalOpen(false)}
             />
             <Button
               text="Delete"
-              appearanceType="normal"
+              appearance="normal"
               onClick={() => handleDelete(_id)}
             />
           </div>

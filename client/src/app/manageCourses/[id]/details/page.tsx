@@ -163,7 +163,7 @@ const EditInfoPage = () => {
         </div>
         <Button
           text="Complete Edit"
-          appearanceType="normal"
+          appearance="normal"
           onClick={() => handleFormSubmit()}
         />
       </form>

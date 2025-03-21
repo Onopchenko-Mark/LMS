@@ -131,7 +131,7 @@ const CourseInstructorViewContent = ({
               ? "Set to Draft"
               : "Publish Course"
           }
-          appearanceType={"normal"}
+          appearance={"normal"}
           onClick={
             course?.status === "Archived"
               ? handleSetToDraft
@@ -143,13 +143,13 @@ const CourseInstructorViewContent = ({
         <div className="fixed bottom-4 right-4 flex gap-2">
           <Button
             text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
-            appearanceType={"normal"}
+            appearance={"normal"}
             onClick={handleSetToDraft}
             disabled={statusUpdateLoading}
           />
           <Button
             text={statusUpdateLoading ? "Archiving..." : "Set to Archived"}
-            appearanceType={"normal"}
+            appearance={"normal"}
             onClick={handleSetToArchived}
             disabled={statusUpdateLoading}
           />

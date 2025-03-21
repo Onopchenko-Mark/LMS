@@ -105,7 +105,7 @@ const AddAnnounceModal: React.FC<AddAnnounceModalProps> = ({
         <Button
           onClick={onSubmit}
           text="Add Announcement"
-          appearanceType="normal"
+          appearance="normal"
         />
       </div>
     </div>

@@ -1,17 +1,19 @@
 "use client";
-import { Module as ModuleType } from "@/schema/module.types";
+import Module from "@/schema/module.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import Material from "../components/Material";
+import ModuleMaterial from "../material/ModuleMaterial";
 import { useState } from "react";
-import AddMaterialButton from "./AddMaterialButton";
+import AddActivityButton from "../material/AddActivityButton";
+import AddFileButton from "../material/AddFileButton";
+import ModuleFile from "../material/ModuleFile";
 
 type ModuleProps = {
   index: number;
-  module: ModuleType;
+  module: Module;
 };
 
-const Module: React.FC<ModuleProps> = ({ index, module }) => {
-  const { title, description, materials } = module;
+const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
+  const { title, description, activities, files } = module;
 
   const [chevronDown, setChevronDown] = useState<boolean>(true);
 
@@ -52,17 +54,25 @@ const Module: React.FC<ModuleProps> = ({ index, module }) => {
         chevronDown ? (
           <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
             <div className="label-sm w-full">{description}</div>
-            {/* MATERIALS ARRAY */}
+
             <div className="flex flex-col gap-4 w-full">
-              {materials.map((material, index) => (
-                <div
-                  className="flex gap-4 w-full justify-between items-center"
-                  key={index}
-                >
-                  <Material material={material} />
-                </div>
-              ))}
-              <AddMaterialButton />
+              {/* ACTIVITIES ARRAY */}
+              <div className="label-sm text-lms-purple-500">Activities</div>
+              <div className="flex gap-4 w-full flex-wrap items-center">
+                {/* {activities.map((activity, index) => (
+                  // <ModuleMaterial material={activity} key={index} />
+                ))} */}
+                <AddActivityButton />
+              </div>
+
+              {/* FILES ARRAY */}
+              <div className="label-sm text-lms-purple-500">Files</div>
+              <div className="flex gap-4 w-full flex-wrap items-center">
+                {files.map((file, index) => (
+                  <ModuleFile module={module} file={file} key={index} />
+                ))}
+                <AddFileButton module={module} />
+              </div>
             </div>
           </div>
         ) : (
@@ -73,4 +83,4 @@ const Module: React.FC<ModuleProps> = ({ index, module }) => {
   );
 };
 
-export default Module;
+export default CourseModule;

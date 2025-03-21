@@ -7,6 +7,8 @@ import toast from "react-hot-toast";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
 import handleAxiosError from "@/utils/handleAxiosError";
+import { addModuleToCourse } from "../../moduleService";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 
 const AddModuleButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -39,21 +41,28 @@ type AddModuleModalProps = {
 const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
   const [moduleTitle, setModuleTitle] = useState("");
   const [moduleDescription, setModuleDescription] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const { course, fetchCourse } = useCourseContext();
+
+  if (!course) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     try {
-      // await api.post(`/courses/${course?._id}/modules`, {
-      //   title: moduleTitle,
-      //   description: moduleDescription,
-      // });
-      toast.success(`Module ${moduleTitle} added successfully!`);
-      // fetchCourse(course?._id || "");
+      const addedModuleTitle = await addModuleToCourse(
+        course._id,
+        moduleTitle,
+        moduleDescription,
+        files
+      );
+      toast.success(`Module ${addedModuleTitle} added successfully!`);
+      fetchCourse(course._id || "");
+      setIsModalOpen(false);
     } catch (error) {
       handleAxiosError(error);
     }
-
-    setIsModalOpen(false);
   };
 
   return (
@@ -72,7 +81,7 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
         />
         <h3 className="w-full text-center">New Module</h3>
         <form
-          onSubmit={onSubmit}
+          onSubmit={handleSubmit}
           className="w-full h-fit flex flex-col gap-4 items-center"
         >
           <Input
@@ -93,9 +102,9 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
             value={moduleDescription}
             onChange={(e) => setModuleDescription(e.target.value)}
           />
-          <FileUpload />
+          <FileUpload files={files} setFiles={setFiles} />
         </form>
-        <Button onClick={onSubmit} text="Add Module" appearanceType="normal" />
+        <Button onClick={handleSubmit} text="Add Module" appearance="normal" />
       </div>
     </div>
   );
