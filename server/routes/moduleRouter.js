@@ -148,12 +148,12 @@ router.post(
       });
       await module.save();
 
-      console.log("passed module save");
+      // console.log("passed module save");
       if (req.files) {
         for (const file of req.files) {
           const { originalname, size, buffer } = file;
 
-          console.log("passed file destructuring");
+          // console.log("passed file destructuring");
 
           // Determine content type
           let contentType =
@@ -169,7 +169,7 @@ router.post(
             contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
           }
 
-          console.log("passed content type");
+          // console.log("passed content type");
 
           // console.log("++++++final contenttype: ", contentType);
 
@@ -479,7 +479,7 @@ router.patch(
           filename: file.originalname, // Match by filename
           "location.refId": moduleId,  // Ensure it's within the same module
         });
-        
+
         // If file with the same name exists, replace it
         if (existingFile) {
           // console.log("---dupe file found");
