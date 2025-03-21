@@ -30,7 +30,7 @@ Scrum meetings online at 6PM on Mondays, Wednesdays, Fridays
 Purpose: to keep track and go over the progress on the project; Discuss and resolve blockers
 
 Online sprint retro meeting at end of sprint, tentatively the Thursday before.  
-SPurpose: To reflect on the past sprint and identify ways to improve.
+Purpose: To reflect on the past sprint and identify ways to improve.
 
 Informal meetings between team members as needed will occur after stand up or other convenient time if they are working together on a user story.
 
@@ -41,7 +41,7 @@ List/describe the artifacts you will produce in order to organize your team.
 - Artifacts can be To-do lists, Task boards, schedule(s), etc.
 
   - We will keep track through the JIRA board.
-  - We will prioritize the features for sprint 2, mentioned below on the document
+  - We will prioritize the features for sprint 3, mentioned below on the document
   - Tasks will be assigned based on team members availability
 
 - **Process Artifacts:**
@@ -51,7 +51,7 @@ List/describe the artifacts you will produce in order to organize your team.
 
 _This entire section is mandatory._
 
-#### Goals and tasks for Iteration 2
+#### Goals and tasks for Iteration 3
 
 - The primary goal for this Iteration 3 is to try and clear out the CRUD user stories that we still have in backlog, we are going to attempt to implement a real-time feature this sprint if possible as well. We want to continue to speed up the development and completion of features/user stories in comparison to our last sprint. In this sprint, we will be focusing on building on top of the foundation of what we currently have and keep it maintainable. This release should serve as the foundation or starting point for our more challenging and niche features to be implemented in this sprint, or next.
 

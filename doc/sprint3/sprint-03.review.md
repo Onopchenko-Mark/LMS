@@ -61,4 +61,4 @@ Going into the next iteration, our main insights are:
 
 - **Critical Need for Automated Testing:** The current manual testing process is becoming a bottleneck. Prioritizing the implementation of automated testing in Sprint 4 is crucial to improve merge speeds, reduce potential delays, and ensure a more efficient development workflow. This will be a key focus for the next iteration.
 
-- **Continuous Improvement through Retrospectives:** The Sprint 2 retrospective itself is a valuable opportunity to reflect on our processes, progress, and team collaboration. We will continue to hold regular sprint retrospectives, planning meetings, alongside our standup meetings to identify areas for improvement and iteratively refine our agile development practices throughout each sprint.
+- **Continuous Improvement through Retrospectives:** The Sprint 3 retrospective itself is a valuable opportunity to reflect on our processes, progress, and team collaboration. We will continue to hold regular sprint retrospectives, planning meetings, alongside our standup meetings to identify areas for improvement and iteratively refine our agile development practices throughout each sprint.
