@@ -37,10 +37,11 @@ jobs:
         run: docker-compose build
 
       - name: Push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: alex241728/term-group-project-c01w25-project-lms:latest
+        run: |
+          docker tag frontend alex241728/term-group-project-c01w25-project-lms:frontend-latest
+          docker push alex241728/term-group-project-c01w25-project-lms:frontend-latest
+          docker tag backend alex241728/term-group-project-c01w25-project-lms:backend-latest
+          docker push alex241728/term-group-project-c01w25-project-lms:backend-latest
+          
 
       
