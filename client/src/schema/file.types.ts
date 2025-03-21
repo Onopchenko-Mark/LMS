@@ -1,6 +1,6 @@
-import { BaseMaterial } from "./material.types";
-
-export interface File extends BaseMaterial {
-  type: "file";
+export default interface File {
+  _id: string;
+  filename: string;
+  contentType: string;
   url: string;
 }

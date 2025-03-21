@@ -203,7 +203,7 @@ const CreateCoursePage = () => {
           </div>
           <Button
             text="Next: Create Material"
-            appearanceType="normal"
+            appearance="normal"
             onClick={() => handleFormSubmit()}
           />
         </form>

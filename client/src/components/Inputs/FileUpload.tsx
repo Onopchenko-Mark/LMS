@@ -1,4 +1,4 @@
-import { useState } from "react";
+"use client";
 import { useDropzone } from "react-dropzone";
 import {
   FileBox as FileIcon,
@@ -7,9 +7,12 @@ import {
   X as CloseIcon,
 } from "lucide-react";
 
-const FileUpload = () => {
-  const [files, setFiles] = useState<File[]>([]);
+type FileUploadProps = {
+  files: File[];
+  setFiles: React.Dispatch<React.SetStateAction<File[]>>;
+};
 
+const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
   const onDrop = (acceptedFiles: File[]) => {
     setFiles((prev) => [...prev, ...acceptedFiles]);
   };
@@ -43,7 +46,7 @@ const FileUpload = () => {
       <ul className="w-full gap-2 flex flex-col items-start justify-start">
         {files.map((file) => (
           <li
-            className="w-full grid grid-cols-[1fr_6fr_1fr] gap-2 items-center bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-medium hover-effect p-2 rounded-md"
+            className="w-full grid grid-cols-[1fr_6fr_1fr] gap-2 items-center bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-medium button-hover-effect p-2 rounded-md"
             key={file.name}
           >
             {file.type.includes("image") ? (

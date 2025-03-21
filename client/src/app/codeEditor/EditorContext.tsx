@@ -2,10 +2,10 @@
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
 import { createContext, useContext, useEffect, useState } from "react";
-import { LANGUAGE_CONFIG, LanguageConfig } from "./constants";
+import { LANGUAGE_CONFIG, CodeLanguage } from "./constants";
 
 export interface CodeEditorState {
-  language: string;
+  language: CodeLanguage;
   output: string;
   isRunning: boolean;
   error: string | null;
@@ -24,7 +24,7 @@ export const EditorContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [language, setLanguage] = useState<keyof LanguageConfig>("python");
+  const [language, setLanguage] = useState<CodeLanguage>("python");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string>("");
   const [error, setError] = useState<string | null>(null);

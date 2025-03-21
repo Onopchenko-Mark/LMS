@@ -1,6 +1,6 @@
-import { BaseMaterial } from "./material.types";
+import { BaseActivity } from "./activity.types";
 
-export interface Assignment extends BaseMaterial {
-  type: "assignment";
+export default interface Assignment extends BaseActivity {
+  type: "Assignment";
   attachments: { title: string; url: string }[];
 }

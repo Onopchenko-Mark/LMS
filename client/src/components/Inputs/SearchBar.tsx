@@ -29,7 +29,7 @@ const SearchBar = ({
       <Button
         className="ml-auto"
         text={"Search"}
-        appearanceType={"normal"}
+        appearance={"normal"}
         onClick={onClick}
       />
     </div>

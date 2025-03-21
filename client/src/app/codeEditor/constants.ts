@@ -1,5 +1,5 @@
 // LANGUAGE
-interface Language {
+interface LanguageDetails {
   id: string;
   label: string;
   logoPath: string;
@@ -11,7 +11,9 @@ interface Language {
   };
 }
 
-export type LanguageConfig = Record<string, Language>;
+export type CodeLanguage = "javascript" | "python" | "java";
+
+type LanguageConfig = Record<CodeLanguage, LanguageDetails>;
 
 // TODO: get default code from server
 export const LANGUAGE_CONFIG: LanguageConfig = {
@@ -100,5 +102,5 @@ print(f"Sum of numbers: {numbers_sum}")`,
       System.out.println();
   }
 }`,
-  },
+  } as const,
 };

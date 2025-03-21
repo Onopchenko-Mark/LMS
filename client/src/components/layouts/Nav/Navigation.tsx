@@ -182,7 +182,7 @@ const Navigation = () => {
       <LinkButton text={"Log In"} href="/login" />
       <Button
         text={"Sign Up"}
-        appearanceType={"hollow"}
+        appearance={"hollow"}
         onClick={() => router.push("/signup")}
       />
     </nav>

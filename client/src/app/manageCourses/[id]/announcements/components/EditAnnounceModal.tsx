@@ -75,11 +75,7 @@ const EditAnnounceModal = ({
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
           />
-          <Button
-            type="submit"
-            text="Edit Announcement"
-            appearanceType="normal"
-          />
+          <Button type="submit" text="Edit Announcement" appearance="normal" />
         </form>
       </div>
     </div>
