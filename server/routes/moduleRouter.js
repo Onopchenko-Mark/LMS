@@ -475,9 +475,11 @@ router.patch(
 
       for (const file of uploadedFiles) {
         const existingFile = await FileModel.findOne({
-          filename: file.originalname,
+          _id: { $in: module.files }, // Check only within this module's files
+          filename: file.originalname, // Match by filename
+          "location.refId": moduleId,  // Ensure it's within the same module
         });
-
+        
         // If file with the same name exists, replace it
         if (existingFile) {
           // console.log("---dupe file found");
