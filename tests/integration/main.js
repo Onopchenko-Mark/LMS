@@ -9,7 +9,8 @@ import "chromedriver";
  * 3. run integration "npm run integration"   (in the server/tests/integration directory) (remember npm install before)
  * 4. terminate server and client
  * //TODO:combine 4 steps into 1 script in the future?
- * note: due to caching issues(?), if the test hangs initially, you have to manually click some elements to refresh.
+ *
+ * IMPORTANT NOTE: due to caching issues(?), if the test hangs initially, you have to manually click some elements to refresh. (ANNOUNCEMENTS)
  */
 
 // initalize
@@ -37,7 +38,11 @@ await editPublicCourseTest(
   "Advanced",
   false
 );
-await addAnncounementPublicCourseTest(1, "simpleannouncement1", "simplecontent1");
+await addAnncounementPublicCourseTest(
+  1,
+  "simpleannouncement1",
+  "simplecontent1"
+);
 await signoutTest("simple");
 // run basic tests
 await signupTest("user1", "user1@test.com", "user1@test.com");
@@ -411,8 +416,8 @@ async function publishCourseTest(courseIndex, courseIndexUpdated, courseTitle) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -429,8 +434,8 @@ async function publishCourseTest(courseIndex, courseIndexUpdated, courseTitle) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndexUpdated +
-          "]/div/div/div[2]/h3"
+            courseIndexUpdated +
+            "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -470,8 +475,8 @@ async function draftPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -488,8 +493,8 @@ async function draftPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-          courseIndexUpdated +
-          "]/div/div/div[2]/h3"
+            courseIndexUpdated +
+            "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -529,8 +534,8 @@ async function archivePublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -547,8 +552,8 @@ async function archivePublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[3]/div/div[" +
-          courseIndexUpdated +
-          "]/div/div/div[2]/h3"
+            courseIndexUpdated +
+            "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -588,8 +593,8 @@ async function unarchiveCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[3]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -606,8 +611,8 @@ async function unarchiveCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-          courseIndexUpdated +
-          "]/div/div/div[2]/h3"
+            courseIndexUpdated +
+            "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -651,8 +656,8 @@ async function editPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -730,8 +735,8 @@ async function editPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndex +
-          "]/div/div/div[2]/h3"
+            courseIndex +
+            "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -767,8 +772,8 @@ async function addAnncounementPublicCourseTest(courseIndex, title, content) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-          courseIndex +
-          "]/div/div/div[4]/a"
+            courseIndex +
+            "]/div/div/div[4]/a"
         )
       ),
       10000
