@@ -19,7 +19,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm Install
+        run: cd client && npm install
 
       - name: Run build
-        run: npm run build
+        run: cd client && npm run build
