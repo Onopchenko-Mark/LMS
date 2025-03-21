@@ -1,7 +1,7 @@
-import { BaseMaterial } from "./material.types";
+import { BaseActivity } from "./activity.types";
 
-export interface Quiz extends BaseMaterial {
-  type: "quiz";
+export default interface Quiz extends BaseActivity {
+  type: "Quiz";
   questions: QuizQuestion[];
 }
 

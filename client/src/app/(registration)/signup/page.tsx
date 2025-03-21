@@ -4,38 +4,42 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/AuthContext";
 import TextInput from "@/components/Inputs/TextInput";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
+import Input from "@/components/Inputs/Input";
 
 export default function SignupForm() {
-  const [submitting, setSubmitting] = useState(false);
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  // state for smoother transition to the dashboard and no flickering
+  const [redirecting, setRedirecting] = useState(false);
+
   const router = useRouter();
   const { loading, signup, user } = useAuth();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const username = e.currentTarget.username.value,
-      email = e.currentTarget.email.value,
-      password = e.currentTarget.password.value;
 
-    setSubmitting(true);
     await signup(username, email, password);
-    setSubmitting(false);
+
+    if (user) setRedirecting(true);
     toast.success("Account created successfully!");
   };
 
   useEffect(() => {
-    if (user && !loading) router.replace("/currentCourses");
+    if (user && !loading) {
+      setRedirecting(true);
+      router.replace("/currentCourses");
+    }
   }, [user, loading, router]);
 
-  return loading ? (
-    <LoadingSpinner text="Loading..." />
-  ) : submitting ? (
-    <LoadingSpinner text="Signing you up..." />
-  ) : (
+  if (loading || redirecting) return <LoadingSpinner text="Loading..." />;
+
+  return (
     <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"
@@ -49,21 +53,30 @@ export default function SignupForm() {
       >
         <h3 className="w-full text-left">Create account</h3>
         <div className="flex flex-col gap-6 w-full">
-          <TextInput
+          <Input
             type="text"
             name="username"
             label="Username"
             placeholder="Your Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             required
           />
-          <TextInput
+          <Input
             type="text"
             name="email"
             label="Email"
             placeholder="Your Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <PasswordInput name="password" label="Password" />
+          <PasswordInput
+            name="password"
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">
@@ -71,13 +84,13 @@ export default function SignupForm() {
             type="submit"
             className="w-full label-bold"
             text={"Sign Up"}
-            appearanceType={"normal"}
+            appearance={"normal"}
           />
           <Button
             type="submit"
             className="w-full"
             text={"Continue with Google"}
-            appearanceType={"hollow"}
+            appearance={"hollow"}
           />
         </div>
       </form>

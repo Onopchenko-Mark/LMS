@@ -1,0 +1,387 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { io, Socket } from "socket.io-client";
+import "quill/dist/quill.snow.css";
+import type Quill from "quill";
+import "./TextEditorStyling.css";
+
+const SAVE_INTERVAL = 1000;
+const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
+
+// QUILL Editor Toolbar Options //
+const EDITOR_TOOLBAR_OPTIONS = [
+  [{ header: [1, 2, 3, 4, 5, 6, false] }],
+  [{ font: [] }],
+  [{ list: "ordered" }, { list: "bullet" }],
+  ["bold", "italic", "underline"],
+  [{ color: [] }, { background: [] }],
+  [{ script: "sub" }, { script: "super" }],
+  [{ align: [] }],
+  ["link", "image", "blockquote"],
+  ["clean"],
+];
+
+// Function to generate a color based on the username
+function createColorForUser(username: string): string {
+  const colorPalette = [
+    "#007bff", // (Blue)
+    "#28a745", // (Green)
+    "#dc3545", // (Red)
+    "#ffc107", // (Yellow)
+    "#17a2b8", // (Cyan/Teal)
+    "#fd7e14", // (Orange)
+  ];
+  const userHash = username
+    .split("")
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return colorPalette[userHash % colorPalette.length];
+}
+
+function debounce<T extends (...args: any) => void>(fn: T, delay: number) {
+  let timeout: NodeJS.Timeout;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), delay);
+  };
+}
+
+export default function DocumentEditor() {
+  const { id: docId } = useParams<{ id: string }>();
+  const [socketConnection, setSocketConnection] = useState<Socket | null>(null);
+  const [title, setTitle] = useState<string>("");
+
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const quillInstanceRef = useRef<Quill | null>(null);
+  const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userCursors, setUserCursors] = useState<
+    Array<{
+      userId: string;
+      username: string;
+      cursorIndex: number;
+      color: string;
+    }>
+  >();
+  const [activeUsers, setActiveUsers] =
+    useState<Array<{ userId: string; username: string }>>(); // Track active users
+  const cursorsLayerRef = useRef<HTMLDivElement>(null);
+  // Function to trigger cursor re-render
+  const forceCursorReRender = useCallback(() => {
+    setUserCursors((prevCursors) => [...(prevCursors || [])]); // Create a new array to trigger re-render
+  }, []);
+  // Debounced resize handler
+  const debouncedResizeHandler = useRef(debounce(forceCursorReRender, 200));
+
+  // Add event listener for window resize
+  useEffect(() => {
+    window.addEventListener("resize", debouncedResizeHandler.current);
+    return () => {
+      window.removeEventListener("resize", debouncedResizeHandler.current);
+    };
+  }, [debouncedResizeHandler]);
+
+  // Socket connection setup
+  useEffect(() => {
+    if (!serverUrl) return;
+
+    const socket = io(serverUrl, {
+      withCredentials: true,
+      path: "/socket.io",
+      transports: ["websocket"],
+    });
+
+    // Request user info
+    socket.emit("request-user-info");
+
+    socket.on("connect_error", (err) => {
+      console.error("Connection error:", err.message);
+    });
+
+    // Handle Redirects
+    socket.on("document-not-found", () => {
+      alert("Document not found!");
+      window.location.href = "/";
+    });
+    socket.on("redirect", (path) => {
+      window.location.href = path;
+    });
+
+    setSocketConnection(socket);
+    return () => {
+      socket.disconnect();
+      setSocketConnection(null);
+    };
+  }, [serverUrl]);
+
+  // Keep track of errors
+  useEffect(() => {
+    if (!socketConnection) return;
+
+    socketConnection.on("document-error", (errorMessage) => {
+      console.error("Document error:", errorMessage);
+      alert(`Document error: ${errorMessage}`);
+    });
+
+    return () => {
+      socketConnection.off("document-error");
+    };
+  }, [socketConnection]);
+
+  // Quill initialization and document handling
+  useEffect(() => {
+    if (!editorRef.current || !socketConnection) return;
+
+    const initializeEditor = async () => {
+      const Quill = (await import("quill")).default;
+      const quill = new Quill(editorRef.current!, {
+        theme: "snow",
+        modules: { toolbar: EDITOR_TOOLBAR_OPTIONS },
+      });
+
+      quill.disable();
+      quill.setText("Loading...");
+      quillInstanceRef.current = quill;
+
+      const emitCursorUpdate = (index: number) => {
+        socketConnection.emit("update-cursor", index, docId);
+      };
+
+      const selectionHandler = (range: any) => {
+        console.log("selectionHandler CALLED - Range:", range);
+        const index = range?.index ?? 0;
+        console.log("Cursor position:", index);
+        emitCursorUpdate(index);
+      };
+
+      const textHandler = (_delta: any, _old: any, source: string) => {
+        if (source === "user") {
+          const range = quillInstanceRef.current?.getSelection();
+          range && emitCursorUpdate(range.index);
+        }
+      };
+
+      quill.on("selection-change", selectionHandler);
+      quill.on("text-change", textHandler);
+
+      quill.on("text-change", (delta, _, source) => {
+        if (source === "user") {
+          socketConnection.emit("send-changes", delta);
+
+          // sync cursor position on text changes
+          const range = quill.getSelection();
+          if (range) {
+            socketConnection.emit("update-cursor", range.index, docId);
+          }
+        }
+      });
+
+      // receive-cursors handler
+      socketConnection.on("receive-cursors", (cursors) => {
+        const filtered = cursors.filter((c: any) => c.userId !== userId);
+        setUserCursors(
+          filtered.map((c: any) => ({
+            ...c,
+            color: createColorForUser(c.username),
+          }))
+        );
+      });
+
+      socketConnection.on("receive-changes", (delta) => {
+        quill.updateContents(delta);
+      });
+
+      // Document loading
+      socketConnection.once("load-document", (document) => {
+        quill.setContents(document.data);
+        quill.enable();
+        setTitle(document.title);
+
+        // Send initial cursor position
+        const initialRange = quill.getSelection();
+        socketConnection.emit("update-cursor", initialRange?.index || 0, docId);
+
+        // Setup auto-save
+        saveIntervalRef.current = setInterval(() => {
+          const contents = quill.getContents();
+          socketConnection.emit("save-document", contents);
+        }, SAVE_INTERVAL);
+      });
+
+      // Request document
+      socketConnection.emit("get-document", docId);
+
+      quill.root.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          setTimeout(() => {
+            const range = quill.getSelection();
+            if (range) {
+              socketConnection.emit("update-cursor", range.index, docId);
+            }
+          }, 0);
+        }
+      });
+    };
+
+    initializeEditor();
+
+    return () => {
+      if (saveIntervalRef.current) clearInterval(saveIntervalRef.current);
+      quillInstanceRef.current = null;
+    };
+  }, [socketConnection, docId]);
+
+  // Title change handler
+  const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const newTitle = event.target.value;
+    setTitle(newTitle);
+    socketConnection?.emit("update-title", newTitle);
+  };
+  // Reflect title changes in real time
+  useEffect(() => {
+    if (!socketConnection) return;
+
+    const handleTitleUpdate = (newTitle: string) => {
+      setTitle(newTitle);
+    };
+
+    socketConnection.on("document-title-updated", handleTitleUpdate);
+
+    return () => {
+      socketConnection.off("document-title-updated", handleTitleUpdate);
+    };
+  }, [socketConnection]);
+  // Get user ID and username from server
+  useEffect(() => {
+    if (!socketConnection) return;
+
+    socketConnection.on("user-info", ({ id, username }) => {
+      setUserId(id);
+    });
+
+    return () => {
+      socketConnection.off("user-info");
+    };
+  }, [socketConnection]);
+
+  // Receive active users list when someone joins
+  useEffect(() => {
+    if (!socketConnection || !userId) return;
+
+    const handler = (users: Array<{ userId: string; username: string }>) => {
+      // Filter out current user and ensure unique entries
+      const filtered = users.filter((u) => u.userId !== userId);
+      setActiveUsers(filtered);
+    };
+
+    socketConnection.on("active-users", handler);
+
+    return () => {
+      socketConnection.off("active-users", handler);
+    };
+  }, [socketConnection, userId]);
+
+  // Update cursor rendering effect
+  useEffect(() => {
+    if (!quillInstanceRef.current || !cursorsLayerRef.current) return;
+
+    const quill = quillInstanceRef.current;
+    const cursorsLayer = cursorsLayerRef.current;
+
+    // Get positions relative to the editor container
+    const editorRect = quill.container.getBoundingClientRect();
+    const contentRect = quill.root.getBoundingClientRect();
+    const scrollY = quill.root.scrollTop;
+    //const scrollX = quill.root.scrollLeft;
+
+    // Clear previous cursors
+    cursorsLayer.innerHTML = "";
+
+    userCursors?.forEach(({ username, cursorIndex, color }) => {
+      try {
+        const bounds = quill.getBounds(cursorIndex);
+        if (!bounds) {
+          console.warn("No bounds for cursor index:", cursorIndex);
+          return;
+        }
+
+        // Calculate final position with scroll offset
+        const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
+        const finalLeft = bounds.left - 1;
+
+        // Create cursor element
+        const cursorEl = document.createElement("div");
+        cursorEl.className = "cursor-indicator";
+        Object.assign(cursorEl.style, {
+          position: "absolute",
+          backgroundColor: color,
+          width: "2px",
+          height: `${bounds.height}px`,
+          left: `${finalLeft}px`,
+          top: `${finalTop}px`,
+          transition: "left 0.1s, top 0.1s",
+        });
+
+        // Add username label
+        const label = document.createElement("div");
+        label.textContent = username;
+        Object.assign(label.style, {
+          position: "absolute",
+          top: "-20px",
+          left: "2px",
+          backgroundColor: color,
+          color: "white",
+          padding: "2px 5px",
+          borderRadius: "3px",
+          fontSize: "12px",
+          whiteSpace: "nowrap",
+        });
+
+        cursorEl.appendChild(label);
+        cursorsLayer.appendChild(cursorEl);
+      } catch (error) {
+        console.error("Error rendering cursor:", error);
+      }
+    });
+  }, [userCursors]);
+
+  // Add event listener for window resize
+  useEffect(() => {
+    window.addEventListener("resize", debouncedResizeHandler.current);
+    return () => {
+      window.removeEventListener("resize", debouncedResizeHandler.current);
+    };
+  }, [debouncedResizeHandler]);
+
+  return (
+    <div className="max-w-full container documentEditor">
+      <div className="documentHeader">
+        <input
+          type="text"
+          value={title}
+          onChange={handleTitleChange}
+          className="docTitle"
+        />{" "}
+        <div className="activeUsers">
+          <h3>Active Editors</h3>
+          <ul>
+            {activeUsers?.map((user) => (
+              <li
+                key={user.userId}
+                style={{ color: createColorForUser(user.username) }}
+              >
+                {user.username}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="editor">
+        <div ref={editorRef}></div>
+        <div className="cursors-layer" ref={cursorsLayerRef}></div>
+      </div>
+    </div>
+  );
+}

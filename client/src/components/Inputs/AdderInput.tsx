@@ -20,7 +20,7 @@ const AdderInput: FC<AdderInputProps> = ({
           className="label-reg text-lms-black-600 py-3 outline-none border-none bg-transparent w-full focus:outline-none focus:border-none focus:bg-transparent"
           {...props}
         />
-        <Button text="Add" appearanceType="normal" onClick={handleAddObject} />
+        <Button text="Add" appearance="normal" onClick={handleAddObject} />
       </div>
       <div className="bg-white/10 outline-white/50 outline-2 p-2 w-full shadow-medium rounded-lg flex flex-wrap gap-4 aspect-[16/7] overflow-y-scroll no-scrollbar relative inner-shadow-md">
         {objects.map((object, index) => (

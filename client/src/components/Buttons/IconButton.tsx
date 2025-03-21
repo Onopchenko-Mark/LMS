@@ -39,7 +39,7 @@ const IconButton: React.FC<IconButtonProps> = ({
   return (
     <button
       onClick={onClick}
-      className={`h-fit w-fit p-1.5 bg-white/60 rounded shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:bg-white/80 active:scale-95 ${className}`}
+      className={`h-fit w-fit p-1.5 bg-white/60 rounded shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:bg-white/80 active:scale-95 button-hover-effect ${className}`}
       aria-label={ariaLabel || icon}
     >
       <Icon color="var(--purple-600)" />

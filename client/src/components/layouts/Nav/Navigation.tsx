@@ -4,11 +4,12 @@ import {
   ChartBarBig as ManageCoursesIcon,
   Book as CoursesInIcon,
   Compass as ExploreCoursesIcon,
+  FileCode as CodeEditorIcon,
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
 import NavElement, { NavElementProps } from "../../NavElement";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "./ProfileModal";
@@ -38,6 +39,12 @@ const NavElements: Record<string, NavElementProps> = {
     active: false,
     url: "/exploreCourses",
   },
+  editor: {
+    label: "Code Editor",
+    Icon: CodeEditorIcon,
+    active: false,
+    url: "/codeEditor",
+  },
 } as const;
 
 type NavElementNames = keyof typeof NavElements;
@@ -48,10 +55,11 @@ const pagesMap: Record<NavElementUrl, NavElementNames> = {
   "/currentCourses": "in",
   "/manageCourses": "manage",
   "/exploreCourses": "explore",
+  "/codeEditor": "editor",
 };
 
 const Navigation = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [selected, setSelected] = useState<NavElementNames>("in");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
@@ -67,7 +75,7 @@ const Navigation = () => {
 
   const navElementOrder: NavElementNames[] = collapsed
     ? [selected]
-    : ["in", "manage", "explore"];
+    : ["in", "manage", "explore", "editor"];
 
   const onNavElementClick = (element: NavElementNames) => {
     setSelected(element);
@@ -77,6 +85,8 @@ const Navigation = () => {
           ? "currentCourses"
           : element === "manage"
           ? "manageCourses"
+          : element === "editor"
+          ? "codeEditor"
           : "exploreCourses"
       }`
     );
@@ -148,7 +158,7 @@ const Navigation = () => {
           <IconButton icon="settings" onClick={() => setIsProfileOpen(true)} />
         </div>
         {/* NAVIGATION OPTIONS */}
-        <div className="w-full h-fit relative justify-end items-end gap-3 inline-flex flex-col">
+        <div className="w-[16vw] h-fit relative justify-end items-end gap-3 inline-flex flex-col">
           <nav className="absolute -left-8 top-0 cursor-pointer">
             {collapsed ? (
               <ChevronUp
@@ -182,7 +192,7 @@ const Navigation = () => {
       <LinkButton text={"Log In"} href="/login" />
       <Button
         text={"Sign Up"}
-        appearanceType={"hollow"}
+        appearance={"hollow"}
         onClick={() => router.push("/signup")}
       />
     </nav>
