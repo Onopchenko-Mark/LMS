@@ -1,8 +1,9 @@
 "use client";
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { LANGUAGE_CONFIG, CodeLanguage } from "./constants";
+import api from "@/utils/axiosInstance";
 
 export interface CodeEditorState {
   language: CodeLanguage;
@@ -15,6 +16,9 @@ export interface CodeEditorState {
   handleMount: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
   getCode: () => string;
   runCode: () => Promise<void>;
+  saveCode: () => Promise<void>;
+  loadSavedCode: () => Promise<void>;
+  loadedCode: string | null; // Add loadedCode to the interface
 }
 
 const EditorContext = createContext<CodeEditorState | null>(null);
@@ -32,6 +36,7 @@ export const EditorContextProvider = ({
   const [editor, setEditor] = useState<editor.IStandaloneCodeEditor | null>(
     null
   );
+  const [loadedCode, setLoadedCode] = useState<string | null>(null); // State for loaded code
 
   // FUNCTIONS
   const getCode = () => editor?.getValue() || "";
@@ -98,11 +103,69 @@ export const EditorContextProvider = ({
   ) => {
     setEditor(editor);
     setMonaco(monaco);
+    loadSavedCode(); // Load saved code when the editor mounts
   };
 
-  useEffect(() => {
-    // TODO: fetch info from server
-  }, []);
+  const saveCode = async () => {
+    const codeToSave = getCode();
+    try {
+      const response = await api.post("/save-code", {
+        language: language,
+        code: codeToSave,
+      });
+
+      if (response.status === 200) {
+        console.log("Code saved:", response.data.message);
+      } else {
+        console.error(
+          "Error saving code:",
+          response.data?.error || "Failed to save code"
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Error saving code:",
+        error instanceof Error ? error.message : "Network error"
+      );
+    }
+  };
+
+  const loadSavedCode = async () => {
+    try {
+      const response = await api.get("/saved-code");
+
+      if (response.status === 200) {
+        const data = response.data;
+        if (data.savedCode) {
+          setLoadedCode(data.savedCode); // Set the loaded code in the state
+        }
+        if (
+          data.savedLanguage &&
+          LANGUAGE_CONFIG.hasOwnProperty(data.savedLanguage)
+        ) {
+          setLanguage(data.savedLanguage);
+        } else if (data.savedLanguage) {
+          console.warn(
+            `Saved language "${data.savedLanguage}" is not in LANGUAGE_CONFIG.`
+          );
+        }
+      } else {
+        console.error(
+          "Error loading saved code:",
+          response.data?.error || "Failed to load saved code"
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Error loading saved code:",
+        (error instanceof Error &&
+          "response" in error &&
+          (error as any).response?.data?.error) ||
+          (error instanceof Error && error.message) ||
+          "Network error"
+      );
+    }
+  };
 
   return (
     <EditorContext.Provider
@@ -116,6 +179,9 @@ export const EditorContextProvider = ({
         handleMount,
         getCode,
         runCode,
+        saveCode,
+        loadSavedCode,
+        loadedCode, // Expose loadedCode to the context
       }}
     >
       {children}

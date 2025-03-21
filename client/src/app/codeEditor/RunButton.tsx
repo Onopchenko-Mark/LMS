@@ -12,7 +12,7 @@ const RunButton = () => {
 
   return (
     <div
-      className="z-50 h-fit w-fit rounded-lg bg-lms-purple-500 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 cursor-pointer py-2 px-3"
+      className="h-fit w-fit rounded-lg bg-lms-purple-500 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 cursor-pointer py-2 px-3"
       onClick={handleRun}
     >
       <div className="relative flex items-center gap-2">

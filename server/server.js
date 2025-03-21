@@ -1,5 +1,9 @@
 import "dotenv/config";
-import { connectToDatabase } from "./db/dbConfig.js";
+import {
+  connectToDatabase,
+  disconnectFromDatabase,
+  dropDatabase,
+} from "./db/dbConfig.js";
 import express from "express";
 import cors from "cors";
 import { createServer } from "http";
@@ -43,19 +47,19 @@ async function startServer() {
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
 
-  // Debug traffic
-  // app.use(function (req, res, next) {
-  //   if (process.env.NODE_ENV != "test?") {
-  //     console.log(
-  //       "Server logs: HTTP ",
-  //       req.method,
-  //       req.url,
-  //       req.body,
-  //       req.session.user
-  //     );
-  //   }
-  //   next();
-  // });
+  // debug traffic
+  app.use(function (req, res, next) {
+    if (process.env.NODE_ENV == "test") {
+      console.log(
+        "Server logs: HTTP ",
+        req.method,
+        req.url,
+        req.body,
+        req.session.user
+      );
+    }
+    next();
+  });
 
   // Setup Socket server with CORS for frontend communication
   const http = createServer(app);
@@ -70,11 +74,20 @@ async function startServer() {
   // Initialize Socket.io event handling for docs collabs
   setupSocket(io, sessionConfig); // Initialize socket handling
 
-  http.listen(PORT, function (err) {
-    if (err) console.log(err);
-    else {
-      // Database connection
-      connectToDatabase();
+  //for integration debug only
+  app.get("/integration/", async function (req, res, next) {
+    if (process.env.NODE_ENV == "test") {
+      await dropDatabase();
+      console.log("database dropped");
+    }
+    return res.json();
+  });
+
+  http.listen(PORT, async function (err) {
+    if (err) {
+      console.log(err);
+    } else {
+      await connectToDatabase();
       console.log("HTTP server on http://localhost:%s", PORT);
     }
   });

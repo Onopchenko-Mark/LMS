@@ -6,10 +6,9 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
-import api from "@/utils/axiosInstance";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { addModuleToCourse } from "../../moduleService";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
 
 const AddModuleButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);

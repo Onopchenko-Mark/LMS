@@ -2,6 +2,7 @@ import { Router } from "express";
 import { UserModel } from "../models/userSchema.js";
 import bcrypt from "bcrypt";
 import multer from "multer";
+import isAuthenticated from "../Middlewares/isAuthenticated.js";
 
 const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'images/profiles' with random names
 import fs from "fs";
@@ -202,7 +203,60 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
     res.status(200).json({ message: "Profile updated successfully!" });
   } catch (error) {
     console.log(error);
-    res.status(500).json({ error: "Failed to update profile." });
+    res.status(500).json({ message: "Failed to update profile." });
+  }
+});
+
+// CODE EDITOR features
+// Apply the authentication middleware to the save-code route
+router.post("/save-code", isAuthenticated, async (req, res) => {
+  try {
+    const { language, code } = req.body;
+    const userId = req.session.user._id;
+
+    if (!language || !code) {
+      return res
+        .status(400)
+        .json({ message: "Language and code are required." });
+    }
+
+    const updatedUser = await UserModel.findOneAndUpdate(
+      { _id: userId },
+      { savedCode: code, savedLanguage: language },
+      { new: true }
+    );
+
+    if (updatedUser) {
+      res.json({
+        message: `Code for ${language} saved successfully for user ${userId}`,
+      });
+    } else {
+      res.status(404).json({ error: "User not found." });
+    }
+  } catch (error) {
+    console.error("Error saving code to user model:", error);
+    res.status(500).json({ message: "Failed to save code." });
+  }
+});
+
+// API endpoint to retrieve saved code for a user
+router.get("/saved-code", isAuthenticated, async (req, res) => {
+  try {
+    const userId = req.session.user._id;
+
+    const user = await UserModel.findById(userId);
+
+    if (user) {
+      res.json({
+        savedCode: user.savedCode,
+        savedLanguage: user.savedLanguage,
+      });
+    } else {
+      res.status(404).json({ message: "User not found." });
+    }
+  } catch (error) {
+    console.error("Error retrieving saved code:", error);
+    res.status(500).json({ message: "Failed to retrieve saved code." });
   }
 });
 

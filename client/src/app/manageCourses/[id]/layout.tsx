@@ -92,6 +92,7 @@ const CourseInstructorViewContent = ({
         handleAxiosError({ response });
         setStatusUpdateError(`Failed to update course status to ${newStatus}.`);
       }
+      /* eslint-disable @typescript-eslint/no-explicit-any */
     } catch (error: any) {
       handleAxiosError(error);
       setStatusUpdateError(error.message || "An unexpected error occurred.");
