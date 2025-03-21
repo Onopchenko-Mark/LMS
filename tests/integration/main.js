@@ -9,12 +9,36 @@ import "chromedriver";
  * 3. run integration "npm run integration"   (in the server/tests/integration directory) (remember npm install before)
  * 4. terminate server and client
  * //TODO:combine 4 steps into 1 script in the future?
+ * note: due to caching issues(?), if the test hangs initially, you have to manually click some elements to refresh.
  */
 
-//initalize
+// initalize
 let driver = await new Builder().forBrowser("chrome").build(); // initialize chrome driver
 await driver.manage().window().maximize(); // maximize the browser window for consistency
 await driver.get("http://localhost:8080/integration"); // erase database
+// run simple tests
+await signupTest("simple", "simple@test.com", "simple@test.com");
+await createCourseTest(
+  "simpletitle1",
+  "simpledescription1",
+  0,
+  "Public",
+  "Beginner",
+  true,
+  ["reqA, reqB, reqC"]
+);
+await publishCourseTest(1, 1, "simpletitle1");
+await editPublicCourseTest(
+  1,
+  "simpletitle1edited",
+  "simpledescription1edited",
+  123,
+  "Public",
+  "Advanced",
+  false
+);
+await addAnncounementPublicCourseTest(1, "simpleannouncement1", "simplecontent1");
+await signoutTest("simple");
 // run basic tests
 await signupTest("user1", "user1@test.com", "user1@test.com");
 await signoutTest("user1");
@@ -41,7 +65,7 @@ await updateUserInformationTest(
 );
 await signoutTest("user2edited");
 await loginTest("user3@test.com", "user3@test.com");
-//run course tests
+// run course tests
 await createCourseTest(
   "title1",
   "description1",
@@ -99,10 +123,10 @@ await editPublicCourseTest(
   "Intermediate",
   false
 );
-//run announcement tests
+// run announcement tests
 await addAnncounementPublicCourseTest(1, "announcement1", "content1");
 await addAnncounementPublicCourseTest(2, "announcement2", "content2");
-//run document tests
+//TODO: run document tests, course explore page after modules get implemented
 
 // clean up
 setTimeout(cleanup, 3000);
@@ -294,6 +318,11 @@ async function createCourseTest(
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -367,6 +396,11 @@ async function publishCourseTest(courseIndex, courseIndexUpdated, courseTitle) {
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -377,8 +411,8 @@ async function publishCourseTest(courseIndex, courseIndexUpdated, courseTitle) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -395,8 +429,8 @@ async function publishCourseTest(courseIndex, courseIndexUpdated, courseTitle) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndexUpdated +
-            "]/div/div/div[2]/h3"
+          courseIndexUpdated +
+          "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -421,6 +455,11 @@ async function draftPublicCourseTest(
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -431,8 +470,8 @@ async function draftPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -449,8 +488,8 @@ async function draftPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-            courseIndexUpdated +
-            "]/div/div/div[2]/h3"
+          courseIndexUpdated +
+          "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -475,6 +514,11 @@ async function archivePublicCourseTest(
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -485,8 +529,8 @@ async function archivePublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -503,8 +547,8 @@ async function archivePublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[3]/div/div[" +
-            courseIndexUpdated +
-            "]/div/div/div[2]/h3"
+          courseIndexUpdated +
+          "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -529,6 +573,11 @@ async function unarchiveCourseTest(
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -539,8 +588,8 @@ async function unarchiveCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[3]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -557,8 +606,8 @@ async function unarchiveCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[2]/div/div[" +
-            courseIndexUpdated +
-            "]/div/div/div[2]/h3"
+          courseIndexUpdated +
+          "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -587,6 +636,11 @@ async function editPublicCourseTest(
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -597,8 +651,8 @@ async function editPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -661,6 +715,11 @@ async function editPublicCourseTest(
     await confirmEditButton.click();
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -671,8 +730,8 @@ async function editPublicCourseTest(
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndex +
-            "]/div/div/div[2]/h3"
+          courseIndex +
+          "]/div/div/div[2]/h3"
         )
       ),
       10000
@@ -693,6 +752,11 @@ async function addAnncounementPublicCourseTest(courseIndex, title, content) {
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
     let courseManagementElement = await driver.wait(
       until.elementLocated(By.xpath("/html/body/div[1]/div[2]/div[2]")),
       10000
@@ -703,8 +767,8 @@ async function addAnncounementPublicCourseTest(courseIndex, title, content) {
       until.elementLocated(
         By.xpath(
           "/html/body/div[2]/div[1]/div/div[" +
-            courseIndex +
-            "]/div/div/div[4]/a"
+          courseIndex +
+          "]/div/div/div[4]/a"
         )
       ),
       10000
@@ -764,6 +828,11 @@ async function test() {
   try {
     // navigate to home page
     await driver.get("http://localhost:3000/");
+    let dropdownElement = await driver.wait(
+      until.elementLocated(By.xpath("/html/body/div[1]/div[2]/nav")),
+      10000
+    );
+    await dropdownElement.click();
   } catch (error) {
     console.error(error);
     console.log("login " + email + " ❌");
