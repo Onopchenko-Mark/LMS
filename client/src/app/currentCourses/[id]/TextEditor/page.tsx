@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import "quill/dist/quill.snow.css";
-import type Quill from "quill";
+import Quill, { Range as QuillRange, Delta } from "quill"; // Import Range as QuillRange and Delta
 import "./TextEditorStyling.css";
 
 const SAVE_INTERVAL = 1000;
@@ -39,7 +39,10 @@ function createColorForUser(username: string): string {
   return colorPalette[userHash % colorPalette.length];
 }
 
-function debounce<T extends (...args: any) => void>(fn: T, delay: number) {
+function debounce<T extends (...args: unknown[]) => void>(
+  fn: T,
+  delay: number
+) {
   let timeout: NodeJS.Timeout;
   return (...args: Parameters<T>) => {
     clearTimeout(timeout);
@@ -72,16 +75,23 @@ export default function DocumentEditor() {
   const forceCursorReRender = useCallback(() => {
     setUserCursors((prevCursors) => [...(prevCursors || [])]); // Create a new array to trigger re-render
   }, []);
+
   // Debounced resize handler
   const debouncedResizeHandler = useRef(debounce(forceCursorReRender, 200));
-
+  const [currentUserCursorIndex, setCurrentUserCursorIndex] =
+    useState<number>(0);
   // Add event listener for window resize
   useEffect(() => {
-    window.addEventListener("resize", debouncedResizeHandler.current);
+    const resizeHandler = debouncedResizeHandler.current;
+
+    window.addEventListener("resize", resizeHandler);
+
     return () => {
-      window.removeEventListener("resize", debouncedResizeHandler.current);
+      window.removeEventListener("resize", resizeHandler);
     };
   }, [debouncedResizeHandler]);
+
+  const isQuillInitialized = useRef(false);
 
   // Socket connection setup
   useEffect(() => {
@@ -114,7 +124,7 @@ export default function DocumentEditor() {
       socket.disconnect();
       setSocketConnection(null);
     };
-  }, [serverUrl]);
+  }, []);
 
   // Keep track of errors
   useEffect(() => {
@@ -132,7 +142,14 @@ export default function DocumentEditor() {
 
   // Quill initialization and document handling
   useEffect(() => {
-    if (!editorRef.current || !socketConnection) return;
+    // Initialize only when socket is connected and Quill is not already initialized
+    if (
+      !editorRef.current ||
+      !socketConnection?.connected ||
+      isQuillInitialized.current
+    ) {
+      return;
+    }
 
     const initializeEditor = async () => {
       const Quill = (await import("quill")).default;
@@ -145,21 +162,24 @@ export default function DocumentEditor() {
       quill.setText("Loading...");
       quillInstanceRef.current = quill;
 
+      isQuillInitialized.current = true; // Mark as initialized
       const emitCursorUpdate = (index: number) => {
         socketConnection.emit("update-cursor", index, docId);
       };
 
-      const selectionHandler = (range: any) => {
-        console.log("selectionHandler CALLED - Range:", range);
+      const selectionHandler = (range: QuillRange | null) => {
         const index = range?.index ?? 0;
-        console.log("Cursor position:", index);
-        emitCursorUpdate(index);
+        console.log("Your Cursor position:", index);
+        setCurrentUserCursorIndex(index); // Update your own cursor index
+        emitCursorUpdate(index); // Still emit for others
       };
 
-      const textHandler = (_delta: any, _old: any, source: string) => {
+      const textHandler = (_delta: Delta, _old: Delta, source: string) => {
         if (source === "user") {
           const range = quillInstanceRef.current?.getSelection();
-          range && emitCursorUpdate(range.index);
+          if (range) {
+            emitCursorUpdate(range.index);
+          }
         }
       };
 
@@ -180,12 +200,19 @@ export default function DocumentEditor() {
 
       // receive-cursors handler
       socketConnection.on("receive-cursors", (cursors) => {
-        const filtered = cursors.filter((c: any) => c.userId !== userId);
+        const filtered = cursors.filter(
+          (c: { userId: string; username: string; cursorIndex: number }) =>
+            c.userId !== userId
+        );
+
         setUserCursors(
-          filtered.map((c: any) => ({
-            ...c,
-            color: createColorForUser(c.username),
-          }))
+          filtered.map(
+            (c: { userId: string; username: string; cursorIndex: number }) => ({
+              ...c,
+
+              color: createColorForUser(c.username),
+            })
+          )
         );
       });
 
@@ -230,8 +257,9 @@ export default function DocumentEditor() {
     return () => {
       if (saveIntervalRef.current) clearInterval(saveIntervalRef.current);
       quillInstanceRef.current = null;
+      isQuillInitialized.current = false;
     };
-  }, [socketConnection, docId]);
+  }, [socketConnection, docId, userId]);
 
   // Title change handler
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -257,7 +285,7 @@ export default function DocumentEditor() {
   useEffect(() => {
     if (!socketConnection) return;
 
-    socketConnection.on("user-info", ({ id, username }) => {
+    socketConnection.on("user-info", ({ id }) => {
       setUserId(id);
     });
 
@@ -293,8 +321,6 @@ export default function DocumentEditor() {
     // Get positions relative to the editor container
     const editorRect = quill.container.getBoundingClientRect();
     const contentRect = quill.root.getBoundingClientRect();
-    const scrollY = quill.root.scrollTop;
-    //const scrollX = quill.root.scrollLeft;
 
     // Clear previous cursors
     cursorsLayer.innerHTML = "";
@@ -347,13 +373,97 @@ export default function DocumentEditor() {
     });
   }, [userCursors]);
 
-  // Add event listener for window resize
+  // For Resizing issues
   useEffect(() => {
-    window.addEventListener("resize", debouncedResizeHandler.current);
-    return () => {
-      window.removeEventListener("resize", debouncedResizeHandler.current);
-    };
-  }, [debouncedResizeHandler]);
+    const handler = debouncedResizeHandler.current; // Store current ref value
+
+    if (handler) {
+      window.addEventListener("resize", handler);
+      return () => {
+        window.removeEventListener("resize", handler);
+      };
+    }
+  }, []); // No dependencies needed since ref doesn't trigger re-renders
+
+  // To render the current users cursor
+  useEffect(() => {
+    if (
+      !quillInstanceRef.current ||
+      !cursorsLayerRef.current ||
+      userId === null
+    ) {
+      return;
+    }
+
+    const quill = quillInstanceRef.current;
+    const cursorsLayer = cursorsLayerRef.current;
+    const editorRect = quill.container.getBoundingClientRect();
+    const contentRect = quill.root.getBoundingClientRect();
+
+    // Remove any previous current user cursor
+    const previousCurrentUserCursor = cursorsLayer.querySelector(
+      `.cursor-indicator[data-user-id="${userId}"]`
+    );
+
+    if (previousCurrentUserCursor) {
+      previousCurrentUserCursor.remove();
+    }
+
+    try {
+      // Get the current selection range
+      const selection = quill.getSelection();
+      if (selection) {
+        const bounds = quill.getBounds(selection.index);
+
+        if (bounds) {
+          const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
+          const finalLeft = bounds.left - 1;
+          const yourColor = "#800080"; // You can choose a specific color
+          const cursorEl = document.createElement("div");
+
+          cursorEl.className = "cursor-indicator";
+          cursorEl.dataset.userId = userId;
+
+          Object.assign(cursorEl.style, {
+            position: "absolute",
+            backgroundColor: yourColor,
+            width: "2px",
+            height: `${bounds.height}px`,
+            left: `${finalLeft}px`,
+            top: `${finalTop}px`,
+            transition: "left 0.1s, top 0.1s",
+            zIndex: "10",
+          });
+
+          const label = document.createElement("div");
+          label.textContent = "You";
+
+          Object.assign(label.style, {
+            position: "absolute",
+            top: "-20px",
+            left: "2px",
+            backgroundColor: yourColor,
+            color: "white",
+            padding: "2px 5px",
+            borderRadius: "3px",
+            fontSize: "12px",
+            whiteSpace: "nowrap",
+          });
+
+          cursorEl.appendChild(label);
+          cursorsLayer.appendChild(cursorEl);
+        }
+      }
+    } catch (error) {
+      console.error("Error rendering your cursor:", error);
+    }
+  }, [
+    currentUserCursorIndex,
+    quillInstanceRef,
+    cursorsLayerRef,
+    userId,
+    userCursors,
+  ]);
 
   return (
     <div className="max-w-full container documentEditor">
