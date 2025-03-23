@@ -1,11 +1,10 @@
 "use client";
-import IconButton from "@/components/Buttons/IconButton";
+
 import React, { useState } from "react";
 import AddButton from "./AddButton";
 import Modal from "@/components/layouts/Modal";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Button from "@/components/Buttons/Button";
-import api from "@/utils/axiosInstance";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Module from "@/schema/module.types";
 import toast from "react-hot-toast";

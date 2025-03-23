@@ -93,6 +93,7 @@ export const EditorContextProvider = ({
       setOutput(output.trim());
     } catch (error) {
       setError("An error occurred while running the code");
+      console.error(error);
     }
     setIsRunning(false);
   };
@@ -158,11 +159,7 @@ export const EditorContextProvider = ({
     } catch (error) {
       console.error(
         "Error loading saved code:",
-        (error instanceof Error &&
-          "response" in error &&
-          (error as any).response?.data?.error) ||
-          (error instanceof Error && error.message) ||
-          "Network error"
+        error instanceof Error ? error.message : "Network error"
       );
     }
   };
