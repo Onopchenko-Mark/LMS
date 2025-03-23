@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { useAuth } from "@/AuthContext";
-import TextInput from "@/components/Inputs/TextInput";
 import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";

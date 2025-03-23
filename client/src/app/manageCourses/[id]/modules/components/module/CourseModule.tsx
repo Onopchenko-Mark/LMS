@@ -1,7 +1,6 @@
 "use client";
 import Module from "@/schema/module.types";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import ModuleMaterial from "../material/ModuleMaterial";
 import { useState } from "react";
 import AddActivityButton from "../material/AddActivityButton";
 import AddFileButton from "../material/AddFileButton";
@@ -13,7 +12,7 @@ type ModuleProps = {
 };
 
 const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
-  const { title, description, activities, files } = module;
+  const { title, description, files } = module;
 
   const [chevronDown, setChevronDown] = useState<boolean>(true);
 

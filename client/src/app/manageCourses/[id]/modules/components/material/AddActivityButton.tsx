@@ -6,7 +6,6 @@ import Input from "@/components/Inputs/Input";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Button from "@/components/Buttons/Button";
 import Activity from "@/schema/activity.types";
-import { addActivityToModule } from "../../moduleService";
 import toast from "react-hot-toast";
 
 const AddActivityButton = () => {
@@ -31,7 +30,7 @@ const AddActivityModal: React.FC<AddMaterialModalProps> = ({
   setIsModalOpen,
 }) => {
   const [files, setFiles] = useState<File[]>([]);
-  const [activityType, setActivityType] = useState<Activity["type"]>("Quiz");
+  const [, setActivityType] = useState<Activity["type"]>("Quiz");
 
   const handleAddActivity = async () => {
     // TODO: Implement this function once the API route is ready

@@ -26,7 +26,7 @@ const CourseModules = () => {
     };
 
     if (course) fetchModules();
-  }, []);
+  }, [course]);
 
   if (loadingModules)
     return (
