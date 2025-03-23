@@ -1,6 +1,6 @@
 import { Announcement } from "./announcement.types";
-import { Assignment } from "./assignment.types";
-import { Module } from "./module.types";
+import  Assignment  from "./assignment.types";
+import  Module  from "./module.types";
 import { User } from "./user.types";
 
 // Course object sent to the backend when creating a new course
