@@ -26,28 +26,30 @@ const ManagePage = () => {
 
   return (
     <div className="p-page flex flex-col gap-24">
-      {/* title */}
-      <h1>Courses You Manage</h1>
+      <div>
+        {/* title */}
+        <h1>Courses You Manage</h1>
 
-      <div className="">
-        <h3>Published Courses</h3>
+        <div className="">
+          <h3>Published Courses</h3>
 
-        <div className="w-full h-fit grid grid-cols-3 gap-6">
-          {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
-            publishedCourses.map((course, index) => {
-              return (
-                <div key={index}>
-                  <Card type="manage" course={course} onDelete={refetch} />
-                </div>
-              );
-            })
-          ) : (
-            <div>No published courses yet.</div> // Render something if empty?
-          )}
+          <div className="w-full h-fit grid grid-cols-3 gap-6">
+            {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
+              publishedCourses.map((course, index) => {
+                return (
+                  <div key={index}>
+                    <Card type="manage" course={course} onDelete={refetch} />
+                  </div>
+                );
+              })
+            ) : (
+              <div>No published courses yet.</div> // Render something if empty?
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="">
+      <div>
         <h3>Draft Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">
@@ -58,11 +60,13 @@ const ManagePage = () => {
               </div>
             );
           })}
-          <NewCourseButton />
+          <div className="min-h-[50vh]">
+            <NewCourseButton />
+          </div>
         </div>
       </div>
 
-      <div className="">
+      <div>
         <h3>Archived Courses</h3>
 
         <div className="w-full h-fit grid grid-cols-3 gap-6">

@@ -50,11 +50,11 @@ const TestFile = () => {
   // Function to render files based on their type
   const renderFiles = (files: File[]) => {
     return files.map((file) => {
-      const fileExtension = file.filename?.split(".").pop()?.toLowerCase();
+      const fileExtension = file.filename.split(".").pop()!.toLowerCase();
       const isPlainText = file.contentType === "text/plain";
       const isPDF = fileExtension === "pdf";
       const isImage = ["jpg", "jpeg", "png", "gif", "webp"].includes(
-        fileExtension || ""
+        fileExtension
       );
 
       return (
@@ -64,7 +64,7 @@ const TestFile = () => {
             <pre>
               <code>
                 <iframe
-                  src={`http://localhost:8080${file.url}`}
+                  src={`http://localhost:8080${file.url}`} // Adjust URL to include backend port
                   width="80%"
                   height="500px"
                   style={{ border: "none" }}
@@ -87,7 +87,7 @@ const TestFile = () => {
                   ) : (
                     <Image
                       src={`http://localhost:8080${file.url}`}
-                      alt={file.filename || "Image"}
+                      alt={file.filename}
                       width={128}
                       height={128}
                     />
