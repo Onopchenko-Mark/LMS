@@ -1,4 +1,3 @@
-// server/models/assignmentSchema.js
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
@@ -13,8 +12,20 @@ const assignmentSchema = new Schema({
     required: true,
   },
 
-  grade: { type: Number },
-  files: { type: String }, // FIGURE OUT LATER
+  total: { type: Number, required: true},
+  weight: {type: Number },
+  files: [
+    {
+      type: Schema.Types.ObjectId,
+      ref: "File",
+    },
+  ],
+  grades: [
+    {
+      type: Schema.Types.ObjectId,
+      ref: "Grade",
+    },
+  ],
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

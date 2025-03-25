@@ -10,7 +10,7 @@ import { fileTypeFromBuffer } from "file-type";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } }) //limit to 10MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 10MB per file
   .array("files", 5); // limit to 5 files at a time
 
 const handleFileUpload = (req, res, next) => {
@@ -19,7 +19,7 @@ const handleFileUpload = (req, res, next) => {
       if (err.code === "LIMIT_FILE_SIZE") {
         return res
           .status(400)
-          .json({ message: "A file exceeds the 10MB size limit." });
+          .json({ message: "A file exceeds the 16MB size limit." });
       }
       if (err.code === "LIMIT_UNEXPECTED_FILE") {
         return res
@@ -50,10 +50,10 @@ async function courseExists(req, res, next) {
   next();
 }
 
-// Either uses courseId or announcementId, given that AT LEAST one is provided
+// Either uses courseId or moduleId, given that AT LEAST one is provided
 async function isInstructor(req, res, next) {
   try {
-    const { courseId, moduleId } = req.params; // Accepts either courseId or announcementId
+    const { courseId, moduleId } = req.params; // Accepts either courseId or moduleId
     const userId = req.session.user._id;
 
     let course = null;
@@ -62,7 +62,7 @@ async function isInstructor(req, res, next) {
     if (courseId) {
       course = await CourseModel.findById(courseId);
     }
-    // If moduleId is provided, fetch the announcement and its associated course
+    // If moduleId is provided, fetch the module and its associated course
     else if (moduleId) {
       const module = await ModuleModel.findById(moduleId);
       if (module) {
@@ -77,7 +77,7 @@ async function isInstructor(req, res, next) {
     if (!course.instructor.equals(userId)) {
       return res
         .status(403)
-        .json({ message: "You are not authorized to modify announcements" });
+        .json({ message: "You are not authorized to modify modules." });
     }
 
     next();
@@ -301,7 +301,7 @@ router.get("/files/download/:fileId", async (req, res) => {
 
 // GET: Get a single module by ID within a course
 router.get(
-  "/:courseId/:moduleId",
+  "/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   inCourse,
@@ -362,7 +362,6 @@ router.get(
   inCourse,
   async (req, res) => {
     const { courseId } = req.params;
-    const bucket = getGridFSBucket();
 
     try {
       const modules = await ModuleModel.find({ course: courseId })
@@ -414,7 +413,7 @@ router.get(
 
 // PATCH: Edit a module's information
 router.patch(
-  "/:courseId/:moduleId",
+  "/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -598,7 +597,7 @@ router.delete(
 
 // DELETE: Delete a module and associated files
 router.delete(
-  "/:courseId/:moduleId",
+  "/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isInstructor,
