@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
+import { GradeModel } from "./gradeSchema.js";  // Ensure Grade schema is registered, otherwise error
 
 const assignmentSchema = new Schema({
   title: { type: String, required: true },

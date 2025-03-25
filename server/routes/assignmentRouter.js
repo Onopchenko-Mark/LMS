@@ -115,6 +115,7 @@ async function inCourse(req, res, next) {
 }
 
 // POST: Create a new assignment in a course and add any files sent
+// dueDate: String should be sent from frontend in format "YYYY-MM-DDTHH:MM:SS"
 router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpload,async (req, res) => {
         const { courseId } = req.params;
         const { title, description, dueDate, total, weight } = req.body;
@@ -135,15 +136,17 @@ router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpl
         try {
             const assignment = new AssignmentModel({
                 title,
-                description,
-                dueDate: dueDate ? new Date(dueDate) : undefined,
+                description: description || "",
+                dueDate: dueDate ? new Date(dueDate+"-04:00") : undefined,
                 course: courseId,
                 total,
-                weight,
+                weight: weight || 0,
                 grades: [],
                 files: [],
             });
             await assignment.save();
+            // console.log(new Date(dueDate+"-04:00"));
+            // console.log(new Date(dueDate));
 
             if (req.files) {
                 const assignFiles = [];
@@ -197,7 +200,7 @@ router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpl
                 await assignment.save();
             }
 
-            course.modules.push(assignment._id);
+            course.assignments.push(assignment._id);
             await course.save();
 
             return res.status(201).json(assignment);

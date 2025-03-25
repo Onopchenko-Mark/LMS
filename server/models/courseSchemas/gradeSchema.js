@@ -5,7 +5,7 @@ const gradeSchema = new Schema({
   mark: { type: Number, required: true },
   comments: [{
     comment: { type: String, required: true },
-    date: { type: Date, default: Date.now }, // Automatically stores the timestamp
+    date: { type: Date, default: Date.now },
   }],
 
   assignment: {
