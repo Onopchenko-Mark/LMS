@@ -28,12 +28,11 @@ const InputComponents = {
 };
 
 const Input: React.FC<InputProps> = ({
-  label,
   extendedLabel,
   description,
   ...props
 }) => {
-  const { type, name, required } = props;
+  const { label, type, name, required } = props;
   const InputComponent = InputComponents[type] as React.FC<typeof props>;
 
   return (

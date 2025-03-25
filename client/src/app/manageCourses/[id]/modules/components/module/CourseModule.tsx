@@ -1,10 +1,18 @@
 "use client";
 import Module from "@/schema/module.types";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
+import { SetStateAction, useState } from "react";
 import AddActivityButton from "../material/AddActivityButton";
 import AddFileButton from "../material/AddFileButton";
 import ModuleFile from "../material/ModuleFile";
+import IconButton from "@/components/Buttons/IconButton";
+import Input from "@/components/Inputs/Input";
+import api from "@/utils/axiosInstance";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import toast from "react-hot-toast";
+import handleAxiosError from "@/utils/handleAxiosError";
+import Modal from "@/components/layouts/Modal";
+import Button from "@/components/Buttons/Button";
 
 type ModuleProps = {
   index: number;
@@ -12,74 +20,207 @@ type ModuleProps = {
 };
 
 const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
+  const { course, fetchCourse } = useCourseContext();
   const { title, description, files } = module;
 
   const [chevronDown, setChevronDown] = useState<boolean>(true);
+
+  // Edit mode states
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [editTitle, setEditTitle] = useState<string>(title);
+  const [editDescription, setEditDescription] = useState<string>(description);
+
+  // Confirmation state for deleting a module (Are you sure you want to delete this module?)
+  const [deletingModule, setDeletingModule] = useState<boolean>(false);
 
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
   };
 
+  const toggleEditMode = async () => {
+    if (editMode && (title !== editTitle || description !== editDescription)) {
+      // Save changes
+      try {
+        await api.patch(`/modules/${course?._id}/${module._id}`, {
+          title: editTitle,
+          description: editDescription,
+        });
+        toast.success(`Module ${title} updated successfully!`);
+        fetchCourse(course?._id || "");
+      } catch (error) {
+        handleAxiosError(error);
+      }
+    }
+    setEditMode(!editMode);
+  };
+
+  const deleteModule = async () => {
+    try {
+      await api.delete(`/modules/${course?._id}/${module._id}`);
+      toast.success(`Module ${title} deleted successfully!`);
+      fetchCourse(course?._id || "");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
   return (
-    <div className="flex flex-col h-fit w-full gap-0 relative">
-      {/* TOP SECTION */}
-      <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
-        {/* TITLE */}
-        <div className="flex gap-4 w-full justify-start items-center">
-          <h3>{index}</h3>
-          <h3>{title}</h3>
+    <>
+      {deletingModule && (
+        <DeleteModuleModal
+          moduleTitle={title}
+          handleClose={() => setDeletingModule(false)}
+          deleteModule={deleteModule}
+        />
+      )}
+      <div className="flex flex-col h-fit w-full gap-0 relative">
+        {/* EDITING ICONS */}
+
+        {/* TOP SECTION */}
+        <div className="w-full h-fit flex justify-between gap-4 px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
+          {/* TITLE */}
+          <div className="flex gap-8 w-full justify-start items-center">
+            <h3>{index}</h3>
+            {editMode ? (
+              <div className="relative w-full h-fit flex items-center">
+                <Input
+                  name={`title-${index}`}
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+                {title !== editTitle && (
+                  <div
+                    className="absolute right-4 top-0 bottom-0
+                flex justify-center items-center"
+                  >
+                    <Undo
+                      color="var(--purple-600)"
+                      onClick={() => setEditTitle(title)}
+                      size={24}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <h3>{title}</h3>
+            )}
+          </div>
+
+          <div className="flex gap-4 items-center ">
+            {/* EDIT MODULE BUTTON */}
+            {editMode ? (
+              <IconButton icon={"check"} onClick={toggleEditMode} />
+            ) : (
+              <IconButton icon={"edit"} onClick={toggleEditMode} />
+            )}
+            {/* DELETE MODULE BUTTON */}
+            <IconButton
+              icon={"archive"}
+              onClick={() => setDeletingModule(true)}
+            />
+            {
+              /* TOGGLE MODULE EXPANDED/COLLAPSED*/
+              chevronDown ? (
+                <ChevronDown
+                  color="var(--black-200)"
+                  size={28}
+                  onClick={toggleChevron}
+                />
+              ) : (
+                <ChevronUp
+                  color="var(--black-200)"
+                  size={28}
+                  onClick={toggleChevron}
+                />
+              )
+            }
+          </div>
         </div>
 
         {
-          /* TOGGLE */
+          /* INFO SECTION */
           chevronDown ? (
-            <ChevronDown
-              color="var(--black-200)"
-              size={28}
-              onClick={toggleChevron}
-            />
+            <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
+              {editMode ? (
+                <div className="relative w-full h-fit flex items-center">
+                  <Input
+                    name={`description-${index}`}
+                    type="text"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                  />
+                  {description !== editDescription && (
+                    <div
+                      className="absolute right-4 top-0 bottom-0
+                flex justify-center items-center"
+                    >
+                      <Undo
+                        color="var(--purple-600)"
+                        onClick={() => setEditDescription(title)}
+                        size={24}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="label-sm w-full">{description}</div>
+              )}
+
+              <div className="flex flex-col gap-4 w-full">
+                {/* ACTIVITIES ARRAY */}
+                <div className="label-sm text-lms-purple-500">Activities</div>
+                <div className="flex gap-4 w-full flex-wrap items-center">
+                  {/* {activities.map((activity, index) => (
+                  // <ModuleMaterial material={activity} key={index} />
+                ))} */}
+                  <AddActivityButton />
+                </div>
+
+                {/* FILES ARRAY */}
+                <div className="label-sm text-lms-purple-500">Files</div>
+                <div className="flex gap-4 w-full flex-wrap items-center">
+                  {files.map((file, index) => (
+                    <ModuleFile module={module} file={file} key={index} />
+                  ))}
+                  <AddFileButton module={module} />
+                </div>
+              </div>
+            </div>
           ) : (
-            <ChevronUp
-              color="var(--black-200)"
-              size={28}
-              onClick={toggleChevron}
-            />
+            <></>
           )
         }
       </div>
-
-      {
-        /* INFO SECTION */
-        chevronDown ? (
-          <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
-            <div className="label-sm w-full">{description}</div>
-
-            <div className="flex flex-col gap-4 w-full">
-              {/* ACTIVITIES ARRAY */}
-              <div className="label-sm text-lms-purple-500">Activities</div>
-              <div className="flex gap-4 w-full flex-wrap items-center">
-                {/* {activities.map((activity, index) => (
-                  // <ModuleMaterial material={activity} key={index} />
-                ))} */}
-                <AddActivityButton />
-              </div>
-
-              {/* FILES ARRAY */}
-              <div className="label-sm text-lms-purple-500">Files</div>
-              <div className="flex gap-4 w-full flex-wrap items-center">
-                {files.map((file, index) => (
-                  <ModuleFile module={module} file={file} key={index} />
-                ))}
-                <AddFileButton module={module} />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <></>
-        )
-      }
-    </div>
+    </>
   );
 };
 
 export default CourseModule;
+
+type DeleteModuleModalProps = {
+  moduleTitle: string;
+  handleClose: () => void;
+  deleteModule: () => void;
+};
+
+const DeleteModuleModal = ({
+  moduleTitle,
+  handleClose,
+  deleteModule,
+}: DeleteModuleModalProps) => {
+  return (
+    <Modal
+      title={"Delete Module?"}
+      handleClose={handleClose}
+      footer={<Button text={"Delete Module"} onClick={deleteModule} />}
+    >
+      <div className="label text-center">
+        Are you sure you want to delete the module{" "}
+        <span className="label-bold">{moduleTitle}</span>?<br />
+        This action cannot be undone!
+      </div>
+    </Modal>
+  );
+};
