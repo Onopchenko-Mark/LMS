@@ -371,10 +371,10 @@ router.get("/:courseId",isAuthenticated,courseExists,inCourse,async (req, res) =
                         })
                     );
 
-                    // Return the module with the file details included
+                    // Return the assignment with the file details included
                     return {
                         ...assignm.toObject(),
-                        files: filesWithData, // Add the file data (with GridFS details) to the module
+                        files: filesWithData, // Add the file data (with GridFS details) to the assignment
                     };
                 })
             );
@@ -387,58 +387,72 @@ router.get("/:courseId",isAuthenticated,courseExists,inCourse,async (req, res) =
     }
 );
 
-// PATCH: Edit a module's information
+// PATCH: Edit an assignment's information
 router.patch(
     "/:courseId/:assignmentId",
     isAuthenticated,
     courseExists,
     isInstructor,
     async (req, res) => {
-        const { courseId, moduleId } = req.params;
-        const { title, description } = req.body;
+        const { courseId, assignmentId } = req.params;
+        const { title, description, dueDate, total, weight } = req.body;
+        // console.log(title, description, dueDate, total, weight);
+
+        const findDupAssign = await AssignmentModel.findOne({
+            title,
+            course: courseId,
+        });
+
+        if (findDupAssign)
+            return res
+                .status(409)
+                .json({ message: `Assignment with title '${title}' already exists` });
 
         try {
-            const module = await ModuleModel.findOne({
-                _id: moduleId,
+            const assignment = await AssignmentModel.findOne({
+                _id: assignmentId,
                 course: courseId,
             });
 
-            if (!module) {
-                return res.status(404).json({ message: "Module not found" });
+            if (!assignment) {
+                return res.status(404).json({ message: "Assignment not found" });
             }
 
-            module.title = title || module.title;
-            module.description = description || module.description;
+            assignment.title = title || assignment.title;
+            assignment.description = description || assignment.description;
+            assignment.dueDate = dueDate ? new Date(dueDate) : assignment.dueDate;
+            assignment.total = total || assignment.total;
+            assignment.weight = weight || assignment.weight;
 
-            await module.save();
-            return res.status(200).json(module);
+            await assignment.save();
+            return res.status(200).json(assignment);
         } catch (error) {
             console.error(error);
-            return res.status(500).json({ message: "Error updating module" });
+            return res.status(500).json({ message: "Error updating assignment" });
         }
     }
 );
 
-// PATCH: Add/replace files in the module
+// PATCH: Add/replace files in the assignment
 router.patch(
-    "/editFiles/:courseId/:moduleId",
+    "/editFiles/:courseId/:assignmentId",
     isAuthenticated,
     courseExists,
     isInstructor,
     handleFileUpload,
     async (req, res) => {
-        const { courseId, moduleId, fileId } = req.params;
+        const { courseId, assignmentId, fileId } = req.params;
 
         try {
-            const module = await ModuleModel.findOne({
-                _id: moduleId,
+            const assignment = await AssignmentModel.findOne({
+                _id: assignmentId,
                 course: courseId,
             });
 
-            if (!module) {
+            if (!assignment) {
                 return res
                     .status(404)
-                    .json({ message: "Add/replace file: Module not found" });
+                    .json({ message: "Add/replace file: Assignment not found" });
             }
 
             if (!req.files)
@@ -450,9 +464,9 @@ router.patch(
 
             for (const file of uploadedFiles) {
                 const existingFile = await FileModel.findOne({
-                    _id: { $in: module.files }, // Check only within this module's files
+                    _id: { $in: assignment.files }, // Check only within this assignment's files
                     filename: file.originalname, // Match by filename
-                    "location.refId": moduleId,  // Ensure it's within the same module
+                    "location.refId": assignmentId,  // Ensure it's within the same assignment
                 });
 
                 // If file with the same name exists, replace it
@@ -460,7 +474,7 @@ router.patch(
                     // console.log("---dupe file found");
                     await bucket.delete(existingFile.fileId);
 
-                    module.files = module.files.filter(
+                    assignment.files = assignment.files.filter(
                         (fileId) => !fileId.equals(existingFile._id)
                     );
 
@@ -501,51 +515,51 @@ router.patch(
                 const newFile = new FileModel({
                     filename: originalname,
                     uploadedBy: req.session.user._id,
-                    location: { type: "module", refId: module._id },
+                    location: { type: "assignment", refId: assignment._id },
                     fileId: uploadStream.id, // GridFS file id
                 });
 
                 await newFile.save();
-                module.files.push(newFile._id);
+                assignment.files.push(newFile._id);
             }
 
-            await module.save();
-            return res.status(200).json(module);
+            await assignment.save();
+            return res.status(200).json(assignment);
         } catch (error) {
             console.error(error);
-            return res.status(500).json({ message: "Error updating module" });
+            return res.status(500).json({ message: "Error updating assignment files" });
         }
     }
 );
 
-// PATCH: Delete a file from a module
+// DELETE: Delete a file from an assignment
 router.delete(
-    "/editFiles/:courseId/:moduleId/:fileId",
+    "/editFiles/:courseId/:assignmentId/:fileId",
     isAuthenticated,
     courseExists,
     isInstructor,
     async (req, res) => {
-        const { courseId, moduleId, fileId } = req.params;
+        const { courseId, assignmentId, fileId } = req.params;
 
         try {
-            const module = await ModuleModel.findOne({
-                _id: moduleId,
+            const assignment = await AssignmentModel.findOne({
+                _id: assignmentId,
                 course: courseId,
             });
 
-            if (!module) {
+            if (!assignment) {
                 return res
                     .status(404)
-                    .json({ message: "Delete file: Module not found" });
+                    .json({ message: "Delete file: Assignment not found" });
             }
 
-            const fileRef = module.files.find(
+            const fileRef = assignment.files.find(
                 (file) => file.toString() == fileId.toString()
             );
             if (!fileRef) {
                 return res
                     .status(404)
-                    .json({ message: "Delete file: File not found in module" });
+                    .json({ message: "Delete file: File not found in assignment" });
             }
 
             const file = await FileModel.findOne({ _id: fileId });
@@ -557,16 +571,16 @@ router.delete(
             const bucket = getGridFSBucket();
             await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
 
-            module.files = module.files.filter(
+            assignment.files = assignment.files.filter(
                 (file) => file.toString() !== fileId.toString()
             );
             await FileModel.findByIdAndDelete(fileId);
 
-            await module.save();
-            return res.status(200).json({ message: "File deleted from module." });
+            await assignment.save();
+            return res.status(200).json({ message: "File deleted from assignment." });
         } catch (error) {
             console.error(error);
-            return res.status(500).json({ message: "Error updating module" });
+            return res.status(500).json({ message: "Error deleting assignment files" });
         }
     }
 );

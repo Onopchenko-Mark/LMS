@@ -544,7 +544,7 @@ router.patch(
 
 // PATCH: Delete a file from a module
 router.delete(
-  "/editFiles/:courseId/:moduleId/:fileId",
+  "/editFiles/:courseId/:assignmentId/:fileId",
   isAuthenticated,
   courseExists,
   isInstructor,
