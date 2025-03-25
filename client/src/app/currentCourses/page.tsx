@@ -31,7 +31,7 @@ export default function CoursesPage() {
         <h3>In Progress ({Array.isArray(courses) ? courses.length : 0})</h3>
 
         {Array.isArray(courses) ? (
-          <div className="w-full h-fit grid grid-cols-3 gap-6">
+          <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 gap-6">
             {courses.map((course, index) => (
               <div key={index}>
                 <Card

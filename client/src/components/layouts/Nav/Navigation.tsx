@@ -19,6 +19,7 @@ import { AxiosError } from "axios";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import Image from "next/image";
+import "./Navigation.css";
 
 const NavElements: Record<string, NavElementProps> = {
   in: {

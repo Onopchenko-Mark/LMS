@@ -33,7 +33,7 @@ const ManagePage = () => {
         <div className="">
           <h3>Published Courses</h3>
 
-          <div className="w-full h-fit grid grid-cols-3 gap-6">
+          <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
             {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
               publishedCourses.map((course, index) => {
                 return (
@@ -52,7 +52,7 @@ const ManagePage = () => {
       <div>
         <h3>Draft Courses</h3>
 
-        <div className="w-full h-fit grid grid-cols-3 gap-6">
+        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
           {draftCourses.map((course, index) => {
             return (
               <div key={index}>
@@ -69,7 +69,7 @@ const ManagePage = () => {
       <div>
         <h3>Archived Courses</h3>
 
-        <div className="w-full h-fit grid grid-cols-3 gap-6">
+        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 gap-6">
           {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
             archivedCourses
               .filter((course) => course.status === "Archived")

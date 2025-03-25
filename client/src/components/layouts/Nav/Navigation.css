@@ -1,0 +1,6 @@
+@media print {
+  /* Hiding elements for print */
+  #navigation {
+    display: none !important;
+  }
+}

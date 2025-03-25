@@ -148,3 +148,24 @@ body {
   position: relative;
   transition: left 0.05s linear, top 0.05s linear;
 }
+
+/* CSS of the printed document*/
+@page {
+  margin: 5rem 0;
+}
+
+@media print {
+  /* Hiding elements for print */
+  .documentHeader,
+  .activeUsers .editor .cursor-indicator {
+    display: none !important;
+  }
+  /* Hide the toolbar */
+  .container .ql-toolbar.ql-snow {
+    border: none;
+    display: none;
+  }
+  .cursor-indicator > div {
+    display: none !important;
+  }
+}

@@ -64,18 +64,13 @@ export default function LoginPage() {
             required
           />
 
-          <div className="flex flex-col gap-1 w-full">
-            <Input
-              type="password"
-              name="password"
-              label="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
-              Forgot Password?
-            </div>
-          </div>
+          <Input
+            type="password"
+            name="password"
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">
