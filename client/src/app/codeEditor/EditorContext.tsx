@@ -4,6 +4,8 @@ import { editor } from "monaco-editor";
 import { createContext, useContext, useState } from "react";
 import { LANGUAGE_CONFIG, CodeLanguage } from "./constants";
 import api from "@/utils/axiosInstance";
+import handleAxiosError from "@/utils/handleAxiosError";
+import toast from "react-hot-toast";
 
 export interface CodeEditorState {
   language: CodeLanguage;
@@ -68,29 +70,23 @@ export const EditorContextProvider = ({
           files: [{ content: code }],
         }),
       });
-      const data = await response.json();
 
+      const data = await response.json();
+      console.log(data);
       // API-level errors
       if (data.message) {
         setError(data.message);
-        return;
-      }
-
-      // compilation errors (for compiled languages like Java)
-      if (data.compile && data.compile.code) {
+      } else if (data.compile && data.compile.code) {
+        // compilation errors (for compiled languages like Java)
         setError(data.compile.stderr || data.compile.output);
-        return;
-      }
-
-      // runtime errors (for interpreted languages like Python)
-      if (data.run && data.run.code) {
+      } else if (data.run && data.run.code) {
+        // runtime errors (for interpreted languages like Python)
         setError(data.run.stderr || data.run.output);
-        return;
+      } else {
+        // execution successful
+        const output = data.run.output;
+        setOutput(output.trim());
       }
-
-      // execution successful
-      const output = data.run.output;
-      setOutput(output.trim());
     } catch (error) {
       setError("An error occurred while running the code");
       console.error(error);
@@ -110,24 +106,13 @@ export const EditorContextProvider = ({
   const saveCode = async () => {
     const codeToSave = getCode();
     try {
-      const response = await api.post("/save-code", {
+      await api.post("/save-code", {
         language: language,
         code: codeToSave,
       });
-
-      if (response.status === 200) {
-        console.log("Code saved:", response.data.message);
-      } else {
-        console.error(
-          "Error saving code:",
-          response.data?.error || "Failed to save code"
-        );
-      }
+      toast.success("Code saved successfully!");
     } catch (error) {
-      console.error(
-        "Error saving code:",
-        error instanceof Error ? error.message : "Network error"
-      );
+      handleAxiosError(error);
     }
   };
 
