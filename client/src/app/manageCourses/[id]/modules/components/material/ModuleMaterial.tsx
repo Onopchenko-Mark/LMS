@@ -23,7 +23,14 @@ const ModuleMaterial = ({
       onClick={handleClick}
     >
       <div className="absolute -top-2 -right-2 rounded-full w-4 h-4 bg-lms-purple-500">
-        <CloseIcon color="white" size={16} onClick={handleDelete} />
+        <CloseIcon
+          color="white"
+          size={16}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDelete();
+          }}
+        />
       </div>
       <Icon color="var(--purple-600)" />
       <div className="label-sm text-lms-purple-600">{title}</div>
