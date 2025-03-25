@@ -5,6 +5,8 @@ import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
+import { Compass } from "lucide-react";
+import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
 export default function CoursesPage() {
   const router = useRouter();
@@ -22,17 +24,19 @@ export default function CoursesPage() {
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
   return (
-    <div className="pt-[20vh] pb-[20vh] flex flex-col gap-24">
-      <header className="flex items-center justify-center flex-col gap-6">
-        <h1 className="text-center">Your Courses</h1>
+    <div className="p-page flex flex-col gap-24">
+      <header>
+        <h1>Your Courses</h1>
       </header>
 
-      <div className="ml-[10vw] mr-[10vw]">
-        <h3>In Progress ({Array.isArray(courses) ? courses.length : 0})</h3>
+      <div className="flex flex-col gap-4">
+        <h3 className="text-lms-purple-600">
+          In Progress {courses.length ? `(${courses.length})` : ""}
+        </h3>
 
-        {Array.isArray(courses) ? (
-          <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 gap-6">
-            {courses.map((course, index) => (
+        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
+          {Array.isArray(courses) && courses.length ? (
+            courses.map((course, index) => (
               <div key={index}>
                 <Card
                   type="current"
@@ -40,25 +44,35 @@ export default function CoursesPage() {
                   onClick={() => handleCourseClick(course._id)}
                 />
               </div>
-            ))}
-          </div>
-        ) : (
-          <div>No published courses yet.</div> // Render something if empty?
-        )}
+            ))
+          ) : (
+            <ExploreCourseButton router={router} />
+          )}
+        </div>
       </div>
 
+      {/*
       <div className="ml-[10vw] mr-[10vw]">
         <h3>Complete (0)</h3>
-      </div>
-
-      {/* <div className="fixed bottom-4 right-4">
-        <Button
-          text={"Create Course"}
-          type={"button"}
-          appearanceType={"normal"}
-          onClick={() => router.push("/createCourse")}
-        />
       </div> */}
     </div>
   );
 }
+
+// Renders if the user has no courses they are enrolled in
+const ExploreCourseButton = ({ router }: { router: AppRouterInstance }) => {
+  return (
+    <button
+      className="relative w-full h-full overflow-hidden rounded-xl shadow-medium border-2 border-lms-purple-600 cursor-pointer button-hover-effect min-h-[50vh]"
+      onClick={() => router.push("/exploreCourses")}
+    >
+      <Compass
+        className="text-lms-purple-600 absolute inset-0 m-auto"
+        size={64}
+      />
+      <div className="label text-lms-purple-600 flex items-end justify-center h-full w-full">
+        Find a Course to Join
+      </div>
+    </button>
+  );
+};
