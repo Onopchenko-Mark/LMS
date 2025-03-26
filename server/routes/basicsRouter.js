@@ -142,16 +142,16 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
       return res.status(404).json({ error: "User not found." });
     }
 
-    if (
-      typeof email !== "string" ||
-      !email.includes("@") ||
-      !/\.[^.]+$/.test(email.split("@")[1])
-    ) {
-      return res.status(400).json({ message: "Invalid email format." });
-    }
-
     // Update user profile data
     if (email) {
+      if (
+        typeof email !== "string" ||
+        !email.includes("@") ||
+        !/\.[^.]+$/.test(email.split("@")[1])
+      ) {
+        return res.status(400).json({ message: "Invalid email format." });
+      }
+
       let existingUser = await UserModel.findOne({ email: email }); // if email exists
       if (existingUser) {
         return res
