@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginPage from "../login/page";
-import { useAuth } from "@/AuthContext";
+import { useAuth } from "../../../AuthContext";
 import { useRouter } from "next/navigation";
 import "@testing-library/jest-dom";
 
@@ -9,7 +9,7 @@ jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
 }));
 
-jest.mock("@/contexts/AuthContext", () => ({
+jest.mock("../../../AuthContext", () => ({
   useAuth: jest.fn(),
 }));
 
