@@ -1,7 +1,0 @@
-{
-  "pull_request": {
-    "base": {
-      "ref": "main"
-    }
-  }
-}

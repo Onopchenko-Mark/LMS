@@ -1,12 +1,12 @@
-name: Build on Main Branch
+name: Run unit tests
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - main
 
 jobs:
-  build:
-    if: github.base_ref == 'main'
+  run-unit-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,6 +20,6 @@ jobs:
 
       - name: Install dependencies
         run: cd client && npm install
-
-      - name: Run build
-        run: cd client && npm run build
+  
+      - name: Run unit tests
+        run: cd client && npm run test
