@@ -116,7 +116,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
             )}
             {/* DELETE MODULE BUTTON */}
             <IconButton
-              icon={"archive"}
+              icon={"trash"}
               onClick={() => setDeletingModule(true)}
             />
             {

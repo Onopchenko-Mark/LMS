@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   Undo2 as Undo,
+  Trash2 as Trash,
 } from "lucide-react";
 import { FC, SVGProps } from "react";
 
@@ -21,7 +22,8 @@ type IconType =
   | "settings"
   | "bell"
   | "check"
-  | "undo";
+  | "undo"
+  | "trash";
 
 const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
   heart: Heart,
@@ -33,6 +35,7 @@ const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
   bell: Bell,
   check: Check,
   undo: Undo,
+  trash: Trash,
 };
 
 type IconButtonProps = {
