@@ -85,12 +85,6 @@ export default function SignupForm() {
             text={"Sign Up"}
             appearance={"normal"}
           />
-          <Button
-            type="submit"
-            className="w-full"
-            text={"Continue with Google"}
-            appearance={"hollow"}
-          />
         </div>
       </form>
     </div>

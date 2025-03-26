@@ -23,7 +23,11 @@ router.post("/signup/", async function (req, res, next) {
     }
     //check if valid email
     if (email) {
-      if (typeof email !== "string" || !email.includes("@")) {
+      if (
+        typeof email !== "string" ||
+        !email.includes("@") ||
+        !/\.[^.]+$/.test(email.split("@")[1])
+      ) {
         // Basic email validation
         return res.status(400).json({ message: "Invalid email format." });
       }
@@ -136,6 +140,14 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ error: "User not found." });
+    }
+
+    if (
+      typeof email !== "string" ||
+      !email.includes("@") ||
+      !/\.[^.]+$/.test(email.split("@")[1])
+    ) {
+      return res.status(400).json({ message: "Invalid email format." });
     }
 
     // Update user profile data
