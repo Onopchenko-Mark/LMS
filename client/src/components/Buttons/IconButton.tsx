@@ -1,5 +1,16 @@
 "use client";
-import { Heart, Pencil, X, Eye, Archive, Settings, Bell } from "lucide-react";
+import {
+  Heart,
+  Pencil,
+  X,
+  Eye,
+  Archive,
+  Settings,
+  Bell,
+  Check,
+  Undo2 as Undo,
+  Trash2 as Trash,
+} from "lucide-react";
 import { FC, SVGProps } from "react";
 
 type IconType =
@@ -9,7 +20,10 @@ type IconType =
   | "eye"
   | "archive"
   | "settings"
-  | "bell";
+  | "bell"
+  | "check"
+  | "undo"
+  | "trash";
 
 const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
   heart: Heart,
@@ -19,6 +33,9 @@ const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
   archive: Archive,
   settings: Settings,
   bell: Bell,
+  check: Check,
+  undo: Undo,
+  trash: Trash,
 };
 
 type IconButtonProps = {

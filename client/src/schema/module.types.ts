@@ -5,7 +5,7 @@ import File from "./file.types";
 export default interface Module {
   _id: string;
   title: string;
-  description?: string;
+  description: string;
   files: File[];
   activities: Activity[];
 }
