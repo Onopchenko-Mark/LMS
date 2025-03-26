@@ -9,6 +9,12 @@ jobs:
   run-unit-test:
     runs-on: ubuntu-latest
 
+    services:
+      mongodb:
+        image: mongo:latest
+        ports:
+          - 27017:27017
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,4 +28,6 @@ jobs:
         run: cd server && npm install
   
       - name: Run unit tests
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/lms
         run: cd server && npm run test
