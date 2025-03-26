@@ -15,7 +15,7 @@ const mockCourse: Course = {
     email: "",
     about: "about me section",
   },
-  status: "Public",
+  visibility: "Public",
   students: [],
   modules: [],
   assignments: [],
@@ -23,6 +23,7 @@ const mockCourse: Course = {
   updatedAt,
   price: "",
   prerequisites: [],
+  status: "Published",
 };
 
 describe("ManageCard", () => {
@@ -56,7 +57,7 @@ describe("ManageCard", () => {
     const studentCourse = { ...mockCourse, students: studentArr };
     render(<Card course={studentCourse} type="manage" />);
 
-    const students = screen.getByText(`${studentArr.length} students`);
+    const students = screen.getByText("2 students");
     expect(students).toBeInTheDocument();
   });
 });
