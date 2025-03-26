@@ -1,0 +1,74 @@
+"use client";
+import { useDropzone } from "react-dropzone";
+import {
+  FileBox as FileIcon,
+  Image as ImageIcon,
+  FileQuestion as OtherIcon,
+  X as CloseIcon,
+} from "lucide-react";
+
+type FileUploadProps = {
+  files: File[];
+  setFiles: React.Dispatch<React.SetStateAction<File[]>>;
+};
+
+const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
+  const onDrop = (acceptedFiles: File[]) => {
+    setFiles((prev) => [...prev, ...acceptedFiles]);
+  };
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    // accept: { "image/*": [] }, // Accept only specific file types
+  });
+
+  const handleDeleteFile = (e: React.MouseEvent<SVGSVGElement>, file: File) => {
+    e.stopPropagation();
+    setFiles((prev) => prev.filter((f) => f !== file));
+  };
+
+  return (
+    <div
+      {...getRootProps()}
+      className="w-full outline outline-lms-purple-500 p-8 rounded-lg text-center cursor-pointer flex flex-col gap-8"
+    >
+      <input {...getInputProps()} />
+
+      {isDragActive ? (
+        <div className="label">Drop the files here...</div>
+      ) : (
+        <div className="label-sm">
+          Drag & drop some files here, or click to select files
+        </div>
+      )}
+
+      {/* Display selected files */}
+      <ul className="w-full gap-2 flex flex-col items-start justify-start">
+        {files.map((file) => (
+          <li
+            className="w-full grid grid-cols-[1fr_6fr_1fr] gap-2 items-center bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-medium button-hover-effect p-2 rounded-md"
+            key={file.name}
+          >
+            {file.type.includes("image") ? (
+              <ImageIcon size={24} color="var(--purple-600)" />
+            ) : file.type.includes("pdf") ? (
+              <FileIcon size={24} color="var(--purple-600)" />
+            ) : (
+              <OtherIcon size={24} color="var(--purple-600)" />
+            )}
+            <div className="label-sm text-lms-purple-600 overflow-hidden whitespace-nowrap text-ellipsis text-start">
+              {file.name}
+            </div>
+            <CloseIcon
+              size={24}
+              color="var(--purple-600)"
+              onClick={(e) => handleDeleteFile(e, file)}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+export default FileUpload;

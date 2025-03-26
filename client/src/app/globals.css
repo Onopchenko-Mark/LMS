@@ -14,8 +14,7 @@
   --black-300: #323a60;
   --black-400: #2c3357;
   --black-500: #1c2345;
-  --black-600: #292e4a;
-
+  --black-600: #12162e;
   --success-green: #2fb359;
 
   /* DROP SHADOWS */
@@ -77,6 +76,6 @@ h3 {
   @apply before:content-[''] before:absolute before:inset-0 before:shadow-[inset_0px_0px_32px_rgba(255,255,255,0.9)] before:pointer-events-none;
 }
 
-.hover-effect {
+.button-hover-effect {
   @apply transition-all duration-300 ease-in-out hover:brightness-110 hover:scale-105;
 }

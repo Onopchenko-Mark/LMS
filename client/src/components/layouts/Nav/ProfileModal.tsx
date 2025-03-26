@@ -1,14 +1,13 @@
 "use client";
 import Button from "@/components/Buttons/Button";
 import IconButton from "@/components/Buttons/IconButton";
-import TextInput from "@/components/Inputs/TextInput";
-import TextArea from "@/components/Inputs/TextArea";
 import { Dispatch, SetStateAction, useState, useEffect } from "react";
 import api from "@/utils/axiosInstance";
 import { AxiosError } from "axios";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Image from "next/image";
+import Input from "@/components/Inputs/Input";
 
 interface UserProfileData {
   username: string;
@@ -180,14 +179,16 @@ const ProfileModal = ({
             onSubmit={onSubmit}
             className="w-full h-fit flex flex-col gap-4"
           >
-            <TextInput
+            <Input
+              type="text"
               name="name"
               placeholder={currentNameInputValue}
               label={"Name"}
               value={nameInputValue}
               onChange={(e) => setNameInputValue(e.target.value)}
             />
-            <TextInput
+            <Input
+              type="text"
               name="email"
               placeholder={currentEmailInputValue}
               label={"Email"}
@@ -195,7 +196,8 @@ const ProfileModal = ({
               onChange={(e) => setEmailInputValue(e.target.value)}
             />
 
-            <TextArea
+            <Input
+              type="textarea"
               label={"About You"}
               name={"about"}
               placeholder={currentAboutTextAreaValue}
@@ -205,7 +207,7 @@ const ProfileModal = ({
             />
           </form>
           <div className="w-full h-fit flex justify-center items-center gap-4">
-            <TextInput
+            <Input
               label={"Password"}
               name={"password"}
               required
@@ -221,16 +223,8 @@ const ProfileModal = ({
           </div>
         </div>
         <div className="w-full h-fit flex justify-center items-center gap-4">
-          <Button
-            text="Sign Out"
-            appearanceType="hollow"
-            onClick={handleLogout}
-          />
-          <Button
-            text="Save Changes"
-            appearanceType="normal"
-            onClick={onSubmit}
-          />
+          <Button text="Sign Out" appearance="hollow" onClick={handleLogout} />
+          <Button text="Save Changes" appearance="normal" onClick={onSubmit} />
         </div>
       </div>
     </div>

@@ -53,11 +53,7 @@ const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
       </div>
 
       {/* BUTTON SECTION */}
-      <Button
-        text={"Go to Class"}
-        onClick={onClick}
-        appearanceType={"normal"}
-      />
+      <Button text={"Go to Class"} onClick={onClick} appearance={"normal"} />
     </>
   );
 };

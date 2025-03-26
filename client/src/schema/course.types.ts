@@ -1,21 +1,19 @@
 import { Announcement } from "./announcement.types";
-import { Assignment } from "./assignment.types";
-import { Module } from "./module.types";
+import  Assignment  from "./assignment.types";
+import  Module  from "./module.types";
 import { User } from "./user.types";
 
-// This all the info sent to the backend when creating a new course
+// Course object sent to the backend when creating a new course
 export interface InitialCourseInfo {
   image: string;
   title: string;
   description: string;
   price: string;
   difficulty?: "Beginner" | "Intermediate" | "Advanced";
-  timing?: {
-    startDate?: string;
-    endDate?: string;
-  };
+  startDate?: string;
+  endDate?: string;
   prerequisites: string[];
-  status: "Public" | "Private" | "Draft" | "Archived";
+  visibility: "Public" | "Private";
 }
 // invitedStudents: string[];
 // invitedInstructors: string[];
@@ -29,6 +27,8 @@ export interface Course extends InitialCourseInfo {
   assignments: Assignment[];
   announcements: Announcement[];
   updatedAt: string;
+  // Additional visibility options are available for the instructor
+  status: "Published" | "Draft" | "Archived";
 }
 
 // TODO: add course review to course object
