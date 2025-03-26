@@ -357,7 +357,12 @@ describe("user post course tests", async () => {
   it("user create course", async () => {
     await agents[0]
       .post("/api/courses/")
-      .send({ title: "title1", description: "description1" })
+      .send({
+        title: "title1",
+        description: "description1",
+        visibility: "Public",
+        status: "Published",
+      })
       .then(async (res) => {
         expect(res.status).to.equal(201);
       });
@@ -367,13 +372,19 @@ describe("user post course tests", async () => {
         title: "title2",
         description: "description2",
         visibility: "Private",
+        status: "Published",
       })
       .then(async (res) => {
         expect(res.status).to.equal(201);
       });
     await agents[0]
       .post("/api/courses/")
-      .send({ title: "title3", description: "description3" })
+      .send({
+        title: "title3",
+        description: "description3",
+        visibility: "Public",
+        status: "Published",
+      })
       .then(async (res) => {
         expect(res.status).to.equal(201);
       });
@@ -382,7 +393,11 @@ describe("user post course tests", async () => {
   it("user create course fail duplicate title", async () => {
     await agents[0]
       .post("/api/courses/")
-      .send({ title: "title1", description: "description1" })
+      .send({
+        title: "title1",
+        description: "description1",
+        visibility: "Public",
+      })
       .then(async (res) => {
         expect(res.status).to.equal(400);
         expect(res.body.message).to.equal(
@@ -394,7 +409,7 @@ describe("user post course tests", async () => {
   it("user create course no description", async () => {
     await agents[0]
       .post("/api/courses/")
-      .send({ title: "title?" })
+      .send({ title: "title?", visibility: "Public" })
       .then(async (res) => {
         expect(res.status).to.equal(201);
       });
@@ -404,7 +419,7 @@ describe("user post course tests", async () => {
     await request
       .agent(app)
       .post("/api/courses/")
-      .send({ title: "title?" })
+      .send({ title: "title?", visibility: "Public" })
       .then(async (res) => {
         expect(res.status).to.equal(401);
         expect(res.body.message).to.equal("Unauthorized: Please sign in.");
@@ -425,7 +440,7 @@ describe("user get managing courses tests", async () => {
 
   it("get user2 with zero courses", async () => {
     await agents[1].get("/api/courses/managing").then(async (res) => {
-      expect(res.status).to.equal(204);
+      expect(res.body).to.deep.equal([]);
     });
   });
 
@@ -861,7 +876,7 @@ describe("user get enrolled courses tests", async () => {
 
   it("user1 get enrolled courses", async () => {
     await agents[0].get("/api/courses/enrolled").then(async (res) => {
-      expect(res.status).to.equal(204);
+      expect(res.body).to.deep.equal([]);
     });
   });
 
@@ -885,7 +900,7 @@ describe("test signout", async () => {
       expect(res.body.message).to.equal("Successfully signed out.");
     });
     await agents[0].get("/api/session").then(async (res) => {
-      expect(res.body.error).to.equal("Failed to get user information.");
+      expect(res.body.error).to.equal("User in not authenticated");
     });
   });
 
@@ -894,7 +909,7 @@ describe("test signout", async () => {
       expect(res.body.message).to.equal("Successfully signed out.");
     });
     await agents[1].get("/api/session").then(async (res) => {
-      expect(res.body.error).to.equal("Failed to get user information.");
+      expect(res.body.error).to.equal("User in not authenticated");
     });
   });
 });
