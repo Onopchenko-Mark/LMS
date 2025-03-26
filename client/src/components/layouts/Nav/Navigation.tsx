@@ -134,7 +134,7 @@ const Navigation = () => {
       )}
       {/* Navigation */}
       <div
-        className="fixed top-4 right-4 h-fit w-full flex-col justify-end items-end gap-6 inline-flex z-40"
+        className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40"
         id="navigation"
       >
         {/* PROFILE SECTION */}
