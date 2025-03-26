@@ -71,7 +71,7 @@ const AddFileModal = ({ setIsModalOpen, module }: AddMaterialModalProps) => {
   return (
     <Modal
       title="Add Files"
-      setIsModalOpen={setIsModalOpen}
+      handleClose={() => setIsModalOpen(false)}
       footer={
         <Button
           text="Add to Module"

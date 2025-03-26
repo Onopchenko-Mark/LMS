@@ -19,6 +19,8 @@ import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Module from "@/schema/module.types";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
+import { SetStateAction, useState } from "react";
+import FileView from "./FileView";
 
 type ModuleFileProps = {
   file: File;
@@ -28,12 +30,12 @@ type ModuleFileProps = {
 const ModuleFile = ({ file, module }: ModuleFileProps) => {
   const { course, fetchCourse } = useCourseContext();
   const { filename, contentType } = file;
+  const [isViewing, setIsViewing] = useState(false);
 
   const FileIcon = contentTypeIcons[contentType] || DefaultFileIcon;
 
   const handleViewFile = async () => {
-    // TODO: implement file viewing
-    console.log(`Viewing file: ${filename}`);
+    setIsViewing(true);
   };
 
   const handleDeleteFile = async () => {
@@ -51,18 +53,21 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
   };
 
   return (
-    <ModuleMaterial
-      title={filename}
-      Icon={FileIcon}
-      handleClick={handleViewFile}
-      handleDelete={handleDeleteFile}
-    />
+    <>
+      {isViewing && <FileView file={file} setIsViewing={setIsViewing} />}
+      <ModuleMaterial
+        title={filename}
+        Icon={FileIcon}
+        handleClick={handleViewFile}
+        handleDelete={handleDeleteFile}
+      />
+    </>
   );
 };
 
 export default ModuleFile;
 
-// Ensure this is defined before usage
+// Icons for different file types
 const contentTypeIcons: Record<string, React.FC> = {
   "text/plain": FileText,
   "text/html": FileCode,

@@ -6,7 +6,7 @@ import {
 } from "react";
 
 type BaseProps = {
-  label: string;
+  label?: string;
   name: string;
   required?: boolean;
   extendedLabel?: string;

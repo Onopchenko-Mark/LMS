@@ -2,7 +2,7 @@ import IconButton from "../Buttons/IconButton";
 
 type ModalProps = {
   title: string;
-  setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  handleClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
 };
@@ -10,7 +10,7 @@ type ModalProps = {
 // Modal wrapper to standardize the look and feel of modals
 const Modal: React.FC<ModalProps> = ({
   title,
-  setIsModalOpen,
+  handleClose,
   children,
   footer,
 }) => {
@@ -25,7 +25,7 @@ const Modal: React.FC<ModalProps> = ({
       <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
         {/* CLOSES THE MODAL */}
         <IconButton
-          onClick={() => setIsModalOpen(false)}
+          onClick={handleClose}
           icon={"close"}
           className="absolute top-4 right-4"
         />
