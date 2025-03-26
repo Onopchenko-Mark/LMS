@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
-import NavElement, { NavElementProps } from "../../NavElement";
+import NavElement, { NavElementProps } from "./NavElement";
 import { useAuth } from "@/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
@@ -133,7 +133,10 @@ const Navigation = () => {
         />
       )}
       {/* Navigation */}
-      <div className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40">
+      <div
+        className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40"
+        id="navigation"
+      >
         {/* PROFILE SECTION */}
         <div className="self-stretch justify-end items-center gap-8 inline-flex">
           <div className="justify-start items-center gap-2 flex">
