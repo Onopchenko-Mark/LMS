@@ -19,7 +19,6 @@ import { AxiosError } from "axios";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import Image from "next/image";
-import "./Navigation.css";
 
 const NavElements: Record<string, NavElementProps> = {
   in: {
@@ -134,7 +133,10 @@ const Navigation = () => {
         />
       )}
       {/* Navigation */}
-      <div className="fixed top-4 right-4 h-fit w-full flex-col justify-end items-end gap-6 inline-flex z-40">
+      <div
+        className="fixed top-4 right-4 h-fit w-full flex-col justify-end items-end gap-6 inline-flex z-40"
+        id="navigation"
+      >
         {/* PROFILE SECTION */}
         <div className="self-stretch justify-end items-center gap-8 inline-flex">
           <div className="justify-start items-center gap-2 flex">

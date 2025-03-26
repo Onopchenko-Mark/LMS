@@ -54,7 +54,6 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
     <>
       {/* INTERACTION ICONS */}
       <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton icon={"eye"} />
         <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
       </div>
 

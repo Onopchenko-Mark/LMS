@@ -1,4 +1,3 @@
-import IconButton from "../Buttons/IconButton";
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
 import Button from "../Buttons/Button";
@@ -16,7 +15,6 @@ const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
     <>
       <div className="absolute top-4 right-4">
         <div className="relative">
-          <IconButton icon={"bell"} />
           {/* <div className="absolute -top-2 -right-2 rounded-full shadow-small h-6 aspect-square bg-[#CE3ED1] content-center ">
             <div className="text-center label-sm font-medium text-white">
 

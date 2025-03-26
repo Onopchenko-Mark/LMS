@@ -157,7 +157,10 @@ body {
 @media print {
   /* Hiding elements for print */
   .documentHeader,
-  .activeUsers .editor .cursor-indicator {
+  .activeUsers
+    .editor
+    .cursor-indicator
+    .nextjs-static-indicator-toast-wrapper {
     display: none !important;
   }
   /* Hide the toolbar */
@@ -166,6 +169,11 @@ body {
     display: none;
   }
   .cursor-indicator > div {
+    display: none !important;
+  }
+
+  /* Hiding elements for print */
+  #navigation {
     display: none !important;
   }
 }

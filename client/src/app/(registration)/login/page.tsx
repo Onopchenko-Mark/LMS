@@ -80,12 +80,6 @@ export default function LoginPage() {
             text={"Log In"}
             appearance={"normal"}
           />
-          <Button
-            type="submit"
-            className="w-full"
-            text={"Continue with Google"}
-            appearance={"hollow"}
-          />
         </div>
       </form>
     </div>
