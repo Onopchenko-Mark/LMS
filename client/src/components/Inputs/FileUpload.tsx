@@ -1,5 +1,5 @@
 "use client";
-import { useDropzone } from "react-dropzone";
+import { Accept, useDropzone } from "react-dropzone";
 import {
   FileBox as FileIcon,
   Image as ImageIcon,
@@ -10,16 +10,24 @@ import {
 type FileUploadProps = {
   files: File[];
   setFiles: React.Dispatch<React.SetStateAction<File[]>>;
+  maxFiles?: number;
+  acceptedFiles?: Accept;
 };
 
-const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
+const FileUpload: React.FC<FileUploadProps> = ({
+  files,
+  setFiles,
+  maxFiles,
+  acceptedFiles,
+}) => {
   const onDrop = (acceptedFiles: File[]) => {
     setFiles((prev) => [...prev, ...acceptedFiles]);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    // accept: { "image/*": [] }, // Accept only specific file types
+    maxFiles, // Limit number of files
+    accept: acceptedFiles, // Accept only specific file types
   });
 
   const handleDeleteFile = (e: React.MouseEvent<SVGSVGElement>, file: File) => {
@@ -38,7 +46,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
         <div className="label">Drop the files here...</div>
       ) : (
         <div className="label-sm">
-          Drag & drop some files here, or click to select files
+          Drag & drop files here, or click to select files
         </div>
       )}
 

@@ -16,6 +16,7 @@ import getSessionConfig from "./controllers/session.js"; // Import the function
 import { Server as SocketIOServer } from "socket.io"; // Import Socket.IO
 import setupSocket from "./Sockets/documentSockets.js";
 import moduleRouter from "./routes/moduleRouter.js";
+import exerciseRouter from "./routes/exerciseRouter.js";
 
 // Load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
@@ -46,6 +47,7 @@ async function startServer() {
   app.use("/api/announcements", announcementRouter);
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
+  app.use("/api/exercises", exerciseRouter);
 
   // debug traffic
   app.use(function (req, res, next) {

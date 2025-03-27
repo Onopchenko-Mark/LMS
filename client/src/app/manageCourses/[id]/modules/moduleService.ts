@@ -1,3 +1,4 @@
+import { CodeLanguage } from "@/app/codeEditor/constants";
 import Activity from "@/schema/activity.types";
 import api from "@/utils/axiosInstance";
 
@@ -31,25 +32,34 @@ export const addModuleToCourse = async (
 };
 
 // Add an activity to a module
-export const addActivityToModule = async (
+export const addExerciseToModule = async (
   courseId: string,
   moduleId: string,
   title: string,
   description: string,
-  type: Activity["type"],
-  files: File[]
+  language: CodeLanguage,
+  starterCodeFile: File,
+  testingCodeFile: File
 ) => {
+  if (!starterCodeFile || !testingCodeFile) {
+    throw new Error("Both starter code and testing code files are required");
+  }
   const formData = new FormData();
+  formData.append("courseId", courseId);
+  formData.append("moduleId", moduleId);
   formData.append("title", title);
   formData.append("description", description);
-  formData.append("type", type);
+  formData.append("language", language);
+  formData.append("starterCode", starterCodeFile);
+  formData.append("testingCode", testingCodeFile);
 
-  // Append files to the FormData object
-  files.forEach((file) => {
-    formData.append("files", file);
+  const response = await api.post("/exercises/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
   });
 
-  // TODO: Implement this route on the server
+  return response.data;
 };
 
 // Upload files to a module

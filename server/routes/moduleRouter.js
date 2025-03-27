@@ -3,44 +3,44 @@ import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { getGridFSBucket } from "../db/dbConfig.js";
+import isAuthenticated from "../Middlewares/isAuthenticated.js";
+import uploadFile from "../utils/uploadFile.js";
 import multer from "multer";
 import mongoose from "mongoose";
-import mime from "mime-types";
-import { fileTypeFromBuffer } from "file-type";
+import { populateActivities } from "../controllers/activity.controller.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
 const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } }) //limit to 10MB per file
   .array("files", 5); // limit to 5 files at a time
 
-const handleFileUpload = (req, res, next) => {
-  upload(req, res, (err) => {
-    if (err instanceof multer.MulterError) {
-      if (err.code === "LIMIT_FILE_SIZE") {
-        return res
-          .status(400)
-          .json({ message: "A file exceeds the 10MB size limit." });
+const handleMulterFileUpload = (req, res, next) => {
+  try {
+    upload(req, res, (err) => {
+      if (err instanceof multer.MulterError) {
+        const errorMessages = {
+          LIMIT_FILE_SIZE: "A file exceeds the 10MB size limit.",
+          LIMIT_UNEXPECTED_FILE: "Too many files uploaded: max 5.",
+        };
+        return res.status(400).json({
+          message: errorMessages[err.code] || "Multer error occurred.",
+        });
       }
-      if (err.code === "LIMIT_UNEXPECTED_FILE") {
-        return res
-          .status(400)
-          .json({ message: "Too many files uploaded: max 5." });
-      }
-    } else if (err) {
-      return res
-        .status(500)
-        .json({ message: "File upload error.", error: err.message });
-    }
-    next();
-  });
-};
 
-// check if user is logged in or not
-function isAuthenticated(req, res, next) {
-  if (!req.session.user)
-    return res.status(401).json({ message: "Unauthorized: Please sign in." });
-  next();
-}
+      if (err) {
+        return res
+          .status(500)
+          .json({ message: "File upload error.", error: err.message });
+      }
+
+      next();
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Unexpected server error.", error: error.message });
+  }
+};
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {
@@ -119,7 +119,7 @@ router.post(
   isAuthenticated,
   courseExists,
   isInstructor,
-  handleFileUpload,
+  handleMulterFileUpload,
   async (req, res) => {
     const { courseId } = req.params;
     const { title, description } = req.body;
@@ -128,7 +128,6 @@ router.post(
       title,
       course: courseId,
     });
-    const bucket = getGridFSBucket();
     const moduleFiles = [];
 
     if (!title) {
@@ -151,53 +150,13 @@ router.post(
       // console.log("passed module save");
       if (req.files) {
         for (const file of req.files) {
-          const { originalname, size, buffer } = file;
-
-          // console.log("passed file destructuring");
-
-          // Determine content type
-          let contentType =
-            mime.lookup(originalname) || "application/octet-stream"; // Default to binary
-          if (
-            !contentType.startsWith("image/") &&
-            !contentType.startsWith("audio/") &&
-            !contentType.startsWith("video/") &&
-            contentType !== "application/pdf"
-          ) {
-            // console.log("-----setting new contenttype...");
-            const detectedType = await fileTypeFromBuffer(buffer);
-            contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
-          }
-
-          // console.log("passed content type");
-
-          // console.log("++++++final contenttype: ", contentType);
-
-          // Upload file to GridFS
-          const uploadStream = bucket.openUploadStream(originalname, {
-            metadata: {
-              uploadedAt: new Date(),
-              size,
-              contentType,
-            },
+          // Uploads and saves the file to GridFS
+          const fileId = await uploadFile(req.session.user._id, file, {
+            type: "module",
+            refId: module._id,
           });
 
-          await new Promise((resolve, reject) => {
-            uploadStream.end(buffer, (err) => {
-              if (err) reject(err);
-              else resolve();
-            });
-          });
-
-          const newFile = new FileModel({
-            filename: originalname,
-            uploadedBy: req.session.user._id,
-            location: { type: "module", refId: module._id },
-            fileId: uploadStream.id, // GridFS file id
-          });
-
-          await newFile.save();
-          moduleFiles.push(newFile._id);
+          moduleFiles.push(fileId);
         }
 
         module.files = moduleFiles;
@@ -316,17 +275,21 @@ router.get(
       })
         .populate("files")
         .populate({
-          path: "activities.refId",
-          refPath: "activities.type", // Dynamically reference either Quiz or Assignment
+          path: "activities.content",
         });
 
       if (!module) {
         return res.status(404).json({ message: "Module not found" });
       }
 
+      const moduleWithActivityFiles = {
+        ...module.toObject(),
+        activities: await populateActivities(module.activities),
+      };
+
       // Convert files to URLs
       const moduleWithFileUrls = {
-        ...module.toObject(),
+        ...moduleWithActivityFiles,
         files: await Promise.all(
           module.files.map(async (file) => {
             // Fetch the GridFS file document using fileId
@@ -362,14 +325,12 @@ router.get(
   inCourse,
   async (req, res) => {
     const { courseId } = req.params;
-    const bucket = getGridFSBucket();
 
     try {
       const modules = await ModuleModel.find({ course: courseId })
         .populate("files")
         .populate({
-          path: "activities.refId",
-          refPath: "activities.type", // Dynamically reference either Quiz or Assignment
+          path: "activities.content",
         });
 
       if (!modules)
@@ -377,8 +338,17 @@ router.get(
           .status(404)
           .json({ message: "Get all: cannot find any modules" });
 
-      const modulesWithFiles = await Promise.all(
+      const modulesWithActivityFiles = await Promise.all(
         modules.map(async (module) => {
+          return {
+            ...module.toObject(),
+            activities: await populateActivities(module.activities),
+          };
+        })
+      );
+
+      const modulesWithFiles = await Promise.all(
+        modulesWithActivityFiles.map(async (module) => {
           const filesWithData = await Promise.all(
             module.files.map(async (file) => {
               const gridFSFile = await mongoose.connection.db
@@ -398,7 +368,7 @@ router.get(
 
           // Return the module with the file details included
           return {
-            ...module.toObject(),
+            ...module,
             files: filesWithData, // Add the file data (with GridFS details) to the module
           };
         })
@@ -450,9 +420,9 @@ router.patch(
   isAuthenticated,
   courseExists,
   isInstructor,
-  handleFileUpload,
+  handleMulterFileUpload,
   async (req, res) => {
-    const { courseId, moduleId, fileId } = req.params;
+    const { courseId, moduleId } = req.params;
 
     try {
       const module = await ModuleModel.findOne({
@@ -471,13 +441,12 @@ router.patch(
           .status(404)
           .json({ message: "Add/replace file: no file uploaded." });
       const uploadedFiles = req.files;
-      const bucket = getGridFSBucket();
 
       for (const file of uploadedFiles) {
         const existingFile = await FileModel.findOne({
           _id: { $in: module.files }, // Check only within this module's files
           filename: file.originalname, // Match by filename
-          "location.refId": moduleId,  // Ensure it's within the same module
+          "location.refId": moduleId, // Ensure it's within the same module
         });
 
         // If file with the same name exists, replace it
@@ -492,46 +461,12 @@ router.patch(
           await FileModel.deleteOne({ _id: existingFile._id });
         }
 
-        const { originalname, size, buffer } = file;
-
-        // Determine content type
-        let contentType =
-          mime.lookup(originalname) || "application/octet-stream"; // Default to binary
-        if (
-          !contentType.startsWith("image/") &&
-          !contentType.startsWith("audio/") &&
-          !contentType.startsWith("video/") &&
-          contentType !== "application/pdf"
-        ) {
-          const detectedType = await fileTypeFromBuffer(buffer);
-          contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
-        }
-
-        // Upload file to GridFS
-        const uploadStream = bucket.openUploadStream(originalname, {
-          metadata: {
-            uploadedAt: new Date(),
-            size,
-            contentType,
-          },
+        // Uploads and saves the file to GridFS
+        const fileId = await uploadFile(req.session.user._id, file, {
+          type: "module",
+          refId: module._id,
         });
-
-        await new Promise((resolve, reject) => {
-          uploadStream.end(buffer, (err) => {
-            if (err) reject(err);
-            else resolve();
-          });
-        });
-
-        const newFile = new FileModel({
-          filename: originalname,
-          uploadedBy: req.session.user._id,
-          location: { type: "module", refId: module._id },
-          fileId: uploadStream.id, // GridFS file id
-        });
-
-        await newFile.save();
-        module.files.push(newFile._id);
+        module.files.push(fileId);
       }
 
       await module.save();

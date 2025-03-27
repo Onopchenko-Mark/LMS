@@ -44,6 +44,7 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
       toast.success(
         `File "${filename}" deleted successfully from ${module.title}`
       );
+      // TODO: change so that only module is fetched
       fetchCourse(course._id);
     } catch (error) {
       handleAxiosError(error);

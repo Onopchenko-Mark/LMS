@@ -1,9 +1,9 @@
 import Assignment from "./assignment.types";
-// import Exercise from "./exercise.types";
+import Exercise from "./exercise.types";
 import Quiz from "./quiz.types";
 
 // MATERIALS
-export type ActivityCategory = "Quiz" | "Assignment";
+export type ActivityCategory = "Quiz" | "Assignment" | "Exercise";
 
 export interface BaseActivity {
   type: ActivityCategory;
@@ -13,5 +13,5 @@ export interface BaseActivity {
 }
 
 // Generic Material Type
-type Activity = Assignment | Quiz;
+type Activity = Assignment | Quiz | Exercise;
 export default Activity;
