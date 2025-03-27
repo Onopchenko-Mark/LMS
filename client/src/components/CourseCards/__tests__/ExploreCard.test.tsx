@@ -1,6 +1,22 @@
 import { screen, render } from "@testing-library/react";
 import Card from "../Card";
 import { Course } from "@/schema/course.types";
+import { useRouter } from "next/navigation";
+
+// Mock next/navigation
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(),
+}));
+
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  prefetch: jest.fn(),
+  back: jest.fn(),
+  forward: jest.fn(),
+};
+
+(useRouter as jest.Mock).mockReturnValue(mockRouter);
 
 const mockCourse: Course = {
   _id: "1",
@@ -20,9 +36,14 @@ const mockCourse: Course = {
   updatedAt: "",
   price: "",
   prerequisites: [],
+  status: "Published",
 };
 
 describe("ExploreCard", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it("should render an explore card for a free course", () => {
     render(<Card course={mockCourse} type="explore" />);
 

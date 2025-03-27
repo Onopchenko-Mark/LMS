@@ -61,27 +61,27 @@ const MembersPage = () => {
         /* INFO SECTION */
         chevronDown ? (
           <>
-            <div className="w-full flex flex-col gap-3 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
+            <div className="w-full flex flex-col gap-8 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               <SearchBar
                 placeholder="Search for the Student Name or Email"
                 value={bufferSearch}
                 onChange={(e) => setBufferSearch(e.target.value)}
                 onClick={() => setSearch(bufferSearch)}
               />
-              <table>
-                {students
-                  .filter((student) => filterStudents(student, search))
-                  .map((student, index) => {
-                    const { username, email } = student;
-                    return (
-                      <tbody key={index}>
-                        <tr className="border-b border-t border-black/25 text-center">
-                          <td>{username}</td>
-                          <td>{email}</td>
-                        </tr>
-                      </tbody>
-                    );
-                  })}
+
+              <table className="flex flex-col w-full gap-4">
+                <thead className="w-full grid grid-cols-2 items-center">
+                  <td className="label-bold">Username</td>
+                  <td className="label-bold">Email</td>
+                </thead>
+                <tbody className="flex flex-col w-full gap-4">
+                  <div className="h-[1px] w-full bg-lms-black-100"></div>
+                  {students
+                    .filter((student) => filterStudents(student, search))
+                    .map((student, index) => {
+                      return <StudentItem key={index} student={student} />;
+                    })}
+                </tbody>
               </table>
             </div>
           </>
@@ -94,3 +94,12 @@ const MembersPage = () => {
 };
 
 export default MembersPage;
+
+const StudentItem = ({ student }: { student: User }) => {
+  return (
+    <tr className="w-full grid grid-cols-2 items-center">
+      <td className="label">{student.username}</td>
+      <td className="label">{student.email}</td>
+    </tr>
+  );
+};

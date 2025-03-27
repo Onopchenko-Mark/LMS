@@ -1,5 +1,5 @@
 // src/app/manageCourses/[id]/constants.tsx
-import { NavElementProps } from "@/components/NavElement";
+import { NavElementProps } from "@/components/layouts/Nav/NavElement";
 import {
   Info as DetailsIcon,
   BookText as ModulesIcon,
