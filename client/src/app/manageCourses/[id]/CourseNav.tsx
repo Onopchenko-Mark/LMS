@@ -50,7 +50,7 @@ const CourseNav: React.FC<CourseNavProps> = ({ selected, setSelected }) => {
           label={"Document"}
           Icon={DocumentIcon}
           active={selected === "Document"}
-          url={`/currentCourses/${course?._id}/TextEditor`}
+          url={`/textEditor/${course?._id}`}
           onClick={() => setSelected("Document" as keyof typeof CoursePages)}
         />
       </div>
