@@ -70,9 +70,11 @@ const MembersPage = () => {
               />
 
               <table className="flex flex-col w-full gap-4">
-                <thead className="w-full grid grid-cols-2 items-center">
-                  <td className="label-bold">Username</td>
-                  <td className="label-bold">Email</td>
+                <thead>
+                  <tr className="w-full grid grid-cols-2 items-center">
+                    <th className="label-bold">Username</th>
+                    <th className="label-bold">Email</th>
+                  </tr>
                 </thead>
                 <tbody className="flex flex-col w-full gap-4">
                   <div className="h-[1px] w-full bg-lms-black-100"></div>
