@@ -50,7 +50,7 @@ function debounce<T extends (...args: unknown[]) => void>(
   };
 }
 
-export default function DocumentEditor() {
+const TextEditorPage = () => {
   const { id: docId } = useParams<{ id: string }>();
   const [socketConnection, setSocketConnection] = useState<Socket | null>(null);
   const [title, setTitle] = useState<string>("");
@@ -494,4 +494,6 @@ export default function DocumentEditor() {
       </div>
     </div>
   );
-}
+};
+
+export default TextEditorPage;
