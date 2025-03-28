@@ -6,6 +6,8 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Module from "@/schema/module.types";
+import FileView from "@/app/manageCourses/[id]/modules/components/material/FileView";
+import File from "@/schema/file.types";
 
 const CourseModules = () => {
   // Get the current course from context
@@ -17,6 +19,8 @@ const CourseModules = () => {
   const [expandedModules, setExpandedModules] = useState<{
     [key: string]: boolean;
   }>({});
+  // Track which file is being viewed
+  const [viewingFile, setViewingFile] = useState<File | null>(null);
 
   // Fetch modules when course changes
   useEffect(() => {
@@ -42,6 +46,11 @@ const CourseModules = () => {
     }));
   };
 
+  // Handle file viewing
+  const handleViewFile = (file: File) => {
+    setViewingFile(file);
+  };
+
   // Loading state
   if (loadingModules)
     return (
@@ -65,6 +74,12 @@ const CourseModules = () => {
 
   return (
     <div className="flex flex-col gap-4 w-full">
+      {viewingFile && (
+        <FileView
+          file={viewingFile}
+          setIsViewing={() => setViewingFile(null)}
+        />
+      )}
       {modules.map((module, index) => (
         <div
           key={module._id}
@@ -107,17 +122,15 @@ const CourseModules = () => {
                     <div className="label-sm text-lms-purple-500">Files</div>
                     <div className="flex gap-4 w-full flex-wrap items-center">
                       {module.files.map((file, fileIndex) => (
-                        <a
+                        <button
                           key={fileIndex}
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          onClick={() => handleViewFile(file)}
                           className="flex gap-4 items-center px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer hover:bg-white/20 transition-colors"
                         >
                           <div className="label-sm text-lms-purple-600">
                             {file.filename}
                           </div>
-                        </a>
+                        </button>
                       ))}
                     </div>
                   </>
