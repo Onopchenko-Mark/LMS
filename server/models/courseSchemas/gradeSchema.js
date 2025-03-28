@@ -2,11 +2,19 @@ import mongoose from "mongoose";
 const { Schema } = mongoose;
 
 const gradeSchema = new Schema({
-  mark: { type: Number, required: true },
-  comments: [{
-    comment: { type: String, required: true },
-    date: { type: Date, default: Date.now },
-  }],
+  mark: { type: Number, required: true, default: -1 },
+  submissionComments: [
+    {
+      comment: { type: String, required: true },
+      date: { type: Date, default: Date.now },
+    },
+  ],
+  feedbackComments: [
+    {
+      comment: { type: String, required: true },
+      date: { type: Date, default: Date.now },
+    },
+  ],
 
   assignment: {
     type: Schema.Types.ObjectId,
@@ -26,19 +34,21 @@ const gradeSchema = new Schema({
     required: true,
   },
 
-  files: [
+  submissionFiles: [
+    {
+      type: Schema.Types.ObjectId,
+      ref: "File",
+    },
+  ],
+  feedbackFiles: [
     {
       type: Schema.Types.ObjectId,
       ref: "File",
     },
   ],
 
-  updatedAt: { type: Date, default: Date.now },
-});
-
-gradeSchema.pre("save", function (next) {
-  this.updatedAt = Date.now();
-  next();
+  submissionDate: { type: Date, required: true },
+  feedbackDate: { type: Date, required: true },
 });
 
 export const GradeModel = mongoose.model("Grade", gradeSchema);

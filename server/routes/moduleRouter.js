@@ -10,7 +10,7 @@ import { fileTypeFromBuffer } from "file-type";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 10MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time
 
 const handleFileUpload = (req, res, next) => {
@@ -301,7 +301,7 @@ router.get("/files/download/:fileId", async (req, res) => {
 
 // GET: Get a single module by ID within a course
 router.get(
-  "/:courseId/:assignmentId",
+  "/:courseId/:moduleId",
   isAuthenticated,
   courseExists,
   inCourse,
@@ -413,13 +413,22 @@ router.get(
 
 // PATCH: Edit a module's information
 router.patch(
-  "/:courseId/:assignmentId",
+  "/:courseId/:moduleId",
   isAuthenticated,
   courseExists,
   isInstructor,
   async (req, res) => {
     const { courseId, moduleId } = req.params;
     const { title, description } = req.body;
+    const findDuplicateMod = await ModuleModel.findOne({
+      title,
+      course: courseId,
+    });
+    
+    if (findDuplicateMod)
+      return res
+        .status(409)
+        .json({ message: `Module with title '${title}' already exists` });
 
     try {
       const module = await ModuleModel.findOne({
@@ -544,7 +553,7 @@ router.patch(
 
 // PATCH: Delete a file from a module
 router.delete(
-  "/editFiles/:courseId/:assignmentId/:fileId",
+  "/editFiles/:courseId/:moduleId/:fileId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -597,7 +606,7 @@ router.delete(
 
 // DELETE: Delete a module and associated files
 router.delete(
-  "/:courseId/:assignmentId",
+  "/:courseId/:moduleId",
   isAuthenticated,
   courseExists,
   isInstructor,

@@ -11,7 +11,7 @@ import { fileTypeFromBuffer } from "file-type";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 10MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
     .array("files", 5); // limit to 5 files at a time
 
 const handleFileUpload = (req, res, next) => {
@@ -90,6 +90,46 @@ async function isInstructor(req, res, next) {
     }
 }
 
+async function isStudent(req, res, next) {
+    try {
+        const { courseId, assignmentId } = req.params; // Accepts either courseId or assignmentId
+        const userId = req.session.user._id;
+
+        let course = null;
+
+        // If courseId is provided, fetch the course directly
+        if (courseId) {
+            course = await CourseModel.findById(courseId);
+        }
+        // If assignmentId is provided, fetch the assignment and its associated course
+        else if (assignmentId) {
+            const assignment = await AssignmentModel.findById(assignmentId);
+            if (assignment) {
+                course = await CourseModel.findById(assignment.course);
+            }
+        }
+
+        if (!course) {
+            return res.status(404).json({ message: "Course not found" });
+        }
+
+        const studentExists = course.students.includes(userId);
+
+        if (studentExists) {
+            return res
+                .status(403)
+                .json({ message: "You are not in this course." });
+        }
+
+        next();
+    } catch (error) {
+        console.error(error);
+        return res
+            .status(500)
+            .json({ message: "Server error while verifying student status" });
+    }
+}
+
 // Check if user is in a course EITHER as a student or instructor, given that courseId is given
 async function inCourse(req, res, next) {
     try {
@@ -137,7 +177,7 @@ router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpl
             const assignment = new AssignmentModel({
                 title,
                 description: description || "",
-                dueDate: dueDate ? new Date(dueDate+"-04:00") : undefined,
+                dueDate: dueDate ? new Date(dueDate+"+08:00") : undefined,
                 course: courseId,
                 total,
                 weight: weight || 0,
@@ -145,7 +185,7 @@ router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpl
                 files: [],
             });
             await assignment.save();
-            // console.log(new Date(dueDate+"-04:00"));
+            // console.log(new Date(dueDate+"+08:00"));
             // console.log(new Date(dueDate));
 
             if (req.files) {
@@ -669,6 +709,105 @@ router.delete("/:courseId",isAuthenticated,courseExists,isInstructor,async (req,
             return res.status(500).json({ message: "Error deleting all assignments" });
         }
     }
+);
+
+/******************************************************************/
+// student endpoints
+
+// POST: Create an assignment submission on a student's end
+router.post("/:courseId/:",isAuthenticated,courseExists,isStudent,handleFileUpload,async (req, res) => {
+    const { courseId } = req.params;
+    const { title, description, dueDate, total, weight } = req.body;
+    const course = await CourseModel.findById(courseId);
+    const findDupAssign = await AssignmentModel.findOne({
+        title,
+        course: courseId,
+    });
+    const bucket = getGridFSBucket();
+
+    if (!title || !total) {
+        return res.status(400).json({ message: "Missing assignment title or total mark." });
+    } else if (findDupAssign)
+        return res
+            .status(409)
+            .json({ message: `Assignment with title '${title}' already exists` });
+
+    try {
+        const assignment = new AssignmentModel({
+            title,
+            description: description || "",
+            dueDate: dueDate ? new Date(dueDate+"-04:00") : undefined,
+            course: courseId,
+            total,
+            weight: weight || 0,
+            grades: [],
+            files: [],
+        });
+        await assignment.save();
+        // console.log(new Date(dueDate+"-04:00"));
+        // console.log(new Date(dueDate));
+
+        if (req.files) {
+            const assignFiles = [];
+            for (const file of req.files) {
+                const { originalname, size, buffer } = file;
+
+                // Determine content type
+                let contentType =
+                    mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+                if (
+                    !contentType.startsWith("image/") &&
+                    !contentType.startsWith("audio/") &&
+                    !contentType.startsWith("video/") &&
+                    contentType !== "application/pdf"
+                ) {
+                    // console.log("-----setting new contenttype...");
+                    const detectedType = await fileTypeFromBuffer(buffer);
+                    contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
+                }
+
+                // console.log("++++++final contenttype: ", contentType);
+
+                // Upload file to GridFS
+                const uploadStream = bucket.openUploadStream(originalname, {
+                    metadata: {
+                        uploadedAt: new Date(),
+                        size,
+                        contentType,
+                    },
+                });
+
+                await new Promise((resolve, reject) => {
+                    uploadStream.end(buffer, (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+
+                const newFile = new FileModel({
+                    filename: originalname,
+                    uploadedBy: req.session.user._id,
+                    location: { type: "assignment", refId: assignment._id },
+                    fileId: uploadStream.id, // GridFS file id
+                });
+
+                await newFile.save();
+                assignFiles.push(newFile._id);
+            }
+
+            assignment.files = assignFiles;
+            await assignment.save();
+        }
+
+        course.assignments.push(assignment._id);
+        await course.save();
+
+        return res.status(201).json(assignment);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error creating assignment" });
+    }
+}
 );
 
 export default router;
