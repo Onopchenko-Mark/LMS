@@ -114,7 +114,7 @@ async function isStudent(req, res, next) {
             return res.status(404).json({ message: "Course not found" });
         }
 
-        const studentExists = course.students.includes(userId);
+        const studentExists = course.instructor == userId;
 
         if (studentExists) {
             return res
@@ -456,8 +456,7 @@ router.get("/:courseId", isAuthenticated, courseExists, inCourse, async (req, re
 );
 
 // PATCH: Edit an assignment's information
-router.patch(
-    "/:courseId/:assignmentId",
+router.patch("/:courseId/:assignmentId",
     isAuthenticated,
     courseExists,
     isInstructor,
@@ -503,8 +502,7 @@ router.patch(
 );
 
 // PATCH: Add/replace files in the assignment
-router.patch(
-    "/editFiles/:courseId/:assignmentId",
+router.patch("/editFiles/:courseId/:assignmentId",
     isAuthenticated,
     courseExists,
     isInstructor,
@@ -604,8 +602,7 @@ router.patch(
 );
 
 // DELETE: Delete a file from an assignment
-router.delete(
-    "/editFiles/:courseId/:assignmentId/:fileId",
+router.delete("/editFiles/:courseId/:assignmentId/:fileId",
     isAuthenticated,
     courseExists,
     isInstructor,
@@ -845,10 +842,65 @@ router.post("/submit/:courseId/:assignmentId", isAuthenticated, courseExists, is
 }
 );
 
+// GET: Get all submissions for a single assignment in a course
+// instructor only
+router.get("/submit/:courseId/:assignmentId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+
+    try {
+        const assignment = await AssignmentModel.findOne({
+            _id: assignmentId,
+            course: courseId,
+        }).populate({
+            path: "grades",
+            populate: [
+                { path: "student", select: "username email" },
+                { path: "submissionFiles" }, // Populate file references
+                { path: "feedbackFiles"}
+            ],
+        });
+
+        if (!assignment) {
+            return res.status(404).json({ message: "Assignment not found" });
+        }
+
+        // Process submission files in grades
+        const gradesWithFiles = await Promise.all(
+            assignment.grades.map(async (grade) => {
+                const filesWithData = await Promise.all(
+                    grade.submissionFiles.map(async (file) => {
+                        const gridFSFile = await mongoose.connection.db
+                            .collection("fs.files")
+                            .findOne({ _id: file.fileId });
+
+                        return {
+                            _id: file._id,
+                            fileId: file.fileId,
+                            filename: gridFSFile?.filename || "Unknown",
+                            contentType: gridFSFile?.metadata?.contentType || "application/octet-stream",
+                            url: `/api/assignments/files/view/${file.fileId}`,
+                        };
+                    })
+                );
+
+                return {
+                    ...grade.toObject(),
+                    submissionFiles: filesWithData, // Attach file metadata
+                };
+            })
+        );
+
+        return res.status(200).json(gradesWithFiles);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error retrieving all assignments" });
+    }
+}
+);
+
 // PATCH: Edit submission comments, add/replace files if there are any
 // Student only endpoint, AND student is owner of submission
-router.patch(
-    "/submit/:courseId/:assignmentId/:submissionId",
+router.patch("/submit/:courseId/:assignmentId/:submissionId",
     isAuthenticated,
     courseExists,
     isStudent,
@@ -884,6 +936,7 @@ router.patch(
             };
 
             submission.submissionComments = submissionComments || submission.submissionComments;
+            submission.submissionDate = new Date();
 
             if(req.files) {
                 const uploadedFiles = req.files;
@@ -963,8 +1016,7 @@ router.patch(
 
 // DELETE: Delete files from a submission
 // Student only endpoint, AND student is owner of submission
-router.delete(
-    "/submit/:courseId/:assignmentId/:submissionId/:fileId",
+router.delete("/submit/:courseId/:assignmentId/:submissionId/:fileId",
     isAuthenticated,
     courseExists,
     isStudent,
