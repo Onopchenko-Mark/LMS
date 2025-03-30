@@ -15,7 +15,7 @@ const assignmentSchema = new Schema({
 
   total: { type: Number, required: true},
   weight: {type: Number },
-  files: [
+  submissionFiles: [
     {
       type: Schema.Types.ObjectId,
       ref: "File",

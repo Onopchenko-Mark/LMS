@@ -3,12 +3,7 @@ const { Schema } = mongoose;
 
 const gradeSchema = new Schema({
   mark: { type: Number, required: true, default: -1 },
-  submissionComments: [
-    {
-      comment: { type: String, required: true },
-      date: { type: Date, default: Date.now },
-    },
-  ],
+  submissionComments: { type: String, default: ""},
   feedbackComments: [
     {
       comment: { type: String, required: true },

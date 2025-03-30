@@ -3,6 +3,7 @@ import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
+import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
 import { getGridFSBucket } from "../db/dbConfig.js";
 import multer from "multer";
 import mongoose from "mongoose";
@@ -154,101 +155,128 @@ async function inCourse(req, res, next) {
     }
 }
 
+// Check if user is the owner of a submission given the submissionId, or not in course
+async function isOwnerOrNotIn(req, res, next) {
+    const { courseId, submissionId } = req.params;
+    const userId = req.session.user._id;
+
+    try {
+        const submission = await GradeModel.findById(submissionId);
+        const course = await CourseModel.findById(courseId);
+
+        if (!submission) {
+            return res.status(401).json({ message: "AssignmentRouter: Submission does not exist." });
+        }
+
+        const inCourse = course.students.includes(userId);
+
+        if (!inCourse) {
+            next();
+        }
+        else if (submission.student != userId) {
+            return res.status(403).json({ message: "You are not authorized to edit this submission." });
+        }
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: error.message });
+    }
+}
+
 // POST: Create a new assignment in a course and add any files sent
 // dueDate: String should be sent from frontend in format "YYYY-MM-DDTHH:MM:SS"
-router.post("/:courseId",isAuthenticated,courseExists,isInstructor,handleFileUpload,async (req, res) => {
-        const { courseId } = req.params;
-        const { title, description, dueDate, total, weight } = req.body;
-        const course = await CourseModel.findById(courseId);
-        const findDupAssign = await AssignmentModel.findOne({
+router.post("/:courseId", isAuthenticated, courseExists, isInstructor, handleFileUpload, async (req, res) => {
+    const { courseId } = req.params;
+    const { title, description, dueDate, total, weight } = req.body;
+    const course = await CourseModel.findById(courseId);
+    const findDupAssign = await AssignmentModel.findOne({
+        title,
+        course: courseId,
+    });
+    const bucket = getGridFSBucket();
+
+    if (!title || !total) {
+        return res.status(400).json({ message: "Missing assignment title or total mark." });
+    } else if (findDupAssign)
+        return res
+            .status(409)
+            .json({ message: `Assignment with title '${title}' already exists` });
+
+    try {
+        const assignment = new AssignmentModel({
             title,
+            description: description || "",
+            dueDate: dueDate ? new Date(dueDate + "+08:00") : undefined,
             course: courseId,
+            total,
+            weight: weight || 0,
+            grades: [],
+            files: [],
         });
-        const bucket = getGridFSBucket();
+        await assignment.save();
+        // console.log(new Date(dueDate+"+08:00"));
+        // console.log(new Date(dueDate));
 
-        if (!title || !total) {
-            return res.status(400).json({ message: "Missing assignment title or total mark." });
-        } else if (findDupAssign)
-            return res
-                .status(409)
-                .json({ message: `Assignment with title '${title}' already exists` });
+        if (req.files) {
+            const assignFiles = [];
+            for (const file of req.files) {
+                const { originalname, size, buffer } = file;
 
-        try {
-            const assignment = new AssignmentModel({
-                title,
-                description: description || "",
-                dueDate: dueDate ? new Date(dueDate+"+08:00") : undefined,
-                course: courseId,
-                total,
-                weight: weight || 0,
-                grades: [],
-                files: [],
-            });
-            await assignment.save();
-            // console.log(new Date(dueDate+"+08:00"));
-            // console.log(new Date(dueDate));
-
-            if (req.files) {
-                const assignFiles = [];
-                for (const file of req.files) {
-                    const { originalname, size, buffer } = file;
-
-                    // Determine content type
-                    let contentType =
-                        mime.lookup(originalname) || "application/octet-stream"; // Default to binary
-                    if (
-                        !contentType.startsWith("image/") &&
-                        !contentType.startsWith("audio/") &&
-                        !contentType.startsWith("video/") &&
-                        contentType !== "application/pdf"
-                    ) {
-                        // console.log("-----setting new contenttype...");
-                        const detectedType = await fileTypeFromBuffer(buffer);
-                        contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
-                    }
-
-                    // console.log("++++++final contenttype: ", contentType);
-
-                    // Upload file to GridFS
-                    const uploadStream = bucket.openUploadStream(originalname, {
-                        metadata: {
-                            uploadedAt: new Date(),
-                            size,
-                            contentType,
-                        },
-                    });
-
-                    await new Promise((resolve, reject) => {
-                        uploadStream.end(buffer, (err) => {
-                            if (err) reject(err);
-                            else resolve();
-                        });
-                    });
-
-                    const newFile = new FileModel({
-                        filename: originalname,
-                        uploadedBy: req.session.user._id,
-                        location: { type: "assignment", refId: assignment._id },
-                        fileId: uploadStream.id, // GridFS file id
-                    });
-
-                    await newFile.save();
-                    assignFiles.push(newFile._id);
+                // Determine content type
+                let contentType =
+                    mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+                if (
+                    !contentType.startsWith("image/") &&
+                    !contentType.startsWith("audio/") &&
+                    !contentType.startsWith("video/") &&
+                    contentType !== "application/pdf"
+                ) {
+                    // console.log("-----setting new contenttype...");
+                    const detectedType = await fileTypeFromBuffer(buffer);
+                    contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
                 }
 
-                assignment.files = assignFiles;
-                await assignment.save();
+                // console.log("++++++final contenttype: ", contentType);
+
+                // Upload file to GridFS
+                const uploadStream = bucket.openUploadStream(originalname, {
+                    metadata: {
+                        uploadedAt: new Date(),
+                        size,
+                        contentType,
+                    },
+                });
+
+                await new Promise((resolve, reject) => {
+                    uploadStream.end(buffer, (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+
+                const newFile = new FileModel({
+                    filename: originalname,
+                    uploadedBy: req.session.user._id,
+                    location: { type: "assignment", refId: assignment._id },
+                    fileId: uploadStream.id, // GridFS file id
+                });
+
+                await newFile.save();
+                assignFiles.push(newFile._id);
             }
 
-            course.assignments.push(assignment._id);
-            await course.save();
-
-            return res.status(201).json(assignment);
-        } catch (error) {
-            console.error(error);
-            return res.status(500).json({ message: "Error creating assignment" });
+            assignment.submissionFiles = assignFiles;
+            await assignment.save();
         }
+
+        course.assignments.push(assignment._id);
+        await course.save();
+
+        return res.status(201).json(assignment);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error creating assignment" });
     }
+}
 );
 
 // GET: file for displaying
@@ -336,25 +364,66 @@ router.get("/files/download/:fileId", async (req, res) => {
 });
 
 // GET: Get a single assignment by ID within a course
-router.get("/:courseId/:assignmentId",isAuthenticated,courseExists,inCourse,async (req, res) => {
-        const { courseId, assignmentId } = req.params;
+router.get("/:courseId/:assignmentId", isAuthenticated, courseExists, inCourse, async (req, res) => {
+    const { courseId, assignmentId } = req.params;
 
-        try {
-            const assignment = await AssignmentModel.findOne({
-                _id: assignmentId,
-                course: courseId,
-            }).populate("files").populate("grades");
+    try {
+        const assignment = await AssignmentModel.findOne({
+            _id: assignmentId,
+            course: courseId,
+        }).populate("files").populate("grades");
 
-            if (!assignment) {
-                return res.status(404).json({ message: "Assignment not found" });
-            }
+        if (!assignment) {
+            return res.status(404).json({ message: "Assignment not found" });
+        }
 
-            // Convert files to URLs
-            const assignWithFiles = {
-                ...assignment.toObject(),
-                files: await Promise.all(
-                    assignment.files.map(async (file) => {
-                        // Fetch the GridFS file document using fileId
+        // Convert files to URLs
+        const assignWithFiles = {
+            ...assignment.toObject(),
+            files: await Promise.all(
+                assignment.submissionFiles.map(async (file) => {
+                    // Fetch the GridFS file document using fileId
+                    const gridFSFile = await mongoose.connection.db
+                        .collection("fs.files")
+                        .findOne({ _id: file.fileId });
+
+                    return {
+                        _id: file._id,
+                        fileId: file.fileId,
+                        filename: gridFSFile.filename, // The filename from GridFS
+                        contentType: gridFSFile.metadata.contentType,
+                        url: `/api/assignments/files/view/${file.fileId}`,
+                        // url: `/api/assignments/files/download/${file.fileId}`
+                    };
+                })
+            ),
+        };
+
+        return res.status(200).json(assignWithFiles);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error retrieving assignment" });
+    }
+}
+);
+
+// GET: Get all assignments in a course
+router.get("/:courseId", isAuthenticated, courseExists, inCourse, async (req, res) => {
+    const { courseId } = req.params;
+
+    try {
+        const assignment = await AssignmentModel.find({ course: courseId })
+            .populate("files").populate("grades");
+
+        if (!assignment)
+            return res
+                .status(404)
+                .json({ message: "Get all: cannot find any assignments" });
+
+        const assignWithFiles = await Promise.all(
+            assignment.map(async (assignm) => {
+                const filesWithData = await Promise.all(
+                    assignm.submissionFiles.map(async (file) => {
                         const gridFSFile = await mongoose.connection.db
                             .collection("fs.files")
                             .findOne({ _id: file.fileId });
@@ -368,63 +437,22 @@ router.get("/:courseId/:assignmentId",isAuthenticated,courseExists,inCourse,asyn
                             // url: `/api/assignments/files/download/${file.fileId}`
                         };
                     })
-                ),
-            };
+                );
 
-            return res.status(200).json(assignWithFiles);
-        } catch (error) {
-            console.error(error);
-            return res.status(500).json({ message: "Error retrieving assignment" });
-        }
+                // Return the assignment with the file details included
+                return {
+                    ...assignm.toObject(),
+                    files: filesWithData, // Add the file data (with GridFS details) to the assignment
+                };
+            })
+        );
+
+        return res.status(200).json(assignWithFiles);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error retrieving all assignments" });
     }
-);
-
-// GET: Get all assignments in a course
-router.get("/:courseId",isAuthenticated,courseExists,inCourse,async (req, res) => {
-        const { courseId } = req.params;
-
-        try {
-            const assignment = await AssignmentModel.find({ course: courseId })
-                .populate("files").populate("grades");
-
-            if (!assignment)
-                return res
-                    .status(404)
-                    .json({ message: "Get all: cannot find any assignments" });
-
-            const assignWithFiles = await Promise.all(
-                assignment.map(async (assignm) => {
-                    const filesWithData = await Promise.all(
-                        assignm.files.map(async (file) => {
-                            const gridFSFile = await mongoose.connection.db
-                                .collection("fs.files")
-                                .findOne({ _id: file.fileId });
-
-                            return {
-                                _id: file._id,
-                                fileId: file.fileId,
-                                filename: gridFSFile.filename, // The filename from GridFS
-                                contentType: gridFSFile.metadata.contentType,
-                                url: `/api/assignments/files/view/${file.fileId}`,
-                                // url: `/api/assignments/files/download/${file.fileId}`
-                            };
-                        })
-                    );
-
-                    // Return the assignment with the file details included
-                    return {
-                        ...assignm.toObject(),
-                        files: filesWithData, // Add the file data (with GridFS details) to the assignment
-                    };
-                })
-            );
-
-            return res.status(200).json(assignWithFiles);
-        } catch (error) {
-            console.error(error);
-            return res.status(500).json({ message: "Error retrieving all assignments" });
-        }
-    }
+}
 );
 
 // PATCH: Edit an assignment's information
@@ -433,6 +461,7 @@ router.patch(
     isAuthenticated,
     courseExists,
     isInstructor,
+    handleFileUpload,
     async (req, res) => {
         const { courseId, assignmentId } = req.params;
         const { title, description, dueDate, total, weight } = req.body;
@@ -443,7 +472,7 @@ router.patch(
             course: courseId,
         });
 
-        if (findDupAssign)
+        if (findDupAssign && findDupAssign._id != assignmentId)
             return res
                 .status(409)
                 .json({ message: `Assignment with title '${title}' already exists` });
@@ -499,12 +528,13 @@ router.patch(
                 return res
                     .status(404)
                     .json({ message: "Add/replace file: no file uploaded." });
+
             const uploadedFiles = req.files;
             const bucket = getGridFSBucket();
 
             for (const file of uploadedFiles) {
                 const existingFile = await FileModel.findOne({
-                    _id: { $in: assignment.files }, // Check only within this assignment's files
+                    _id: { $in: assignment.submissionFiles }, // Check only within this assignment's files
                     filename: file.originalname, // Match by filename
                     "location.refId": assignmentId,  // Ensure it's within the same assignment
                 });
@@ -512,9 +542,10 @@ router.patch(
                 // If file with the same name exists, replace it
                 if (existingFile) {
                     // console.log("---dupe file found");
+                    // console.log(file.originalname, ", ", existingFile.filename);
                     await bucket.delete(existingFile.fileId);
 
-                    assignment.files = assignment.files.filter(
+                    assignment.submissionFiles = assignment.submissionFiles.filter(
                         (fileId) => !fileId.equals(existingFile._id)
                     );
 
@@ -560,7 +591,7 @@ router.patch(
                 });
 
                 await newFile.save();
-                assignment.files.push(newFile._id);
+                assignment.submissionFiles.push(newFile._id);
             }
 
             await assignment.save();
@@ -593,7 +624,7 @@ router.delete(
                     .json({ message: "Delete file: Assignment not found" });
             }
 
-            const fileRef = assignment.files.find(
+            const fileRef = assignment.submissionFiles.find(
                 (file) => file.toString() == fileId.toString()
             );
             if (!fileRef) {
@@ -611,7 +642,7 @@ router.delete(
             const bucket = getGridFSBucket();
             await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
 
-            assignment.files = assignment.files.filter(
+            assignment.submissionFiles = assignment.submissionFiles.filter(
                 (file) => file.toString() !== fileId.toString()
             );
             await FileModel.findByIdAndDelete(fileId);
@@ -626,129 +657,133 @@ router.delete(
 );
 
 // DELETE: Delete an assignment and associated files
-router.delete("/:courseId/:assignmentId",isAuthenticated,courseExists,isInstructor,async (req, res) => {
-        const { courseId, assignmentId } = req.params;
-        const bucket = getGridFSBucket();
+router.delete("/:courseId/:assignmentId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+    const bucket = getGridFSBucket();
 
-        try {
-            const assignment = await AssignmentModel.findOneAndDelete({
-                _id: assignmentId,
-                course: courseId,
-            });
+    try {
+        const assignment = await AssignmentModel.findOneAndDelete({
+            _id: assignmentId,
+            course: courseId,
+        });
 
-            if (!assignment) {
-                return res
-                    .status(404)
-                    .json({ message: "Delete assignment: assignment not found" });
-            }
-
-            const files = await FileModel.find({ "location.refId": assignmentId });
-
-            for (const file of files) {
-                try {
-                    await bucket.delete(file.fileId); // Remove from GridFS
-                    await FileModel.deleteOne({ _id: file._id }); // Remove from FileSchema
-                } catch (err) {
-                    console.error(`Error deleting file ${file.fileId}:`, err);
-                }
-            }
-
-            const course = await CourseModel.findById(courseId);
-            course.assignments = course.assignments.filter(
-                (assignment) => !assignment.equals(assignmentId)
-            );
-            await course.save();
-
-            return res.status(200).json({ message: "Assignment deleted" });
-        } catch (error) {
-            console.error(error);
-            return res.status(500).json({ message: "Error deleting single assignment" });
+        if (!assignment) {
+            return res
+                .status(404)
+                .json({ message: "Delete assignment: assignment not found" });
         }
+
+        const files = await FileModel.find({ "location.refId": assignmentId });
+
+        for (const file of files) {
+            try {
+                await bucket.delete(file.fileId); // Remove from GridFS
+                await FileModel.deleteOne({ _id: file._id }); // Remove from FileSchema
+            } catch (err) {
+                console.error(`Error deleting file ${file.fileId}:`, err);
+            }
+        }
+
+        const course = await CourseModel.findById(courseId);
+        course.assignments = course.assignments.filter(
+            (assignment) => !assignment.equals(assignmentId)
+        );
+        await course.save();
+
+        return res.status(200).json({ message: "Assignment deleted" });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error deleting single assignment" });
     }
+}
 );
 
 // DELETE: Delete all assignments and associated files in a course
-router.delete("/:courseId",isAuthenticated,courseExists,isInstructor,async (req, res) => {
-        const { courseId } = req.params;
-        const bucket = getGridFSBucket();
+router.delete("/:courseId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+    const { courseId } = req.params;
+    const bucket = getGridFSBucket();
 
-        try {
-            const assignments = await AssignmentModel.find({ course: courseId });
+    try {
+        const assignments = await AssignmentModel.find({ course: courseId });
 
-            if (assignments.length == 0) {
-                return res
-                    .status(404)
-                    .json({ message: "Deleting: No assignments found in this course" });
-            }
-
-            const assignmentIds = assignments.map((mod) => mod._id);
-            const files = await FileModel.find({
-                "location.refId": { $in: assignmentIds },
-            });
-
-            // Delete files from GridFS and FileSchema
-            for (const file of files) {
-                try {
-                    await bucket.delete(file.fileId);
-                    await FileModel.deleteOne({ _id: file._id });
-                } catch (err) {
-                    console.error(`Error deleting file ${file.fileId}:`, err);
-                }
-            }
-
-            await AssignmentModel.deleteMany({ course: courseId });
-
-            // Remove assignments from the course
-            const course = await CourseModel.findById(courseId);
-            course.assignments = [];
-            await course.save();
-
-            return res.status(200).json({ message: "All assignments and files deleted" });
-        } catch (error) {
-            console.error(error);
-            return res.status(500).json({ message: "Error deleting all assignments" });
+        if (assignments.length == 0) {
+            return res
+                .status(404)
+                .json({ message: "Deleting: No assignments found in this course" });
         }
+
+        const assignmentIds = assignments.map((assignment) => assignment._id);
+        const files = await FileModel.find({
+            "location.refId": { $in: assignmentIds },
+        });
+
+        // Delete files from GridFS and FileSchema
+        for (const file of files) {
+            try {
+                await bucket.delete(file.fileId);
+                await FileModel.deleteOne({ _id: file._id });
+            } catch (err) {
+                console.error(`Error deleting file ${file.fileId}:`, err);
+            }
+        }
+
+        await AssignmentModel.deleteMany({ course: courseId });
+
+        // Remove assignments from the course
+        const course = await CourseModel.findById(courseId);
+        course.assignments = [];
+        await course.save();
+
+        return res.status(200).json({ message: "All assignments and files deleted" });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error deleting all assignments" });
     }
+}
 );
 
 /******************************************************************/
-// student endpoints
+// submission endpoints
 
 // POST: Create an assignment submission on a student's end
-router.post("/:courseId/:",isAuthenticated,courseExists,isStudent,handleFileUpload,async (req, res) => {
-    const { courseId } = req.params;
-    const { title, description, dueDate, total, weight } = req.body;
-    const course = await CourseModel.findById(courseId);
-    const findDupAssign = await AssignmentModel.findOne({
-        title,
-        course: courseId,
-    });
+// Student only endpoint
+router.post("/submit/:courseId/:assignmentId", isAuthenticated, courseExists, isStudent, handleFileUpload, async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+    const { submissionComments } = req.body;
+    const studentId = req.session.user._id;
     const bucket = getGridFSBucket();
 
-    if (!title || !total) {
-        return res.status(400).json({ message: "Missing assignment title or total mark." });
-    } else if (findDupAssign)
-        return res
-            .status(409)
-            .json({ message: `Assignment with title '${title}' already exists` });
-
     try {
-        const assignment = new AssignmentModel({
-            title,
-            description: description || "",
-            dueDate: dueDate ? new Date(dueDate+"-04:00") : undefined,
-            course: courseId,
-            total,
-            weight: weight || 0,
-            grades: [],
-            files: [],
+        const assignment = await AssignmentModel.findById(assignmentId);
+
+        if (!assignment) {
+            return res.status(404).json({ message: "Submit: Assignment not found" });
+        }
+
+        const existingGrade = await GradeModel.findOne({
+            assignment: assignmentId,  // Check within the given assignment
+            student: studentId              // Match the specific student
         });
-        await assignment.save();
-        // console.log(new Date(dueDate+"-04:00"));
-        // console.log(new Date(dueDate));
+
+        if(existingGrade) {
+            return res.status(401).json({ message: "Create submission: submission for this student already exists."});
+        }
+    
+        const submission = new GradeModel({
+            submissionComments,
+            feedbackComments: [],
+            assignment: assignmentId,
+            course: courseId,
+            student: studentId,
+            submissionFiles: [],
+            feedbackFiles: [],
+            submissionDate: new Date(),
+            feedbackDate: new Date(), // Placeholder until feedback is given
+        });
+        await submission.save();
 
         if (req.files) {
-            const assignFiles = [];
+            const submissionFiles = [];
             for (const file of req.files) {
                 const { originalname, size, buffer } = file;
 
@@ -787,25 +822,375 @@ router.post("/:courseId/:",isAuthenticated,courseExists,isStudent,handleFileUplo
                 const newFile = new FileModel({
                     filename: originalname,
                     uploadedBy: req.session.user._id,
-                    location: { type: "assignment", refId: assignment._id },
+                    location: { type: "grade", refId: submission._id },
                     fileId: uploadStream.id, // GridFS file id
                 });
 
                 await newFile.save();
-                assignFiles.push(newFile._id);
+                submissionFiles.push(newFile._id);
             }
 
-            assignment.files = assignFiles;
-            await assignment.save();
+            submission.files = submissionFiles;
+            await submission.save();
         }
 
-        course.assignments.push(assignment._id);
-        await course.save();
+        assignment.grades.push(submission._id);
+        await assignment.save();
 
-        return res.status(201).json(assignment);
+        return res.status(201).json(submission);
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ message: "Error creating assignment" });
+        return res.status(500).json({ message: "Error creating submission" });
+    }
+}
+);
+
+// PATCH: Edit submission comments, add/replace files if there are any
+// Student only endpoint, AND student is owner of submission
+router.patch(
+    "/submit/:courseId/:assignmentId/:submissionId",
+    isAuthenticated,
+    courseExists,
+    isStudent,
+    handleFileUpload,
+    async (req, res) => {
+        const { courseId, assignmentId, submissionId } = req.params;
+        const { submissionComments } = req.body;
+
+        try {
+            const assignment = await AssignmentModel.findOne({
+                _id: assignmentId,
+                course: courseId,
+            });
+
+            if (!assignment) {
+                return res
+                    .status(404)
+                    .json({ message: "Edit submission: Assignment not found" });
+            }
+
+            const submission = await GradeModel.findOne({
+                _id: submissionId,
+                assignment: assignmentId,
+                course: courseId
+            });
+
+            if(!submission) {
+                return res.status(401).json({ message: "Edit submission: Submission does not exist."});
+            }
+
+            if(req.session.user._id != submission.student) {
+                return res.status(403).json({message: "Edit submission: You are not authorized to edit."})
+            };
+
+            submission.submissionComments = submissionComments || submission.submissionComments;
+
+            if(req.files) {
+                const uploadedFiles = req.files;
+                const bucket = getGridFSBucket();
+
+                for (const file of uploadedFiles) {
+                    const existingFile = await FileModel.findOne({
+                        _id: { $in: submission.submissionFiles }, // Check only within this submission's files
+                        filename: file.originalname, // Match by filename
+                        "location.refId": submissionId,  // Ensure it's within the same submission
+                    });
+
+                    // If file with the same name exists, replace it
+                    if (existingFile) {
+                        // console.log("---dupe file found");
+                        // console.log(file.originalname, ", ", existingFile.filename);
+                        await bucket.delete(existingFile.fileId);
+
+                        submission.submissionFiles = submission.submissionFiles.filter(
+                            (fileId) => !fileId.equals(existingFile._id)
+                        );
+
+                        await FileModel.deleteOne({ _id: existingFile._id });
+                    }
+
+                    const { originalname, size, buffer } = file;
+
+                    // Determine content type
+                    let contentType =
+                        mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+                    if (
+                        !contentType.startsWith("image/") &&
+                        !contentType.startsWith("audio/") &&
+                        !contentType.startsWith("video/") &&
+                        contentType !== "application/pdf"
+                    ) {
+                        const detectedType = await fileTypeFromBuffer(buffer);
+                        contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
+                    }
+
+                    // Upload file to GridFS
+                    const uploadStream = bucket.openUploadStream(originalname, {
+                        metadata: {
+                            uploadedAt: new Date(),
+                            size,
+                            contentType,
+                        },
+                    });
+
+                    await new Promise((resolve, reject) => {
+                        uploadStream.end(buffer, (err) => {
+                            if (err) reject(err);
+                            else resolve();
+                        });
+                    });
+
+                    const newFile = new FileModel({
+                        filename: originalname,
+                        uploadedBy: req.session.user._id,
+                        location: { type: "grade", refId: submission._id },
+                        fileId: uploadStream.id, // GridFS file id
+                    });
+
+                    await newFile.save();
+                    submission.submissionFiles.push(newFile._id);
+                }
+            }
+
+            await submission.save();
+            return res.status(200).json(submission);
+        } catch (error) {
+            console.error(error);
+            return res.status(500).json({ message: "Error updating assignment files" });
+        }
+    }
+);
+
+// DELETE: Delete files from a submission
+// Student only endpoint, AND student is owner of submission
+router.delete(
+    "/submit/:courseId/:assignmentId/:submissionId/:fileId",
+    isAuthenticated,
+    courseExists,
+    isStudent,
+    async (req, res) => {
+        const { courseId, assignmentId, submissionId, fileId } = req.params;
+
+        try {
+            const assignment = await AssignmentModel.findOne({
+                _id: assignmentId,
+                course: courseId,
+            });
+
+            if (!assignment) {
+                return res
+                    .status(404)
+                    .json({ message: "Delete submission file: Assignment not found" });
+            }
+
+            const submission = await GradeModel.findOne({
+                _id: submissionId,
+                assignment: assignmentId,
+                course: courseId
+            });
+
+            if(!submission) {
+                return res.status(401).json({ message: "Delete submission file: Submission does not exist."});
+            }
+
+            if(req.session.user._id != submission.student) {
+                return res.status(403).json({message: "Delete submission file: You are not authorized to edit."})
+            };
+
+            const fileRef = submission.submissionFiles.find(
+                (file) => file.toString() == fileId.toString()
+            );
+            if (!fileRef) {
+                return res
+                    .status(404)
+                    .json({ message: "Delete submission file: File not found in assignment" });
+            }
+
+            const file = await FileModel.findOne({ _id: fileId });
+            if (!file)
+                return res
+                    .status(404)
+                    .json({ message: "Delete submission file: file does not exist" });
+
+            const bucket = getGridFSBucket();
+            await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
+
+            submission.submissionFiles = submission.submissionFiles.filter(
+                (file) => file.toString() !== fileId.toString()
+            );
+            await FileModel.findByIdAndDelete(fileId);
+
+            await submission.save();
+            return res.status(200).json({ message: "File deleted from submission." });
+        } catch (error) {
+            console.error(error);
+            return res.status(500).json({ message: "Error deleting assignment files" });
+        }
+    }
+);
+
+// DELETE: Remove a submission only IF the student is not in the course
+// students cannot remove their submission. can only edit it once submitted
+router.delete("/submit/:courseId/:assignmentId/:submissionId", isAuthenticated, courseExists, isInstructor,
+    async (req, res) => {
+        const { courseId, assignmentId, submissionId } = req.params;
+
+        try {
+            const course = await CourseModel.findById(courseId);
+            const assignment = await AssignmentModel.findById(assignmentId);
+
+            if (!assignment) {
+                return res.status(404).json({ message: "Delete submission: Assignment not found" });
+            }
+
+            const submission = await GradeModel.findOne({
+                _id: submissionId,
+                course: courseId,
+                assignment: assignmentId,
+            });
+        
+            if(!submission) {
+                return res.status(404).json({ message: "Delete submission: submission does not exist."});
+            }
+
+            // if student is still in the course, instructors CANNOT delete their submission
+            if(course.students.includes(submission.student)) {
+                return res.status(403).json({ message: "Delete submission: student is still in this course, you are not authorized to delete."});
+            }
+
+            const bucket = getGridFSBucket();
+
+            // Delete associated submission files from GridFS
+            const fileIds = submission.submissionFiles;
+            for (const fileId of fileIds) {
+                await FileModel.findOneAndDelete({ fileId }); // Remove file metadata
+                await bucket.delete(fileId); // Remove file from GridFS
+            }
+
+            // Delete associated feedback files from GridFS
+            fileIds = submission.feedbackFiles;
+            for (const fileId of fileIds) {
+                await FileModel.findOneAndDelete({ fileId }); // Remove file metadata
+                await bucket.delete(fileId); // Remove file from GridFS
+            }
+
+            // Delete the submission record
+            await GradeModel.findByIdAndDelete(submissionId);
+
+            assignment.grades = assignment.grades.filter(
+                (grade) => !grade.equals(submissionId)
+            );
+            await assignment.save();
+
+            return res.status(200).json({ message: "Delete submission: success" });
+        } catch (error) {
+            console.error(error);
+            return res.status(500).json({ message: "Error deleting submission" });
+        }
+    }
+);
+
+// DELETE: delete all submissions FROM a student that is no longer in the course
+router.delete("/submit/:courseId/:studentId", isAuthenticated, courseExists, isInstructor,
+    async (req, res) => {
+        const { courseId, studentId } = req.params;
+
+        try {
+            const course = await CourseModel.findById(courseId);
+
+            // if student is still in the course, instructors CANNOT delete their submission
+            if(course.students.includes(studentId)) {
+                return res.status(403).json({ message: "Delete student submissions: student is still in this course, you are not authorized to delete."});
+            }
+
+            const submissions = await GradeModel.find({
+                student: studentId,
+                course: courseId
+            });
+
+            if(submissions.length == 0) {
+                return res.status(401).json({ message: "Delete student submissions: No submissions found."});
+            }
+
+            const bucket = getGridFSBucket();
+
+            const submissionIds = submissions.map((subm) => subm._id);
+            const files = await FileModel.find({
+                "location.refId": { $in: submissionIds },
+            });
+
+            // Delete files from GridFS and FileSchema
+            for (const file of files) {
+                try {
+                    await bucket.delete(file.fileId);
+                    await FileModel.deleteOne({ _id: file._id });
+                } catch (err) {
+                    console.error(`Error deleting file ${file.fileId}:`, err);
+                }
+            }
+
+            for(const submission of submissions) {
+                const assignment = await AssignmentModel.findById(submission.assignment);
+                
+                if(assignment) {
+                    assignment.grades = assignment.grades.filter(
+                        (grade) => !grade.equals(submission._id)
+                    );
+                    await assignment.save();  // Save changes
+                }
+            }
+
+            // Delete the submission record
+            await GradeModel.deleteMany({ student: studentId });
+
+            return res.status(200).json({ message: "Delete student submissions: success" });
+        } catch (error) {
+            console.error(error);
+            return res.status(500).json({ message: "Error deleting submission" });
+        }
+    }
+);
+
+// DELETE: delete all submissions of an assignment in a course and associated files
+router.delete("/submit/:courseId/:assignmentId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+    const bucket = getGridFSBucket();
+
+    try {
+        const submissions = await GradeModel.find({ assignment: assignmentId });
+
+        if (submissions.length == 0) {
+            return res
+                .status(404)
+                .json({ message: "Deleting: No assignment submissions found" });
+        }
+
+        const submissionIds = submissions.map((subm) => subm._id);
+        const files = await FileModel.find({
+            "location.refId": { $in: submissionIds },
+        });
+
+        // Delete files from GridFS and FileSchema
+        for (const file of files) {
+            try {
+                await bucket.delete(file.fileId);
+                await FileModel.deleteOne({ _id: file._id });
+            } catch (err) {
+                console.error(`Error deleting file ${file.fileId}:`, err);
+            }
+        }
+
+        await GradeModel.deleteMany({ assignment: assignmentId });
+
+        // Remove submissions from the assignment
+        const assignment = await AssignmentModel.findById(assignmentId);
+        assignment.grades = [];
+        await assignment.save();
+
+        return res.status(200).json({ message: "All submissions and files deleted" });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error deleting all assignments" });
     }
 }
 );

@@ -417,6 +417,7 @@ router.patch(
   isAuthenticated,
   courseExists,
   isInstructor,
+  handleFileUpload,
   async (req, res) => {
     const { courseId, moduleId } = req.params;
     const { title, description } = req.body;
@@ -425,7 +426,7 @@ router.patch(
       course: courseId,
     });
     
-    if (findDuplicateMod)
+    if (findDuplicateMod && findDuplicateMod._id != moduleId)
       return res
         .status(409)
         .json({ message: `Module with title '${title}' already exists` });
