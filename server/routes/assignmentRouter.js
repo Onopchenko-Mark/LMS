@@ -119,7 +119,7 @@ async function isStudent(req, res, next) {
         if (studentExists) {
             return res
                 .status(403)
-                .json({ message: "You are not in this course." });
+                .json({ message: "You are not a student in this course." });
         }
 
         next();
@@ -179,6 +179,55 @@ async function isOwnerOrNotIn(req, res, next) {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: error.message });
+    }
+}
+
+// helper function to delete all submissions from an assignment
+async function deleteGradesFromAssign(req, res, assignmentId) {
+    const bucket = getGridFSBucket();
+
+    try {
+        const assignment = await AssignmentModel.findById(assignmentId);
+
+        if (!assignment) {
+            return res
+                .status(404)
+                .json({ message: "Delete assignment: assignment not found" });
+        }
+
+        const submissions = await GradeModel.find({ assignment: assignmentId });
+
+        if (submissions.length == 0) {
+            return res
+                .status(404)
+                .json({ message: "Deleting submissions: No assignment submissions found" });
+        }
+
+        const submissionIds = submissions.map((subm) => subm._id);
+        const files = await FileModel.find({
+            "location.refId": { $in: submissionIds },
+        });
+
+        // Delete files from GridFS and FileSchema
+        for (const file of files) {
+            try {
+                await bucket.delete(file.fileId);
+                await FileModel.deleteOne({ _id: file._id });
+            } catch (err) {
+                console.error(`Error deleting file ${file.fileId}:`, err);
+            }
+        }
+
+        await GradeModel.deleteMany({ assignment: assignmentId });
+
+        // Remove submissions from the assignment
+        assignment.grades = [];
+        await assignment.save();
+
+        return "true";
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: "Error deleting all submissions" });
     }
 }
 
@@ -659,16 +708,15 @@ router.delete("/:courseId/:assignmentId", isAuthenticated, courseExists, isInstr
     const bucket = getGridFSBucket();
 
     try {
+        const result = await deleteGradesFromAssign(req, res, assignmentId);
+        if(result != "true") {
+            return result;
+        }
+
         const assignment = await AssignmentModel.findOneAndDelete({
             _id: assignmentId,
             course: courseId,
         });
-
-        if (!assignment) {
-            return res
-                .status(404)
-                .json({ message: "Delete assignment: assignment not found" });
-        }
 
         const files = await FileModel.find({ "location.refId": assignmentId });
 
@@ -710,6 +758,14 @@ router.delete("/:courseId", isAuthenticated, courseExists, isInstructor, async (
         }
 
         const assignmentIds = assignments.map((assignment) => assignment._id);
+
+        for(const assign of assignmentIds) {
+            const result = await deleteGradesFromAssign(req, res, assign);
+
+            if(result != "true")
+                return result;
+        }
+
         const files = await FileModel.find({
             "location.refId": { $in: assignmentIds },
         });
@@ -1204,45 +1260,20 @@ router.delete("/submit/:courseId/:studentId", isAuthenticated, courseExists, isI
 );
 
 // DELETE: delete all submissions of an assignment in a course and associated files
-router.delete("/submit/:courseId/:assignmentId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
+router.delete("/submitAll/:courseId/:assignmentId", isAuthenticated, courseExists, isInstructor, async (req, res) => {
     const { courseId, assignmentId } = req.params;
     const bucket = getGridFSBucket();
 
     try {
-        const submissions = await GradeModel.find({ assignment: assignmentId });
-
-        if (submissions.length == 0) {
-            return res
-                .status(404)
-                .json({ message: "Deleting: No assignment submissions found" });
+        const result = await deleteGradesFromAssign(req, res, assignmentId);
+        if(result == "true") {
+            return res.status(200).json({ message: "All submissions and files deleted" });
         }
 
-        const submissionIds = submissions.map((subm) => subm._id);
-        const files = await FileModel.find({
-            "location.refId": { $in: submissionIds },
-        });
-
-        // Delete files from GridFS and FileSchema
-        for (const file of files) {
-            try {
-                await bucket.delete(file.fileId);
-                await FileModel.deleteOne({ _id: file._id });
-            } catch (err) {
-                console.error(`Error deleting file ${file.fileId}:`, err);
-            }
-        }
-
-        await GradeModel.deleteMany({ assignment: assignmentId });
-
-        // Remove submissions from the assignment
-        const assignment = await AssignmentModel.findById(assignmentId);
-        assignment.grades = [];
-        await assignment.save();
-
-        return res.status(200).json({ message: "All submissions and files deleted" });
+        return result;
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ message: "Error deleting all assignments" });
+        return res.status(500).json({ message: "Deleting all submissions: Error deleting all submissions" });
     }
 }
 );
