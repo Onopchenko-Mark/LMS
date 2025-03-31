@@ -85,7 +85,7 @@ const TestFile = () => {
                       title={file.filename}
                     />
                   ) : (
-                    <Image
+                    <img
                       src={`http://localhost:8080${file.url}`}
                       alt={file.filename}
                       width={128}
