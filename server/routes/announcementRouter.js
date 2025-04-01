@@ -1,15 +1,9 @@
 import { Router } from "express";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
+import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
-
-// check if user is logged in or not
-function isAuthenticated(req, res, next) {
-  if (!req.session.user)
-    return res.status(401).json({ message: "Unauthorized: Please sign in." });
-  next();
-}
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {

@@ -22,9 +22,9 @@ let agents = [request.agent(app), request.agent(app)];
 before(async () => {});
 after(async () => {});
 
-/*
-    basic router
-*/
+/**
+ * basic router
+ */
 describe("user register tests", async () => {
   it("register user1", async () => {
     await request
@@ -350,9 +350,33 @@ describe("update user profile tests", async () => {
   });
 });
 
-/*
-    course router
-*/
+describe("test code editor", async () => {
+  it("update code", async () => {
+    await agents[0]
+      .post("/api/save-code")
+      .send({ language: "language1", code: "code1" })
+      .then(async (res) => {
+        expect(res.status).to.equal(200);
+      });
+  });
+
+  it("update code fail not authenticated", async () => {
+    it("update code", async () => {
+      await request
+        .agent(app)
+        .post("/api/save-code")
+        .send({ code: "code1" })
+        .then(async (res) => {
+          expect(res.status).to.equal(404);
+          expect(res.body.message).to.equal("User not found.");
+        });
+    });
+  });
+});
+
+/**
+ * course router
+ */
 describe("user post course tests", async () => {
   it("user create course", async () => {
     await agents[0]
@@ -891,8 +915,167 @@ describe("user get enrolled courses tests", async () => {
   });
 });
 
-/*
-    clean up
+/**
+ * announcement router
+ */
+describe("test announcement", async () => {
+  it("user1 create announcement1", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .post("/api/announcements/" + course1Id)
+        .send({ title: "title1", content: "content1" })
+        .then(async (res) => {
+          expect(res.status).to.equal(201);
+          expect(res.body.message).to.equal("Created announcement");
+        });
+    });
+  });
+  it("user1 create announcement2", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .post("/api/announcements/" + course1Id)
+        .send({ title: "title2", content: "content2" })
+        .then(async (res) => {
+          expect(res.status).to.equal(201);
+          expect(res.body.message).to.equal("Created announcement");
+        });
+    });
+  });
+  it("user1 get all announcements", async () => {
+    await agents[0].get("/api/announcements").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let body = res.body;
+      expect(Object.values(body)[0][0].title).to.equal("title1");
+      expect(Object.values(body)[0][1].title).to.equal("title2");
+    });
+  });
+  it("user1 get announcements for course1", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .get("/api/announcements/all/" + course1Id)
+        .then(async (res) => {
+          expect(res.status).to.equal(200);
+          let body = res.body;
+          expect(body[0].title).to.equal("title1");
+          expect(body[1].title).to.equal("title2");
+        });
+    });
+  });
+  it("user1 get announcement1 by id", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .get("/api/announcements/all/" + course1Id)
+        .then(async (res) => {
+          expect(res.status).to.equal(200);
+          let body = res.body;
+          let announcement1Id = body[0]._id;
+          await agents[0]
+            .get("/api/announcements/" + announcement1Id)
+            .then(async (res) => {
+              expect(res.status).to.equal(200);
+              expect(res.body.title).to.equal("title1");
+            });
+        });
+    });
+  });
+  it("user1 edit announcement1", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .get("/api/announcements/all/" + course1Id)
+        .then(async (res) => {
+          expect(res.status).to.equal(200);
+          let body = res.body;
+          let announcement1Id = body[0]._id;
+          await agents[0]
+            .patch("/api/announcements/" + announcement1Id)
+            .send({ title: "editedtitle1", content: "editedcontent1" })
+            .then(async (res) => {
+              expect(res.status).to.equal(200);
+              expect(res.body.title).to.equal("editedtitle1");
+            });
+        });
+    });
+  });
+  it("user1 delete announcement1", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .get("/api/announcements/all/" + course1Id)
+        .then(async (res) => {
+          expect(res.status).to.equal(200);
+          let body = res.body;
+          let announcement1Id = body[0]._id;
+          await agents[0]
+            .delete("/api/announcements/" + announcement1Id)
+            .then(async (res) => {
+              expect(res.status).to.equal(200);
+              expect(res.body.message).to.equal(
+                "Announcement deleted successfully"
+              );
+            });
+        });
+    });
+  });
+  it("user1 delete all announcements for course1", async () => {
+    await agents[0].get("/api/courses/managing").then(async (res) => {
+      expect(res.status).to.equal(200);
+      let courses = res.body;
+      let course1Id = courses[0]._id;
+      await agents[0]
+        .delete("/api/announcements/all/" + course1Id)
+        .then(async (res) => {
+          expect(res.status).to.equal(200);
+          expect(res.body.message).to.equal(
+            "All announcements deleted successfully"
+          );
+        });
+    });
+  });
+});
+/**
+ * assignment router
+ */
+describe("test assignment", async () => {
+  it("user1 create assignment1 for course1", async () => {});
+  it("user1 get file for display", async () => {});
+  it("user1 get file for download", async () => {});
+  it("user1 get assignment1 by id", async () => {});
+  it("user1 get all assignments from course1", async () => {});
+  it("user1 edit assignment1", async () => {});
+  it("user1 replace files in assignment1", async () => {});
+  it("user1 delete file by id from assignment1", async () => {});
+  it("user1 delete assignment1", async () => {});
+  it("user1 delete all assignments from course1", async () => {});
+  it("user2 submit for assignment1 ", async () => {});
+  it("user1 get all submissions for assignment1", async () => {});
+  it("user1 give feedback to a submission for assignment1", async () => {});
+  it("user1 delete submissions for assignment1", async () => {});
+});
+/**
+ * document router
+ */
+describe("test document", async () => {
+  it("each course automatically creates one and only one document", async () => {});
+});
+/**
+ * clean up
  */
 describe("test signout", async () => {
   it("signout user1", async () => {

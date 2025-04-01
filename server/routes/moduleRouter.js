@@ -7,6 +7,7 @@ import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
 import { fileTypeFromBuffer } from "file-type";
+import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
@@ -34,13 +35,6 @@ const handleFileUpload = (req, res, next) => {
     next();
   });
 };
-
-// check if user is logged in or not
-function isAuthenticated(req, res, next) {
-  if (!req.session.user)
-    return res.status(401).json({ message: "Unauthorized: Please sign in." });
-  next();
-}
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {
@@ -425,7 +419,7 @@ router.patch(
       title,
       course: courseId,
     });
-    
+
     if (findDuplicateMod && findDuplicateMod._id != moduleId)
       return res
         .status(409)
@@ -486,7 +480,7 @@ router.patch(
         const existingFile = await FileModel.findOne({
           _id: { $in: module.files }, // Check only within this module's files
           filename: file.originalname, // Match by filename
-          "location.refId": moduleId,  // Ensure it's within the same module
+          "location.refId": moduleId, // Ensure it's within the same module
         });
 
         // If file with the same name exists, replace it
