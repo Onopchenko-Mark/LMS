@@ -200,28 +200,30 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
 
     const submissions = await GradeModel.find({ assignment: assignmentId });
 
-    if (submissions.length == 0) {
-      return res.status(404).json({
-        message: "Deleting submissions: No assignment submissions found",
-      });
+    // if (submissions.length == 0) {
+    //   return res.status(404).json({
+    //     message: "Deleting submissions: No assignment submissions found",
+    //   });
+    // }
+
+    if(submissions.length != 0) {
+        const submissionIds = submissions.map((subm) => subm._id);
+        const files = await FileModel.find({
+        "location.refId": { $in: submissionIds },
+        });
+
+        // Delete files from GridFS and FileSchema
+        for (const file of files) {
+        try {
+            await bucket.delete(file.fileId);
+            await FileModel.deleteOne({ _id: file._id });
+        } catch (err) {
+            console.error(`Error deleting file ${file.fileId}:`, err);
+        }
+        }
+
+        await GradeModel.deleteMany({ assignment: assignmentId });
     }
-
-    const submissionIds = submissions.map((subm) => subm._id);
-    const files = await FileModel.find({
-      "location.refId": { $in: submissionIds },
-    });
-
-    // Delete files from GridFS and FileSchema
-    for (const file of files) {
-      try {
-        await bucket.delete(file.fileId);
-        await FileModel.deleteOne({ _id: file._id });
-      } catch (err) {
-        console.error(`Error deleting file ${file.fileId}:`, err);
-      }
-    }
-
-    await GradeModel.deleteMany({ assignment: assignmentId });
 
     // Remove submissions from the assignment
     assignment.grades = [];
@@ -235,7 +237,6 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
 }
 
 // POST: Create a new assignment in a course and add any files sent
-// dueDate: String should be sent from frontend in format "YYYY-MM-DDTHH:MM:SS"
 router.post(
   "/:courseId",
   isAuthenticated,
@@ -265,7 +266,7 @@ router.post(
       const assignment = new AssignmentModel({
         title,
         description: description || "",
-        dueDate: dueDate ? new Date(dueDate + "+08:00") : undefined,
+        dueDate: dueDate || "",
         course: courseId,
         total,
         weight: weight || 0,
@@ -569,7 +570,7 @@ router.patch(
 
       assignment.title = title || assignment.title;
       assignment.description = description || assignment.description;
-      assignment.dueDate = dueDate ? new Date(dueDate) : assignment.dueDate;
+      assignment.dueDate = dueDate || assignment.dueDate;
       assignment.total = total || assignment.total;
       assignment.weight = weight || assignment.weight;
 
