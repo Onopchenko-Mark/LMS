@@ -274,8 +274,6 @@ router.post(
       });
       await assignment.save();
 
-      console.log("abc");
-
       if (req.files) {
         console.log(req.files);
         const assignFiles = [];
@@ -328,6 +326,8 @@ router.post(
         assignment.files = assignFiles;
         await assignment.save();
       }
+
+      console.log("abc");
 
       course.assignments.push(assignment._id);
       await course.save();
