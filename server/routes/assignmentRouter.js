@@ -325,7 +325,7 @@ router.post(
           assignFiles.push(newFile._id);
         }
 
-        assignment.submissionFiles = assignFiles;
+        assignment.files = assignFiles;
         await assignment.save();
       }
 
@@ -449,7 +449,7 @@ router.get(
       const assignWithFiles = {
         ...assignment.toObject(),
         files: await Promise.all(
-          assignment.submissionFiles.map(async (file) => {
+          assignment.files.map(async (file) => {
             // Fetch the GridFS file document using fileId
             const gridFSFile = await mongoose.connection.db
               .collection("fs.files")
@@ -497,8 +497,8 @@ router.get(
       const assignWithFiles = await Promise.all(
         assignment.map(async (assignm) => {
           const filesWithData = await Promise.all(
-            assignm.submissionFiles
-              ? assignm.submissionFiles.map(async (file) => {
+            assignm.files
+              ? assignm.files.map(async (file) => {
                   const gridFSFile = await mongoose.connection.db
                     .collection("fs.files")
                     .findOne({ _id: file.fileId });
@@ -614,7 +614,7 @@ router.patch(
 
       for (const file of uploadedFiles) {
         const existingFile = await FileModel.findOne({
-          _id: { $in: assignment.submissionFiles }, // Check only within this assignment's files
+          _id: { $in: assignment.files }, // Check only within this assignment's files
           filename: file.originalname, // Match by filename
           "location.refId": assignmentId, // Ensure it's within the same assignment
         });
@@ -625,7 +625,7 @@ router.patch(
           // console.log(file.originalname, ", ", existingFile.filename);
           await bucket.delete(existingFile.fileId);
 
-          assignment.submissionFiles = assignment.submissionFiles.filter(
+          assignment.files = assignment.files.filter(
             (fileId) => !fileId.equals(existingFile._id)
           );
 
@@ -671,7 +671,7 @@ router.patch(
         });
 
         await newFile.save();
-        assignment.submissionFiles.push(newFile._id);
+        assignment.files.push(newFile._id);
       }
 
       await assignment.save();
@@ -706,7 +706,7 @@ router.delete(
           .json({ message: "Delete file: Assignment not found" });
       }
 
-      const fileRef = assignment.submissionFiles.find(
+      const fileRef = assignment.files.find(
         (file) => file.toString() == fileId.toString()
       );
       if (!fileRef) {
@@ -724,7 +724,7 @@ router.delete(
       const bucket = getGridFSBucket();
       await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
 
-      assignment.submissionFiles = assignment.submissionFiles.filter(
+      assignment.files = assignment.files.filter(
         (file) => file.toString() !== fileId.toString()
       );
       await FileModel.findByIdAndDelete(fileId);
