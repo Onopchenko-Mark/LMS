@@ -7,10 +7,10 @@ import IconButton from "@/components/Buttons/IconButton";
 import Button from "@/components/Buttons/Button";
 import { Plus } from "lucide-react";
 import handleAxiosError from "@/utils/handleAxiosError";
-import api from "@/utils/axiosInstance";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { addAssignmentToCourse } from "../assignmentService";
 
 const AddAssignmentButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -50,23 +50,25 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
   const [weight, setWeight] = useState<number>(0);
   const [dueDate, setDueDate] = useState<string>("");
 
-  const [files, setFiles] = useState<File[]>([]);
+  console.log(dueDate ? new Date(dueDate).toISOString() : null);
 
-  console.log(files);
+  const [files, setFiles] = useState<File[]>([]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     try {
-      const response = await api.post(`/assignments/${id}`, {
-        title: title,
-        description: description,
-        total: total,
-        weight: weight,
-        dueDate: dueDate ? null : new Date(dueDate),
-        files: files,
-      });
-      toast.success(`Module ${response.data.title} added successfully!`);
+      const addedTitle = await addAssignmentToCourse(
+        id,
+        title,
+        description,
+        total,
+        weight,
+        dueDate,
+        files
+      );
+
+      toast.success(`Module ${addedTitle} added successfully!`);
       fetchCourse(id);
       setIsModalOpen(false);
     } catch (error) {

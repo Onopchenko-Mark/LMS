@@ -14,14 +14,11 @@ const CourseAssignments = () => {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loadingAssignments, setLoadingAssignments] = useState<boolean>(true);
 
-  // console.log(course);
-
   useEffect(() => {
     const fetchAssignments = async () => {
       setLoadingAssignments(true);
       try {
         const response = await api.get(`/assignments/${course?._id}`);
-        console.log(response);
         setAssignments(response.data);
       } catch (error) {
         handleAxiosError(error);
