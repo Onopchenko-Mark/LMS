@@ -947,7 +947,7 @@ router.post(
           submissionFiles.push(newFile._id);
         }
 
-        submission.files = submissionFiles;
+        submission.submissionFiles = submissionFiles;
         await submission.save();
       }
 
