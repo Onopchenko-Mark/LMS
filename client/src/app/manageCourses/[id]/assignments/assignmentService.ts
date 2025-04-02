@@ -14,7 +14,7 @@ export const addAssignmentToCourse = async (
   formData.append("description", description);
   formData.append("total", total.toString());
   formData.append("weight", weight.toString());
-  formData.append("dueDate", dueDate ? new Date(dueDate).toISOString() : "");
+  formData.append("dueDate", dueDate);
 
   // Append files to the FormData object
   files.forEach((file) => {

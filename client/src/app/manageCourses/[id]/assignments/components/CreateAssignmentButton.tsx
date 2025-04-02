@@ -50,8 +50,6 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
   const [weight, setWeight] = useState<number>(0);
   const [dueDate, setDueDate] = useState<string>("");
 
-  console.log(dueDate ? new Date(dueDate).toISOString() : null);
-
   const [files, setFiles] = useState<File[]>([]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
