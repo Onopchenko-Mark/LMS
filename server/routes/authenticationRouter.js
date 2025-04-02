@@ -18,4 +18,11 @@ router.get("/status", function (req, res) {
   return res.json({ authenticated: false });
 });
 
+// check if user is logged in or not
+function isAuthenticated(req, res, next) {
+  if (!req.session.user)
+    return res.status(401).json({ message: "Unauthorized: Please sign in." });
+  next();
+}
+
 export default router;
