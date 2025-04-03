@@ -45,11 +45,12 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
             {file.filename}
           </h3>
           <Image
-            width={100}
-            height={100}
-            className=""
             src={fileUrl}
             alt={file.filename}
+            width={1200}
+            height={800}
+            className="max-w-[90%] max-h-[80vh] object-contain"
+            style={{ width: "auto", height: "auto" }}
           />
         </div>
       ) : (
