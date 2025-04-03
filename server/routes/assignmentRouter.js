@@ -9,6 +9,7 @@ import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
 import { fileTypeFromBuffer } from "file-type";
+import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
@@ -206,23 +207,23 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
     //   });
     // }
 
-    if(submissions.length != 0) {
-        const submissionIds = submissions.map((subm) => subm._id);
-        const files = await FileModel.find({
+    if (submissions.length != 0) {
+      const submissionIds = submissions.map((subm) => subm._id);
+      const files = await FileModel.find({
         "location.refId": { $in: submissionIds },
-        });
+      });
 
-        // Delete files from GridFS and FileSchema
-        for (const file of files) {
+      // Delete files from GridFS and FileSchema
+      for (const file of files) {
         try {
-            await bucket.delete(file.fileId);
-            await FileModel.deleteOne({ _id: file._id });
+          await bucket.delete(file.fileId);
+          await FileModel.deleteOne({ _id: file._id });
         } catch (err) {
-            console.error(`Error deleting file ${file.fileId}:`, err);
+          console.error(`Error deleting file ${file.fileId}:`, err);
         }
-        }
+      }
 
-        await GradeModel.deleteMany({ assignment: assignmentId });
+      await GradeModel.deleteMany({ assignment: assignmentId });
     }
 
     // Remove submissions from the assignment
@@ -276,7 +277,6 @@ router.post(
       await assignment.save();
 
       if (req.files) {
-        console.log(req.files);
         const assignFiles = [];
         for (const file of req.files) {
           const { originalname, size, buffer } = file;
@@ -948,7 +948,7 @@ router.post(
           submissionFiles.push(newFile._id);
         }
 
-        submission.submissionFiles = submissionFiles;
+        submission.files = submissionFiles;
         await submission.save();
       }
 

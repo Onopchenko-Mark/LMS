@@ -1,10 +1,10 @@
 import { Router } from "express";
-import isAuthenticated from "../Middlewares/isAuthenticated.js";
 import { DocumentModel } from "../models/documentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
 //import { UserModel } from "../models/userSchema.js"; // Import User model
 const router = Router();
 import { v4 as uuidv4 } from "uuid"; // generate unique id
+import isAuthenticated from "./authenticationRouter.js";
 
 // Create a new document with owner as the instructor
 router.post("/:id", isAuthenticated, async (req, res) => {
