@@ -7,7 +7,7 @@ import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
-import toast from "react-hot-toast";
+import handleAxiosError from "@/utils/handleAxiosError";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,14 +19,17 @@ export default function LoginPage() {
   const { user, loading, login } = useAuth();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    try {
+      e.preventDefault();
 
-    if (loading || redirecting) return;
+      if (loading || redirecting) return;
 
-    await login(email, password);
+      await login(email, password);
 
-    if (user) setRedirecting(true);
-    toast.success("Login successful!");
+      if (user) setRedirecting(true);
+    } catch (error) {
+      handleAxiosError(error);
+    }
   };
 
   useEffect(() => {

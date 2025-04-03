@@ -52,6 +52,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         password,
       });
       setUser({ ...response.data });
+      toast.success("Login successful!");
     } catch (error) {
       handleAxiosError(error);
     }

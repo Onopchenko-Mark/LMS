@@ -66,7 +66,7 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
         files
       );
 
-      toast.success(`Module ${addedTitle} added successfully!`);
+      toast.success(`Assignment ${addedTitle} added successfully!`);
       fetchCourse(id);
       setIsModalOpen(false);
     } catch (error) {
