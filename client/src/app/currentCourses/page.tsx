@@ -17,10 +17,6 @@ export default function CoursesPage() {
   const checkAuthorized = useProtectedPage();
   if (checkAuthorized) return checkAuthorized;
 
-  const handleCourseClick = (courseId: string) => {
-    router.push(`/currentCourses/${courseId}`);
-  };
-
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
   return (
@@ -38,11 +34,7 @@ export default function CoursesPage() {
           {Array.isArray(courses) && courses.length ? (
             courses.map((course, index) => (
               <div key={index}>
-                <Card
-                  type="current"
-                  course={course}
-                  onClick={() => handleCourseClick(course._id)}
-                />
+                <Card type="current" course={course} />
               </div>
             ))
           ) : (

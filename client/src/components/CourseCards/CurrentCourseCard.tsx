@@ -1,10 +1,10 @@
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
-import Button from "../Buttons/Button";
+import LinkButton from "../Buttons/LinkButton";
 
-const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
+const CurrentCourseCard = ({ course }: CommonCardProps) => {
   // Crops very long descriptions
-  const { title, description } = course;
+  const { _id, title, description } = course;
 
   // TODO: lessons, lessonsComplete, notifications
 
@@ -51,7 +51,10 @@ const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
       </div>
 
       {/* BUTTON SECTION */}
-      <Button text={"Go to Class"} onClick={onClick} appearance={"normal"} />
+      <LinkButton
+        text={"Go to Class"}
+        href={`/currentCourses/${_id}/modules`}
+      />
     </>
   );
 };

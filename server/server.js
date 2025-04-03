@@ -17,6 +17,7 @@ import { Server as SocketIOServer } from "socket.io"; // Import Socket.IO
 import setupSocket from "./Sockets/documentSockets.js";
 import moduleRouter from "./routes/moduleRouter.js";
 import exerciseRoutes from "./routes/exercises.routes.js";
+import assignmentRouter from "./routes/assignmentRouter.js";
 
 // Load environment variables from .env file
 const PORT = process.env.SERVER_PORT;
@@ -48,6 +49,7 @@ async function startServer() {
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
   app.use(exerciseRoutes);
+  app.use("/api/assignments", assignmentRouter);
 
   // debug traffic
   app.use(function (req, res, next) {

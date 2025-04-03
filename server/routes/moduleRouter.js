@@ -11,7 +11,7 @@ import mongoose from "mongoose";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } }) //limit to 10MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time
 
 const handleMulterFileUpload = (req, res, next) => {
@@ -50,10 +50,10 @@ async function courseExists(req, res, next) {
   next();
 }
 
-// Either uses courseId or announcementId, given that AT LEAST one is provided
+// Either uses courseId or moduleId, given that AT LEAST one is provided
 async function isInstructor(req, res, next) {
   try {
-    const { courseId, moduleId } = req.params; // Accepts either courseId or announcementId
+    const { courseId, moduleId } = req.params; // Accepts either courseId or moduleId
     const userId = req.session.user._id;
 
     let course = null;
@@ -62,7 +62,7 @@ async function isInstructor(req, res, next) {
     if (courseId) {
       course = await CourseModel.findById(courseId);
     }
-    // If moduleId is provided, fetch the announcement and its associated course
+    // If moduleId is provided, fetch the module and its associated course
     else if (moduleId) {
       const module = await ModuleModel.findById(moduleId);
       if (module) {
@@ -77,7 +77,7 @@ async function isInstructor(req, res, next) {
     if (!course.instructor.equals(userId)) {
       return res
         .status(403)
-        .json({ message: "You are not authorized to modify announcements" });
+        .json({ message: "You are not authorized to modify modules." });
     }
 
     next();
@@ -351,9 +351,19 @@ router.patch(
   isAuthenticated,
   courseExists,
   isInstructor,
+  handleFileUpload,
   async (req, res) => {
     const { courseId, moduleId } = req.params;
     const { title, description } = req.body;
+    const findDuplicateMod = await ModuleModel.findOne({
+      title,
+      course: courseId,
+    });
+
+    if (findDuplicateMod && findDuplicateMod._id != moduleId)
+      return res
+        .status(409)
+        .json({ message: `Module with title '${title}' already exists` });
 
     try {
       const module = await ModuleModel.findOne({

@@ -1,13 +1,18 @@
 import Activity, { BaseActivity } from "./activity.types";
+import Grade from "./grade.types";
 
 export default interface Assignment extends BaseActivity {
-  percentOverallGrade: number;
-  maxScore: number;
+  total: number;
+  weight: number;
+  createdAt: Date;
+  updatedAt: Date;
+  grades: Grade[];
+  dueDate?: string;
 }
 
 // Type guard
 export const isAssignment = (
   activity: Activity["content"]
 ): activity is Assignment =>
-  (activity as Assignment).percentOverallGrade !== undefined &&
-  (activity as Assignment).maxScore !== undefined;
+  (activity as Assignment).total !== undefined &&
+  (activity as Assignment).weight !== undefined;

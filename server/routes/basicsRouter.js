@@ -2,7 +2,7 @@ import { Router } from "express";
 import { UserModel } from "../models/userSchema.js";
 import bcrypt from "bcrypt";
 import multer from "multer";
-import isAuthenticated from "../Middlewares/isAuthenticated.js";
+import isAuthenticated from "./authenticationRouter.js";
 
 const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'images/profiles' with random names
 import fs from "fs";
