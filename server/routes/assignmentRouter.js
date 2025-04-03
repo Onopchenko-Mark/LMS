@@ -246,15 +246,8 @@ async function checkAssignWeight(req, res, newWeight) {
         const totalWeight = assignments.reduce((sum, assignment) => {
             return sum + (assignment.weight || 0);
         }, 0);
-        // let totalWeight = 0;
 
-        // for(const assignment of assignments) {
-        //     if(assignment.weight) {
-        //         totalWeight += assignment.weight;
-        //     }
-        // }
-
-        if ((totalWeight + newWeight) > 100) {
+        if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
             return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
         }
 
@@ -363,8 +356,6 @@ router.post(
         assignment.files = assignFiles;
         await assignment.save();
       }
-
-      console.log("abc");
 
       course.assignments.push(assignment._id);
       await course.save();
