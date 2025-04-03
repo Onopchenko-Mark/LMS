@@ -1,6 +1,4 @@
-import Image from "next/image";
 import File from "@/schema/file.types";
-import IconButton from "@/components/Buttons/IconButton";
 import { Undo2 } from "lucide-react";
 
 type FileViewProps = {

@@ -1,7 +1,7 @@
 "use client";
 import Module from "@/schema/module.types";
 import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
-import { SetStateAction, useState } from "react";
+import { useState } from "react";
 import AddActivityButton from "../material/AddActivityButton";
 import AddFileButton from "../material/AddFileButton";
 import ModuleFile from "../material/ModuleFile";

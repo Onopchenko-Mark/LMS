@@ -29,3 +29,32 @@ export const addAssignmentToCourse = async (
 
   return title;
 };
+
+export const uploadFilesToAssignment = async (
+  courseId: string,
+  assignmentId: string,
+  files: File[]
+) => {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("files", file));
+
+  await api.patch(
+    `/assignments/editFiles/${courseId}/${assignmentId}`,
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+    }
+  );
+
+  return files.length;
+};
+
+export const deleteFileFromAssignment = async (
+  courseId: string,
+  assignmentId: string,
+  fileId: string
+) => {
+  await api.delete(
+    `/assignments/editFiles/${courseId}/${assignmentId}/${fileId}`
+  );
+};

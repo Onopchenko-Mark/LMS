@@ -19,7 +19,7 @@ import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Module from "@/schema/module.types";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
-import { SetStateAction, useState } from "react";
+import { useState } from "react";
 import FileView from "./FileView";
 
 type ModuleFileProps = {
