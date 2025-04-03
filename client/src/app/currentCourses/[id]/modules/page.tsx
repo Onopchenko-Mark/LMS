@@ -6,7 +6,7 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Module from "@/schema/module.types";
-import FileView from "@/app/manageCourses/[id]/modules/components/material/FileView";
+import FileView from "@/components/Files/FileView";
 import File from "@/schema/file.types";
 
 const CourseModules = () => {
