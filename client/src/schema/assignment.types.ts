@@ -6,9 +6,11 @@ export default interface Assignment extends BaseActivity {
   _id: string;
   type: "Assignment";
   total: number;
-  weight?: number;
+  weight: number;
   createdAt: Date;
   updatedAt: Date;
-  files?: File[];
-  grades?: Grade[];
+  files: File[];
+  grades: Grade[];
+  dueDate?: string;
+  description: string;
 }

@@ -5,6 +5,14 @@ import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
 import { useState } from "react";
 import AssignmentFile from "./AssignmentFile";
 import AddFileButton from "./AddFileButton";
+import Input from "@/components/Inputs/Input";
+import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import api from "@/utils/axiosInstance";
+import toast from "react-hot-toast";
+import handleAxiosError from "@/utils/handleAxiosError";
+import IconButton from "@/components/Buttons/IconButton";
+import Modal from "@/components/layouts/Modal";
+import Button from "@/components/Buttons/Button";
 
 type AssignmentProps = {
   index: number;
@@ -12,29 +20,116 @@ type AssignmentProps = {
 };
 
 const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
+  const { course, fetchCourse } = useCourseContext();
+
   const { title, description, total, weight, dueDate, files } = assignment;
 
-  // const [editMode, setEditMode] = useState<boolean>(false);
-  // const [editTitle, setEditTitle] = useState<string>(title);
-  // const [editDescription, setEditDescription] = useState<string>(description);
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [editTitle, setEditTitle] = useState<string>(title);
+  const [editDescription, setEditDescription] = useState<string>(description);
+  const [editTotal, setEditTotal] = useState<number>(total);
+  const [editWeight, setEditWeight] = useState<number>(weight);
+  const [editDueDate, setEditDueDate] = useState<string>(
+    dueDate ? dueDate : ""
+  );
+
+  const [deletingAssignment, setDeletingAssignment] = useState<boolean>(false);
 
   const [chevronDown, setChevronDown] = useState<boolean>(true);
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
   };
 
+  const toggleEditMode = async () => {
+    if (
+      editMode &&
+      (title !== editTitle ||
+        description !== editDescription ||
+        total !== editTotal ||
+        weight !== editWeight ||
+        dueDate !== editDueDate)
+    ) {
+      try {
+        await api.patch(`/assignments/${course?._id}/${assignment._id}`, {
+          title: editTitle,
+          description: editDescription,
+          dueDate: editDueDate,
+          total: editTotal,
+          weight: editWeight,
+        });
+        toast.success(`Assignment ${title} updated successfully!`);
+        fetchCourse(course?._id || "");
+      } catch (error) {
+        handleAxiosError(error);
+      }
+    }
+    setEditMode(!editMode);
+  };
+
+  const deleteAssignment = async () => {
+    try {
+      await api.delete(`/assignments/${course?._id}/${assignment._id}`);
+      toast.success(`Assignment ${title} deleted successfully!`);
+      fetchCourse(course?._id || "");
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
   return (
     <>
+      {deletingAssignment && (
+        <DeleteAssignmentModal
+          assignmentTitle={title}
+          handleClose={() => setDeletingAssignment(false)}
+          deleteAssignment={deleteAssignment}
+        />
+      )}
+
       <div className="flex flex-col h-fit w-full gap-0 relative">
         {/* TOP SECTION */}
         <div className="w-full h-fit flex justify-between gap-4 px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
           {/* TITLE */}
           <div className="flex gap-8 w-full justify-start items-center">
             <h3>{index}</h3>
-            <h3>{title}</h3>
+            {editMode ? (
+              <div className="relative w-full h-fit flex items-center">
+                <Input
+                  name={`title-${index}`}
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+                {title !== editTitle && (
+                  <div
+                    className="absolute right-4 top-0 bottom-0
+                flex justify-center items-center"
+                  >
+                    <Undo
+                      color="var(--purple-600)"
+                      onClick={() => setEditTitle(title)}
+                      size={24}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <h3>{title}</h3>
+            )}
           </div>
 
           <div className="flex gap-4 items-center ">
+            {/* EDIT MODULE BUTTON */}
+            {editMode ? (
+              <IconButton icon={"check"} onClick={toggleEditMode} />
+            ) : (
+              <IconButton icon={"edit"} onClick={toggleEditMode} />
+            )}
+            {/* DELETE MODULE BUTTON */}
+            <IconButton
+              icon={"trash"}
+              onClick={() => setDeletingAssignment(true)}
+            />
             {
               /* TOGGLE MODULE EXPANDED/COLLAPSED*/
               chevronDown ? (
@@ -59,34 +154,130 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
           chevronDown ? (
             <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               {/* Description */}
-              {description && (
+              {editMode ? (
+                <div className="relative w-full h-fit flex items-center">
+                  <Input
+                    name={`description-${index}`}
+                    type="text"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                  />
+                  {description !== editDescription && (
+                    <div
+                      className="absolute right-4 top-0 bottom-0
+                flex justify-center items-center"
+                    >
+                      <Undo
+                        color="var(--purple-600)"
+                        onClick={() => setEditDescription(description)}
+                        size={24}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <div className="flex flex-col gap-1 w-full">
                   <div className="label-sm text-lms-purple-500">
                     Description
                   </div>
-                  <div className="label-sm w-full">{description}</div>
+                  <div className="label-sm w-full">
+                    {description ? description : "N/A"}
+                  </div>
                 </div>
               )}
 
               {/* Total */}
-              <div className="flex gap-3 w-full">
-                <div className="label-sm text-lms-purple-500">Total</div>
-                <div className="label-sm w-full">{total}</div>
-              </div>
+              {editMode ? (
+                <div className="relative w-full h-fit flex items-center">
+                  <Input
+                    name={`total-${index}`}
+                    type="number"
+                    value={editTotal}
+                    onChange={(e) => setEditTotal(parseInt(e.target.value))}
+                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                  />
+                  {total !== editTotal && (
+                    <div
+                      className="absolute right-8 top-0 bottom-0
+                flex justify-center items-center"
+                    >
+                      <Undo
+                        color="var(--purple-600)"
+                        onClick={() => setEditTotal(total)}
+                        size={24}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex gap-3 w-full">
+                  <div className="label-sm text-lms-purple-500">Total</div>
+                  <div className="label-sm w-full">{total}</div>
+                </div>
+              )}
 
               {/* Weight */}
-              <div className="flex gap-3 w-full">
-                <div className="label-sm text-lms-purple-500">Weight</div>
-                <div className="label-sm w-full">{weight}</div>
-              </div>
+              {editMode ? (
+                <div className="relative w-full h-fit flex items-center">
+                  <Input
+                    name={`weight-${index}`}
+                    type="number"
+                    value={editWeight}
+                    onChange={(e) => setEditWeight(parseInt(e.target.value))}
+                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                  />
+                  {weight !== editWeight && (
+                    <div
+                      className="absolute right-8 top-0 bottom-0
+                flex justify-center items-center"
+                    >
+                      <Undo
+                        color="var(--purple-600)"
+                        onClick={() => setEditWeight(weight)}
+                        size={24}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex gap-3 w-full">
+                  <div className="label-sm text-lms-purple-500">Weight</div>
+                  <div className="label-sm w-full">{weight}</div>
+                </div>
+              )}
 
               {/* Due Date */}
-              <div className="flex flex-col gap-1 w-full">
-                <div className="label-sm text-lms-purple-500">Due Date</div>
-                <div className="label-sm w-full">
-                  {dueDate ? dueDate : "N/A"}
+              {editMode ? (
+                <div className="relative w-full h-fit flex items-center">
+                  <Input
+                    name={`dueDate-${index}`}
+                    type="date"
+                    value={editDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                  />
+                  {dueDate !== editDueDate && (
+                    <div
+                      className="absolute right-8 top-0 bottom-0
+                flex justify-center items-center"
+                    >
+                      <Undo
+                        color="var(--purple-600)"
+                        onClick={() => setEditDueDate(dueDate ? dueDate : "")}
+                        size={24}
+                      />
+                    </div>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-col gap-1 w-full">
+                  <div className="label-sm text-lms-purple-500">Due Date</div>
+                  <div className="label-sm w-full">
+                    {dueDate ? dueDate : "N/A"}
+                  </div>
+                </div>
+              )}
 
               {/* FILES ARRAY */}
               <div className="label-sm text-lms-purple-500">Files</div>
@@ -111,3 +302,29 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
 };
 
 export default CourseAssignment;
+
+type DeleteAssignmentModalProps = {
+  assignmentTitle: string;
+  handleClose: () => void;
+  deleteAssignment: () => void;
+};
+
+const DeleteAssignmentModal = ({
+  assignmentTitle,
+  handleClose,
+  deleteAssignment,
+}: DeleteAssignmentModalProps) => {
+  return (
+    <Modal
+      title={"Delete Modal?"}
+      handleClose={handleClose}
+      footer={<Button text={"Delete Assignment"} onClick={deleteAssignment} />}
+    >
+      <div className="label text-center">
+        Are you sure you want to delete the assignment{" "}
+        <span className="label-bold">{assignmentTitle}</span>?<br />
+        This action cannot be undone!
+      </div>
+    </Modal>
+  );
+};

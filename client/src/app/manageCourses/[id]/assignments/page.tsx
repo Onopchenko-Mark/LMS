@@ -45,7 +45,11 @@ const CourseAssignments = () => {
     <>
       {/* Assignments */}
       {assignments.map((assignment: Assignment, index: number) => (
-        <CourseAssignment key={index} assignment={assignment} index={index} />
+        <CourseAssignment
+          key={index}
+          assignment={assignment}
+          index={index + 1}
+        />
       ))}
 
       <AddAssignmentButton />
