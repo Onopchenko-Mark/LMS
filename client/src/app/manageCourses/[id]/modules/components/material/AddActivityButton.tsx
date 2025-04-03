@@ -30,7 +30,7 @@ const AddActivityModal: React.FC<AddMaterialModalProps> = ({
   setIsModalOpen,
 }) => {
   const [files, setFiles] = useState<File[]>([]);
-  const [activityType, setActivityType] = useState<Activity["type"]>("Quiz");
+  const [, setActivityType] = useState<Activity["type"]>("Quiz");
 
   const handleAddActivity = async () => {
     // TODO: Implement this function once the API route is ready

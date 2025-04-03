@@ -4,7 +4,7 @@ import {
   Info as DetailsIcon,
   BookText as ModulesIcon,
   Bird as AnnouncementsIcon,
-  // ClipboardList as AssignmentIcon,
+  ClipboardList as AssignmentIcon,
   PersonStanding as MemberIcon,
 } from "lucide-react";
 
@@ -27,12 +27,12 @@ export const CoursePages: Record<string, NavElementProps> = {
     active: false,
     url: "/announcements",
   },
-  // classwork: {
-  //   label: "Classwork",
-  //   Icon: AssignmentIcon,
-  //   active: false,
-  //   url: "/classwork",
-  // },
+  assignments: {
+    label: "Assignments",
+    Icon: AssignmentIcon,
+    active: false,
+    url: "/assignments",
+  },
   members: {
     label: "Members",
     Icon: MemberIcon,
@@ -60,9 +60,9 @@ export const pageToInfo: Record<keyof typeof CoursePages, PageInfo> = {
     title: "Course Announcements",
     description: "Create and manage announcements for your course",
   },
-  classwork: {
-    title: "Course Classwork",
-    description: "Create and manage assignments and quizzes for your course",
+  assignments: {
+    title: "Course Assignments",
+    description: "Create and manage assignments for your course",
   },
   members: {
     title: "Course Members",

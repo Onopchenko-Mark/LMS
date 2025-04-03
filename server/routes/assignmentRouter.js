@@ -9,7 +9,6 @@ import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
 import { fileTypeFromBuffer } from "file-type";
-import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
@@ -37,6 +36,13 @@ const handleFileUpload = (req, res, next) => {
     next();
   });
 };
+
+// check if user is logged in or not
+function isAuthenticated(req, res, next) {
+  if (!req.session.user)
+    return res.status(401).json({ message: "Unauthorized: Please sign in." });
+  next();
+}
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {
@@ -194,28 +200,30 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
 
     const submissions = await GradeModel.find({ assignment: assignmentId });
 
-    if (submissions.length == 0) {
-      return res.status(404).json({
-        message: "Deleting submissions: No assignment submissions found",
+    // if (submissions.length == 0) {
+    //   return res.status(404).json({
+    //     message: "Deleting submissions: No assignment submissions found",
+    //   });
+    // }
+
+    if (submissions.length != 0) {
+      const submissionIds = submissions.map((subm) => subm._id);
+      const files = await FileModel.find({
+        "location.refId": { $in: submissionIds },
       });
-    }
 
-    const submissionIds = submissions.map((subm) => subm._id);
-    const files = await FileModel.find({
-      "location.refId": { $in: submissionIds },
-    });
-
-    // Delete files from GridFS and FileSchema
-    for (const file of files) {
-      try {
-        await bucket.delete(file.fileId);
-        await FileModel.deleteOne({ _id: file._id });
-      } catch (err) {
-        console.error(`Error deleting file ${file.fileId}:`, err);
+      // Delete files from GridFS and FileSchema
+      for (const file of files) {
+        try {
+          await bucket.delete(file.fileId);
+          await FileModel.deleteOne({ _id: file._id });
+        } catch (err) {
+          console.error(`Error deleting file ${file.fileId}:`, err);
+        }
       }
-    }
 
-    await GradeModel.deleteMany({ assignment: assignmentId });
+      await GradeModel.deleteMany({ assignment: assignmentId });
+    }
 
     // Remove submissions from the assignment
     assignment.grades = [];
@@ -228,8 +236,29 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
   }
 }
 
+// helper function to check that the weights of the assignments in the course are < 100
+async function checkAssignWeight(req, res, newWeight) {
+    const {courseId} = req.params;
+    try {
+        const assignments = await AssignmentModel.find({ course: courseId });
+
+        // Sum the weight of all assignments in the course
+        const totalWeight = assignments.reduce((sum, assignment) => {
+            return sum + (assignment.weight || 0);
+        }, 0);
+
+        if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
+            return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
+        }
+
+        return "true";
+    } catch (error) {
+        console.log("Error checking assignmnet weights: ", error);
+        return res.status(500).json({ message: "Error checking assignment weights."});
+    }
+}
+
 // POST: Create a new assignment in a course and add any files sent
-// dueDate: String should be sent from frontend in format "YYYY-MM-DDTHH:MM:SS"
 router.post(
   "/:courseId",
   isAuthenticated,
@@ -244,22 +273,30 @@ router.post(
       title,
       course: courseId,
     });
+    const validWeight = await checkAssignWeight(req, res, weight);
     const bucket = getGridFSBucket();
+
+    // console.log(validWeight);
 
     if (!title || !total) {
       return res
-        .status(400)
+        .status(401)
         .json({ message: "Missing assignment title or total mark." });
-    } else if (findDupAssign)
+    } else if (findDupAssign) {
       return res
-        .status(409)
+        .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
+    } else if (total < 0 || weight < 0) {
+        return res.status(401).json({ message: "Total and weight cannot be negative."});
+    } else if (validWeight != "true") {
+        return validWeight;
+    }
 
     try {
       const assignment = new AssignmentModel({
         title,
         description: description || "",
-        dueDate: dueDate ? new Date(dueDate + "+08:00") : undefined,
+        dueDate: dueDate || "",
         course: courseId,
         total,
         weight: weight || 0,
@@ -267,8 +304,6 @@ router.post(
         files: [],
       });
       await assignment.save();
-      // console.log(new Date(dueDate+"+08:00"));
-      // console.log(new Date(dueDate));
 
       if (req.files) {
         const assignFiles = [];
@@ -318,13 +353,14 @@ router.post(
           assignFiles.push(newFile._id);
         }
 
-        assignment.submissionFiles = assignFiles;
+        assignment.files = assignFiles;
         await assignment.save();
       }
 
       course.assignments.push(assignment._id);
       await course.save();
 
+    //   console.log(assignment);
       return res.status(201).json(assignment);
     } catch (error) {
       console.error(error);
@@ -442,7 +478,7 @@ router.get(
       const assignWithFiles = {
         ...assignment.toObject(),
         files: await Promise.all(
-          assignment.submissionFiles.map(async (file) => {
+          assignment.files.map(async (file) => {
             // Fetch the GridFS file document using fileId
             const gridFSFile = await mongoose.connection.db
               .collection("fs.files")
@@ -490,21 +526,25 @@ router.get(
       const assignWithFiles = await Promise.all(
         assignment.map(async (assignm) => {
           const filesWithData = await Promise.all(
-            assignm.submissionFiles.map(async (file) => {
-              const gridFSFile = await mongoose.connection.db
-                .collection("fs.files")
-                .findOne({ _id: file.fileId });
+            assignm.files
+              ? assignm.files.map(async (file) => {
+                  const gridFSFile = await mongoose.connection.db
+                    .collection("fs.files")
+                    .findOne({ _id: file.fileId });
 
-              return {
-                _id: file._id,
-                fileId: file.fileId,
-                filename: gridFSFile.filename, // The filename from GridFS
-                contentType: gridFSFile.metadata.contentType,
-                url: `/api/assignments/files/view/${file.fileId}`,
-                // url: `/api/assignments/files/download/${file.fileId}`
-              };
-            })
+                  return {
+                    _id: file._id,
+                    fileId: file.fileId,
+                    filename: gridFSFile.filename, // The filename from GridFS
+                    contentType: gridFSFile.metadata.contentType,
+                    url: `/api/assignments/files/view/${file.fileId}`,
+                    // url: `/api/assignments/files/download/${file.fileId}`
+                  };
+                })
+              : []
           );
+
+          // console.log(filesWithData);
 
           // Return the assignment with the file details included
           return {
@@ -534,6 +574,17 @@ router.patch(
   async (req, res) => {
     const { courseId, assignmentId } = req.params;
     const { title, description, dueDate, total, weight } = req.body;
+    const validWeight = "true";
+
+    if(total < 0 || weight < 0) {
+        return res.status(401).json({message: "Total and weight cannot be negative."});
+    } else if (weight) {
+        validWeight = await checkAssignWeight(req, res, weight);
+    }
+
+    if(validWeight != "true") {
+        return validWeight;
+    }
     // console.log(title, description, dueDate, total, weight);
 
     const findDupAssign = await AssignmentModel.findOne({
@@ -543,7 +594,7 @@ router.patch(
 
     if (findDupAssign && findDupAssign._id != assignmentId)
       return res
-        .status(409)
+        .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
 
     try {
@@ -558,7 +609,7 @@ router.patch(
 
       assignment.title = title || assignment.title;
       assignment.description = description || assignment.description;
-      assignment.dueDate = dueDate ? new Date(dueDate) : assignment.dueDate;
+      assignment.dueDate = dueDate || assignment.dueDate;
       assignment.total = total || assignment.total;
       assignment.weight = weight || assignment.weight;
 
@@ -603,7 +654,7 @@ router.patch(
 
       for (const file of uploadedFiles) {
         const existingFile = await FileModel.findOne({
-          _id: { $in: assignment.submissionFiles }, // Check only within this assignment's files
+          _id: { $in: assignment.files }, // Check only within this assignment's files
           filename: file.originalname, // Match by filename
           "location.refId": assignmentId, // Ensure it's within the same assignment
         });
@@ -614,7 +665,7 @@ router.patch(
           // console.log(file.originalname, ", ", existingFile.filename);
           await bucket.delete(existingFile.fileId);
 
-          assignment.submissionFiles = assignment.submissionFiles.filter(
+          assignment.files = assignment.files.filter(
             (fileId) => !fileId.equals(existingFile._id)
           );
 
@@ -660,7 +711,7 @@ router.patch(
         });
 
         await newFile.save();
-        assignment.submissionFiles.push(newFile._id);
+        assignment.files.push(newFile._id);
       }
 
       await assignment.save();
@@ -695,7 +746,7 @@ router.delete(
           .json({ message: "Delete file: Assignment not found" });
       }
 
-      const fileRef = assignment.submissionFiles.find(
+      const fileRef = assignment.files.find(
         (file) => file.toString() == fileId.toString()
       );
       if (!fileRef) {
@@ -713,7 +764,7 @@ router.delete(
       const bucket = getGridFSBucket();
       await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
 
-      assignment.submissionFiles = assignment.submissionFiles.filter(
+      assignment.files = assignment.files.filter(
         (file) => file.toString() !== fileId.toString()
       );
       await FileModel.findByIdAndDelete(fileId);
