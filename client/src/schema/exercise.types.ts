@@ -1,12 +1,17 @@
-import { CodeLanguage } from "@/app/codeEditor/constants";
-import { BaseActivity } from "./activity.types";
+import { CodeLanguage } from "@/app/manageCourses/[id]/exercises/[exerciseId]/_codeEditor/constants";
+import Activity, { BaseActivity } from "./activity.types";
 
-interface Exercise extends BaseActivity {
-  type: "Exercise";
+export default interface Exercise extends BaseActivity {
+  courseId: string;
   language: CodeLanguage;
-  defaultCode: string;
-  testCases: string[];
-  solution: string;
+  starterCode: string;
+  testingCode: string;
 }
 
-export default Exercise;
+// Type guard
+export const isExercise = (
+  activity: Activity["content"]
+): activity is Exercise =>
+  (activity as Exercise).starterCode !== undefined &&
+  (activity as Exercise).testingCode !== undefined &&
+  (activity as Exercise).language !== undefined;

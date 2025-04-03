@@ -1,7 +1,7 @@
 "use client";
 import Module from "@/schema/module.types";
 import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
-import { SetStateAction, useState } from "react";
+import { useState } from "react";
 import AddActivityButton from "../material/AddActivityButton";
 import AddFileButton from "../material/AddFileButton";
 import ModuleFile from "../material/ModuleFile";
@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Modal from "@/components/layouts/Modal";
 import Button from "@/components/Buttons/Button";
+import ModuleActivity from "../material/ModuleActivity";
 
 type ModuleProps = {
   index: number;
@@ -20,18 +21,25 @@ type ModuleProps = {
 };
 
 const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
-  const { course, fetchCourse } = useCourseContext();
+  const {
+    course,
+    currentModule,
+    setCurrentModule,
+    fetchCourse,
+    updateCourseModule,
+  } = useCourseContext();
   const { title, description, files } = module;
   const [chevronDown, setChevronDown] = useState<boolean>(true);
-  const { setCurrentModule } = useCourseContext();
 
   // Track if the user is interacting with the module
   const onInteraction = () => {
     setCurrentModule(module);
-    console.log(module);
   };
 
-  const onInteractionEnd = () => {
+  const onInteractionEnd = async () => {
+    if (!currentModule) return;
+    // Update the module that the user interacted with
+    await updateCourseModule(currentModule._id);
     setCurrentModule(null);
   };
 
@@ -182,10 +190,17 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                 {/* ACTIVITIES ARRAY */}
                 <div className="label-sm text-lms-purple-500">Activities</div>
                 <div className="flex gap-4 w-full flex-wrap items-center">
-                  {/* {activities.map((activity, index) => (
-                  // <ModuleMaterial material={activity} key={index} />
-                ))} */}
-                  {/* <AddActivityButton /> */}
+                  {module.activities.map((activity, index) => (
+                    <ModuleActivity
+                      activity={activity}
+                      key={index}
+                      module={module}
+                    />
+                  ))}
+                  <AddActivityButton
+                    onInteraction={onInteraction}
+                    onInteractionEnd={onInteractionEnd}
+                  />
                 </div>
 
                 {/* FILES ARRAY */}
@@ -194,7 +209,10 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                   {files.map((file, index) => (
                     <ModuleFile module={module} file={file} key={index} />
                   ))}
-                  {/* <AddFileButton module={module} /> */}
+                  <AddFileButton
+                    onInteraction={onInteraction}
+                    onInteractionEnd={onInteractionEnd}
+                  />
                 </div>
               </div>
             </div>

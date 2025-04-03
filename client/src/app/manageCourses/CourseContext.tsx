@@ -16,7 +16,7 @@ type CourseContextType = {
   currentModule: Module | null;
   setCurrentModule: React.Dispatch<React.SetStateAction<Module | null>>;
   loadingModules: boolean;
-  fetchModule: (moduleId: string) => Promise<void>;
+  updateCourseModule: (moduleId: string) => Promise<void>;
 };
 
 const CourseContext = createContext<CourseContextType | null>(null);
@@ -64,13 +64,19 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
     setLoadingModules(false);
   };
 
-  const fetchModule = async (moduleId: string) => {
-    if (!course || !currentModule) return;
+  const updateCourseModule = async (moduleId: string) => {
+    if (!course) return;
     try {
-      const response = await api.get(
-        `/modules/${course?._id}/${currentModule?._id}`
+      const response = await api.get(`/modules/${course._id}/${moduleId}`);
+      setCourse(
+        (prevCourse) =>
+          prevCourse && {
+            ...prevCourse,
+            modules: prevCourse.modules.map((module) =>
+              module._id === moduleId ? response.data : module
+            ),
+          }
       );
-      setCurrentModule(response.data);
     } catch (error) {
       handleAxiosError(error);
     }
@@ -91,7 +97,7 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
         currentModule,
         setCurrentModule,
         loadingModules,
-        fetchModule,
+        updateCourseModule,
       }}
     >
       {children}

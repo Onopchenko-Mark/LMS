@@ -4,10 +4,10 @@ import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { getGridFSBucket } from "../db/dbConfig.js";
 import isAuthenticated from "../Middlewares/isAuthenticated.js";
-import uploadFile from "../utils/uploadFile.js";
+import { getFileFromGridFS } from "../controllers/file.controller.js";
+import uploadFile from "../utils/uploadFileToGridFS.js";
 import multer from "multer";
 import mongoose from "mongoose";
-import { populateActivities } from "../controllers/activity.controller.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
@@ -276,36 +276,18 @@ router.get(
         .populate("files")
         .populate({
           path: "activities.content",
+          select: "title course _id language", // Select only these fields
         });
 
       if (!module) {
         return res.status(404).json({ message: "Module not found" });
       }
 
-      const moduleWithActivityFiles = {
-        ...module.toObject(),
-        activities: await populateActivities(module.activities),
-      };
-
       // Convert files to URLs
       const moduleWithFileUrls = {
-        ...moduleWithActivityFiles,
+        ...module.toObject(),
         files: await Promise.all(
-          module.files.map(async (file) => {
-            // Fetch the GridFS file document using fileId
-            const gridFSFile = await mongoose.connection.db
-              .collection("fs.files")
-              .findOne({ _id: file.fileId });
-
-            return {
-              _id: file._id,
-              fileId: file.fileId,
-              filename: gridFSFile.filename, // The filename from GridFS
-              contentType: gridFSFile.metadata.contentType,
-              url: `/api/modules/files/view/${file.fileId}`,
-              // url: `/api/modules/files/download/${file.fileId}`
-            };
-          })
+          module.files.map(async (file) => await getFileFromGridFS(file.fileId))
         ),
       };
 
@@ -331,6 +313,7 @@ router.get(
         .populate("files")
         .populate({
           path: "activities.content",
+          select: "title course _id language", // Select only these fields
         });
 
       if (!modules)
@@ -338,37 +321,17 @@ router.get(
           .status(404)
           .json({ message: "Get all: cannot find any modules" });
 
-      const modulesWithActivityFiles = await Promise.all(
-        modules.map(async (module) => {
-          return {
-            ...module.toObject(),
-            activities: await populateActivities(module.activities),
-          };
-        })
-      );
-
       const modulesWithFiles = await Promise.all(
-        modulesWithActivityFiles.map(async (module) => {
+        modules.map(async (module) => {
           const filesWithData = await Promise.all(
-            module.files.map(async (file) => {
-              const gridFSFile = await mongoose.connection.db
-                .collection("fs.files")
-                .findOne({ _id: file.fileId });
-
-              return {
-                _id: file._id,
-                fileId: file.fileId,
-                filename: gridFSFile.filename, // The filename from GridFS
-                contentType: gridFSFile.metadata.contentType,
-                url: `/api/modules/files/view/${file.fileId}`,
-                // url: `/api/modules/files/download/${file.fileId}`
-              };
-            })
+            module.files.map(
+              async (file) => await getFileFromGridFS(file.fileId)
+            )
           );
 
           // Return the module with the file details included
           return {
-            ...module,
+            ...module.toObject(),
             files: filesWithData, // Add the file data (with GridFS details) to the module
           };
         })

@@ -1,20 +1,31 @@
 import { Editor } from "@monaco-editor/react";
-import { LANGUAGE_CONFIG } from "./constants";
+import { CodeLanguage, LANGUAGE_CONFIG } from "./constants";
 import useEditor from "./EditorContext";
 import { useEffect, useState } from "react";
 import { FileCode } from "lucide-react";
 import SaveButton from "./SaveButton";
 
-const EditorPanel = () => {
-  const { language, handleMount, loadedCode, saveCode } = useEditor();
-  const [code, setCode] = useState(LANGUAGE_CONFIG[language].defaultCode);
+const languageToCommentMap: Record<CodeLanguage, string> = {
+  javascript: "//",
+  python: "#",
+  java: "//",
+};
 
-  // Update code state when loadedCode is retrieved from backend
+const EditorPanel = () => {
+  const { exercise, handleMount, saveCode } = useEditor();
+  const [code, setCode] = useState("");
+
+  if (!exercise) return null;
+  const { language, title, description, starterCode, testingCode } = exercise;
+
+  // Set the initial code state
   useEffect(() => {
-    if (loadedCode !== null) {
-      setCode(loadedCode);
-    }
-  }, [loadedCode]);
+    // Format the code with comments
+    const commentSymbol = languageToCommentMap[language];
+    const formattedCode = `${commentSymbol} ${title}\n\n${commentSymbol} ${description}\n\n${commentSymbol} Starter Code\n${starterCode}\n\n${commentSymbol} Testing Code (this will be invisible to your students)\n${testingCode}`;
+
+    setCode(formattedCode);
+  }, [exercise]);
 
   return (
     <div className="h-full w-full relative rounded-xl p-4 bg-black overflow-hidden ring-1 ring-white/[0.05] outline outline-gray-800/50 flex flex-col gap-4">

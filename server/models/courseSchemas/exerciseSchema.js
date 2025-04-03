@@ -11,12 +11,14 @@ const exerciseSchema = new Schema({
     required: true,
   },
   starterCode: {
-    type: Schema.Types.ObjectId,
-    ref: "File",
+    type: String,
+    required: true,
+    trim: true,
   },
   testingCode: {
-    type: Schema.Types.ObjectId,
-    ref: "File",
+    type: String,
+    required: true,
+    trim: true,
   },
 });
 

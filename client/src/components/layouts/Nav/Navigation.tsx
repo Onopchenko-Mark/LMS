@@ -22,13 +22,13 @@ import Image from "next/image";
 
 const NavElements: Record<string, NavElementProps> = {
   in: {
-    label: "Courses I'm Enrolled In",
+    label: "My Enrollments",
     Icon: CoursesInIcon,
     active: false,
     url: "/currentCourses",
   },
   manage: {
-    label: "Courses I'm Managing",
+    label: "My Courses",
     Icon: ManageCoursesIcon,
     active: false,
     url: "/manageCourses",

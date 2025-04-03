@@ -48,7 +48,7 @@ type AddMaterialModalProps = {
 
 // Displays a modal to add a new activity to a course module
 const AddFileModal = ({ closeModal }: AddMaterialModalProps) => {
-  const { course, currentModule, fetchModule, setCourse } = useCourseContext();
+  const { course, currentModule } = useCourseContext();
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -71,8 +71,6 @@ const AddFileModal = ({ closeModal }: AddMaterialModalProps) => {
         `${uploadedFilesCount} Files added to module ${currentModule.title}!`
       );
 
-      await fetchModule(currentModule._id);
-      setCourse((prev) => (prev ? { ...prev } : null)); // Trigger re-render
       closeModal();
     } catch (error) {
       handleAxiosError(error);

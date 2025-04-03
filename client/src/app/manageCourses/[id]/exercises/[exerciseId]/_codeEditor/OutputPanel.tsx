@@ -6,9 +6,8 @@ import RunButton from "./RunButton";
 const OutputPanel = () => {
   const { output, error, isRunning } = useEditor();
 
-  // TODO: loading skeleton
   return (
-    <div className="relative bg-lms-black-400 rounded-xl p-4 outline outline-gray-800/50 flex flex-col gap-4">
+    <div className="relative h-full bg-lms-black-400 rounded-xl p-4 outline outline-gray-800/50 flex flex-col gap-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

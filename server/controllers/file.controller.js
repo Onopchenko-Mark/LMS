@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export const populateFile = async (fileId) => {
+export const getFileFromGridFS = async (fileId) => {
   if (!fileId) return null;
 
   const fileDocument = await mongoose.connection.db
@@ -17,6 +17,6 @@ export const populateFile = async (fileId) => {
     fileId: fileId, // Keep this to match original schema
     filename: fileDocument.filename,
     contentType: fileDocument.metadata?.contentType || "unknown",
-    url: `/api/modules/files/view/${file.fileId}`,
+    url: `/api/modules/files/view/${fileId}`,
   };
 };

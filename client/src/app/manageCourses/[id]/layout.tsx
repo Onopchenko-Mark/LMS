@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance"; // Import your axios instance
 import toast from "react-hot-toast"; // You might want to use toast for success messages
 import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
+import { usePathname } from "next/navigation";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -26,10 +27,20 @@ const CourseInstructorViewLayout = ({
   children,
 }: CourseInstructorViewPageProps) => {
   const { id } = use(params);
+  const pathname = usePathname();
+
+  // Check if the pathname matches the specific route (exercise view)
+  const isExcludedRoute = /^\/manageCourses\/[^/]+\/exercises\/[^/]+$/.test(
+    pathname
+  );
 
   return (
     <CourseContextProvider id={id}>
-      <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
+      {isExcludedRoute ? (
+        <>{children}</>
+      ) : (
+        <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
+      )}
     </CourseContextProvider>
   );
 };

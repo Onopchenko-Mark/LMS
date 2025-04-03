@@ -25,8 +25,10 @@ export default function LoginPage() {
 
     await login(email, password);
 
-    if (user) setRedirecting(true);
-    toast.success("Login successful!");
+    if (user) {
+      setRedirecting(true);
+      toast.success("Login successful!");
+    }
   };
 
   useEffect(() => {

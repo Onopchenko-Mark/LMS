@@ -1,4 +1,4 @@
-import { CodeLanguage } from "@/app/codeEditor/constants";
+import { CodeLanguage } from "@/app/manageCourses/[id]/exercises/[exerciseId]/_codeEditor/constants";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Input from "@/components/Inputs/Input";
@@ -29,7 +29,7 @@ type AddExerciseModalProps = {
 };
 
 const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
-  const { course, currentModule, fetchModule } = useCourseContext();
+  const { course, currentModule, updateCourseModule } = useCourseContext();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [exerciseLanguage, setExerciseLanguage] =
@@ -42,7 +42,6 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
   const validExtensions = languageFileExtensionsMap[exerciseLanguage];
 
   const handleAddExercise = async () => {
-    console.log(course, currentModule);
     if (!course || !currentModule) return;
 
     try {
@@ -55,7 +54,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
         starterCodeFiles[0],
         testingCodeFiles[0]
       );
-      fetchModule(currentModule._id);
+      updateCourseModule(currentModule._id);
       toast.success("Exercise added successfully!");
       closeModal();
     } catch (error) {
