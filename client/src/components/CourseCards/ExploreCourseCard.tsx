@@ -1,4 +1,3 @@
-import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import CardPrerequisites from "./CardPrerequisites";

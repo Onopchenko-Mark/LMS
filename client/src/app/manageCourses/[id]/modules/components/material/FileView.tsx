@@ -1,5 +1,6 @@
 import File from "@/schema/file.types";
 import { Undo2 } from "lucide-react";
+import Image from "next/image";
 
 type FileViewProps = {
   file: File;
@@ -43,7 +44,7 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
           <h3 className="text-white p-4 bg-white/40 rounded shadow-medium border border-white/80 backdrop-blur-lg">
             {file.filename}
           </h3>
-          <img className="" src={fileUrl} alt={file.filename} />
+          <Image className="" src={fileUrl} alt={file.filename} />
         </div>
       ) : (
         <p>Unsupported file type</p>
