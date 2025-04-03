@@ -236,6 +236,35 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
   }
 }
 
+// helper function to check that the weights of the assignments in the course are < 100
+async function checkAssignWeight(req, res, newWeight) {
+    const {courseId} = req.params;
+    try {
+        const assignments = await AssignmentModel.find({ course: courseId });
+
+        // Sum the weight of all assignments in the course
+        const totalWeight = assignments.reduce((sum, assignment) => {
+            return sum + (assignment.weight || 0);
+        }, 0);
+        // let totalWeight = 0;
+
+        // for(const assignment of assignments) {
+        //     if(assignment.weight) {
+        //         totalWeight += assignment.weight;
+        //     }
+        // }
+
+        if ((totalWeight + newWeight) > 100) {
+            return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
+        }
+
+        return "true";
+    } catch (error) {
+        console.log("Error checking assignmnet weights: ", error);
+        return res.status(500).json({ message: "Error checking assignment weights."});
+    }
+}
+
 // POST: Create a new assignment in a course and add any files sent
 router.post(
   "/:courseId",
@@ -251,16 +280,24 @@ router.post(
       title,
       course: courseId,
     });
+    const validWeight = await checkAssignWeight(req, res, weight);
     const bucket = getGridFSBucket();
+
+    // console.log(validWeight);
 
     if (!title || !total) {
       return res
-        .status(400)
+        .status(401)
         .json({ message: "Missing assignment title or total mark." });
-    } else if (findDupAssign)
+    } else if (findDupAssign) {
       return res
-        .status(409)
+        .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
+    } else if (total < 0 || weight < 0) {
+        return res.status(401).json({ message: "Total and weight cannot be negative."});
+    } else if (validWeight != "true") {
+        return validWeight;
+    }
 
     try {
       const assignment = new AssignmentModel({
@@ -332,6 +369,7 @@ router.post(
       course.assignments.push(assignment._id);
       await course.save();
 
+    //   console.log(assignment);
       return res.status(201).json(assignment);
     } catch (error) {
       console.error(error);
@@ -545,6 +583,17 @@ router.patch(
   async (req, res) => {
     const { courseId, assignmentId } = req.params;
     const { title, description, dueDate, total, weight } = req.body;
+    const validWeight = "true";
+
+    if(total < 0 || weight < 0) {
+        return res.status(401).json({message: "Total and weight cannot be negative."});
+    } else if (weight) {
+        validWeight = await checkAssignWeight(req, res, weight);
+    }
+
+    if(validWeight != "true") {
+        return validWeight;
+    }
     // console.log(title, description, dueDate, total, weight);
 
     const findDupAssign = await AssignmentModel.findOne({
@@ -554,7 +603,7 @@ router.patch(
 
     if (findDupAssign && findDupAssign._id != assignmentId)
       return res
-        .status(409)
+        .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
 
     try {
