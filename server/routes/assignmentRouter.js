@@ -9,7 +9,6 @@ import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
 import { fileTypeFromBuffer } from "file-type";
-import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
