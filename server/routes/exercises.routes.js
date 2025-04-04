@@ -1,8 +1,8 @@
 import { Router } from "express";
 import isAuthenticated from "../Middlewares/isAuthenticated.js";
 import multer from "multer";
-import isInstructor from "../middlewares/isInstructor.js";
-import courseExists from "../middlewares/courseExists.js";
+import isInstructor from "../Middlewares/isInstructor.js";
+import courseExists from "../Middlewares/courseExists.js";
 import {
   addExerciseToCourse,
   getAllExercises,
