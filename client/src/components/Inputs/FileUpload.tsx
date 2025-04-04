@@ -7,6 +7,12 @@ import {
   X as CloseIcon,
 } from "lucide-react";
 
+const extensionToMimeType: Record<string, string> = {
+  js: "application/javascript",
+  py: "text/x-python-script",
+  java: "text/x-java-source",
+};
+
 type FileUploadProps = {
   files: File[];
   setFiles: React.Dispatch<React.SetStateAction<File[]>>;
@@ -21,6 +27,11 @@ const FileUpload: React.FC<FileUploadProps> = ({
   acceptedFiles,
 }) => {
   const onDrop = (acceptedFiles: File[]) => {
+    acceptedFiles = acceptedFiles.map((file) => {
+      const extension = file.name.split(".").pop();
+      const mimeType = extensionToMimeType[extension as string] || file.type;
+      return new File([file], file.name, { type: mimeType });
+    });
     setFiles((prev) => [...prev, ...acceptedFiles]);
   };
 
