@@ -238,24 +238,24 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
 
 // helper function to check that the weights of the assignments in the course are < 100
 async function checkAssignWeight(req, res, newWeight) {
-    const {courseId} = req.params;
-    try {
-        const assignments = await AssignmentModel.find({ course: courseId });
+  const { courseId } = req.params;
+  try {
+    const assignments = await AssignmentModel.find({ course: courseId });
 
-        // Sum the weight of all assignments in the course
-        const totalWeight = assignments.reduce((sum, assignment) => {
-            return sum + (assignment.weight || 0);
-        }, 0);
+    // Sum the weight of all assignments in the course
+    const totalWeight = assignments.reduce((sum, assignment) => {
+      return sum + (assignment.weight || 0);
+    }, 0);
 
-        if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
-            return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
-        }
-
-        return "true";
-    } catch (error) {
-        console.log("Error checking assignmnet weights: ", error);
-        return res.status(500).json({ message: "Error checking assignment weights."});
+    if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
+      return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
     }
+
+    return "true";
+  } catch (error) {
+    console.log("Error checking assignmnet weights: ", error);
+    return res.status(500).json({ message: "Error checking assignment weights." });
+  }
 }
 
 // POST: Create a new assignment in a course and add any files sent
@@ -287,9 +287,9 @@ router.post(
         .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
     } else if (total < 0 || weight < 0) {
-        return res.status(401).json({ message: "Total and weight cannot be negative."});
+      return res.status(401).json({ message: "Total and weight cannot be negative." });
     } else if (validWeight != "true") {
-        return validWeight;
+      return validWeight;
     }
 
     try {
@@ -360,7 +360,7 @@ router.post(
       course.assignments.push(assignment._id);
       await course.save();
 
-    //   console.log(assignment);
+      //   console.log(assignment);
       return res.status(201).json(assignment);
     } catch (error) {
       console.error(error);
@@ -528,19 +528,19 @@ router.get(
           const filesWithData = await Promise.all(
             assignm.files
               ? assignm.files.map(async (file) => {
-                  const gridFSFile = await mongoose.connection.db
-                    .collection("fs.files")
-                    .findOne({ _id: file.fileId });
+                const gridFSFile = await mongoose.connection.db
+                  .collection("fs.files")
+                  .findOne({ _id: file.fileId });
 
-                  return {
-                    _id: file._id,
-                    fileId: file.fileId,
-                    filename: gridFSFile.filename, // The filename from GridFS
-                    contentType: gridFSFile.metadata.contentType,
-                    url: `/api/assignments/files/view/${file.fileId}`,
-                    // url: `/api/assignments/files/download/${file.fileId}`
-                  };
-                })
+                return {
+                  _id: file._id,
+                  fileId: file.fileId,
+                  filename: gridFSFile.filename, // The filename from GridFS
+                  contentType: gridFSFile.metadata.contentType,
+                  url: `/api/assignments/files/view/${file.fileId}`,
+                  // url: `/api/assignments/files/download/${file.fileId}`
+                };
+              })
               : []
           );
 
@@ -576,14 +576,14 @@ router.patch(
     const { title, description, dueDate, total, weight } = req.body;
     const validWeight = "true";
 
-    if(total < 0 || weight < 0) {
-        return res.status(401).json({message: "Total and weight cannot be negative."});
+    if (total < 0 || weight < 0) {
+      return res.status(401).json({ message: "Total and weight cannot be negative." });
     } else if (weight) {
-        validWeight = await checkAssignWeight(req, res, weight);
+      validWeight = await checkAssignWeight(req, res, weight);
     }
 
-    if(validWeight != "true") {
-        return validWeight;
+    if (validWeight != "true") {
+      return validWeight;
     }
     // console.log(title, description, dueDate, total, weight);
 
@@ -1001,6 +1001,88 @@ router.post("/submit/:courseId/:assignmentId",
   }
 );
 
+// GET: get single submission for assignment 
+// student only
+router.get("/submit/:courseId/:assignmentId",
+  isAuthenticated,
+  courseExists,
+  isStudent,
+  async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+    const studentId = req.session.user._id;
+
+    try {
+      const assignment = await AssignmentModel.findOne({
+        _id: assignmentId,
+        course: courseId,
+      });
+
+      if (!assignment) {
+        return res.status(404).json({ message: "Get single submission: Assignment not found" });
+      }
+
+      const grade = await GradeModel.findOne({
+        student: studentId,
+        assignment: assignmentId,
+        course: courseId,
+      }).populate({
+        path: "submissionFiles"
+      }).populate({
+        path: "feedbackFiles"
+      });
+
+      if (!grade) {
+        return res.status(404).json({ message: "Get single submission: no grades found for this assignment" });
+      }
+
+      //submission files
+      const submissionFilesWithData = await Promise.all(
+        grade.submissionFiles.map(async (file) => {
+          const gridFSFile = await mongoose.connection.db
+            .collection("fs.files")
+            .findOne({ _id: file.fileId });
+
+          return {
+            _id: file._id,
+            fileId: file.fileId,
+            filename: gridFSFile.filename,
+            contentType: gridFSFile.metadata.contentType,
+            url: `/api/assignments/files/view/${file.fileId}`,
+          };
+        })
+      );
+
+      //feedback files
+      const feedbackFilesWithData = await Promise.all(
+        grade.feedbackFiles.map(async (file) => {
+          const gridFSFile = await mongoose.connection.db
+            .collection("fs.files")
+            .findOne({ _id: file.fileId });
+
+          return {
+            _id: file._id,
+            fileId: file.fileId,
+            filename: gridFSFile.filename,
+            contentType: gridFSFile.metadata.contentType,
+            url: `/api/assignments/files/view/${file.fileId}`,
+          };
+        })
+      );
+
+      return res.status(200).json({
+        ...grade.toObject(),
+        submissionFiles: submissionFilesWithData,
+        feedbackFiles: feedbackFilesWithData,
+      });
+    } catch (error) {
+      console.error(error);
+      return res
+        .status(500)
+        .json({ message: "Error retrieving grades for assignments" });
+    }
+  }
+);
+
 // GET: Get all submissions for a single assignment in a course
 // instructor only
 router.get("/grades/:courseId/:assignmentId",
@@ -1032,8 +1114,8 @@ router.get("/grades/:courseId/:assignmentId",
         path: "feedbackFiles"
       });
 
-      if(!grades) {
-        return res.status(404).json({message: "Get grades: no grades found for this assignment"});
+      if (!grades) {
+        return res.status(404).json({ message: "Get grades: no grades found for this assignment" });
       }
 
       // Process submission files in grades
@@ -1058,23 +1140,23 @@ router.get("/grades/:courseId/:assignmentId",
           );
 
           // Process feedback files
-                    const feedbackFilesWithData = await Promise.all(
-                      grade.feedbackFiles.map(async (file) => {
-                        const gridFSFile = await mongoose.connection.db
-                          .collection("fs.files")
-                          .findOne({ _id: file.fileId });
-          
-                        return {
-                          _id: file._id,
-                          fileId: file.fileId,
-                          filename: gridFSFile?.filename || "Unknown",
-                          contentType:
-                            gridFSFile?.metadata?.contentType ||
-                            "application/octet-stream",
-                          url: `/api/assignments/files/view/${file.fileId}`,
-                        };
-                      })
-                    );
+          const feedbackFilesWithData = await Promise.all(
+            grade.feedbackFiles.map(async (file) => {
+              const gridFSFile = await mongoose.connection.db
+                .collection("fs.files")
+                .findOne({ _id: file.fileId });
+
+              return {
+                _id: file._id,
+                fileId: file.fileId,
+                filename: gridFSFile?.filename || "Unknown",
+                contentType:
+                  gridFSFile?.metadata?.contentType ||
+                  "application/octet-stream",
+                url: `/api/assignments/files/view/${file.fileId}`,
+              };
+            })
+          );
 
           return {
             ...grade.toObject(),
@@ -1262,7 +1344,7 @@ router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
           feedbackDate: new Date(),
         });
         await grade.save();
-  
+
       }
 
       grade.feedbackComments = feedbackComments || grade.feedbackComments;
@@ -1276,7 +1358,7 @@ router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
           const existingFile = await FileModel.findOne({
             _id: { $in: grade.feedbackFiles },
             filename: file.originalname,
-            "location.refId": submissionId, 
+            "location.refId": submissionId,
           });
 
           if (existingFile) {
