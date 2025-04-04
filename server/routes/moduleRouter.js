@@ -461,6 +461,15 @@ router.delete(
     const { courseId, moduleId, fileId } = req.params;
 
     try {
+      // Find the file in the FileModel using the fileId
+      const file = await FileModel.findOne({ fileId: fileId });
+
+      if (!file) {
+        return res
+          .status(404)
+          .json({ message: "Delete file: File not found in database" });
+      }
+
       const module = await ModuleModel.findOne({
         _id: moduleId,
         course: courseId,
@@ -472,26 +481,23 @@ router.delete(
           .json({ message: "Delete file: Module not found" });
       }
 
-      const fileRef = module.files.find(
-        (file) => file.toString() == fileId.toString()
+      // Check if the file's _id exists in the module's files array
+      const fileRef = module.files.find((fileInModule) =>
+        fileInModule.equals(file._id)
       );
+
       if (!fileRef) {
         return res
           .status(404)
           .json({ message: "Delete file: File not found in module" });
       }
 
-      const file = await FileModel.findOne({ _id: fileId });
-      if (!file)
-        return res
-          .status(404)
-          .json({ message: "Delete file: file does not exist" });
-
+      // Delete the file from GridFS
       const bucket = getGridFSBucket();
       await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
 
       module.files = module.files.filter(
-        (file) => file.toString() !== fileId.toString()
+        (fileInModule) => !fileInModule.equals(file._id)
       );
       await FileModel.findByIdAndDelete(fileId);
 
