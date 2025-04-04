@@ -32,10 +32,10 @@ The following details of SMART can be found in these sections of the document:
 
 For Iteration 4, we are focus on the following features:
 
-- - **Deployment:** This is the main thing we NEED to get done by the end of the sprint. We have to figure out the best place to deploy to, how it works, and have a link to the VM ready for submission.
-- - **Course Modules:** Last sprint we were able to accomplish creating the modules. However users should also be able to view the files on the modules. Instructors should also be able to modify their modules or delete them as they like.
-- - **Assignments:** have a place for instructors to be able to post their assignments with the files and details. They should also have the ability to edit and delete them. Students should also be able to view and submit their assignments before the deadline.
-- - **Coding Exercises:** The last big feature that we want to implement and have ready for deployment as well. We want to have a place where instructors can edit, run, and save their code. This is an extension of the modules and should allow for instructors to post starter code and tester code. On the student view side, this should be an area where students can also interact with the code themselves the same way.
+- **Deployment:** This is the main thing we NEED to get done by the end of the sprint. We have to figure out the best place to deploy to, how it works, and have a link to the VM ready for submission.
+- **Course Modules:** Last sprint we were able to accomplish creating the modules. However users should also be able to view the files on the modules. Instructors should also be able to modify their modules or delete them as they like.
+- **Assignments:** have a place for instructors to be able to post their assignments with the files and details. They should also have the ability to edit and delete them. Students should also be able to view and submit their assignments before the deadline.
+- **Coding Exercises:** The last big feature that we want to implement and have ready for deployment as well. We want to have a place where instructors can edit, run, and save their code. This is an extension of the modules and should allow for instructors to post starter code and tester code. On the student view side, this should be an area where students can also interact with the code themselves the same way.
 
 Depending on the progress of Sprint 4, we will adjust accordingly to ensure we finish on time. Some of these features are clearly CRUD based and are not as important to the project as suggested by the professor of CSCC01. Deployment and ensuring there are no bugs are of most importance.
 
@@ -51,26 +51,29 @@ To measure our non-functional goals we have a separate NFR document, however we 
 
 Some metrics to measure the success of the functional release objectives are:
 
-- - **Deployment:**
-- Track the accessibility of the site on a browser
-- Have the backend running on the VM
-- Have the frontend running on the VM
-- Have the frontend, backend, and database be able to communicate on the VM
+- **Deployment:**
 
-- - **Course Modules:**
-- Track the ability to add at least 2 files per module, and have them viewable
-- Track the ability to edit each attribute of a module at least 3 times, correctly (meaning it shouldn’t violate constraints for the attribute)
-- Track the ability to delete at least two modules (at least one with files)
+  - Track the accessibility of the site on a browser
+  - Have the backend running on the VM
+  - Have the frontend running on the VM
+  - Have the frontend, backend, and database be able to communicate on the VM
 
-- - **Assignments:**
-- Track the ability to edit and delete at least 3 assignments.
-- Track the ability to create, edit and delete at least 3 assignments.
-- Track the the ability to add at least 2 different files to an assignments
+- **Course Modules:**
 
-- - **Coding Exercises:**
-- Track the ability for an instructor to be able to upload the starter and tester code files for at least 2 coding exercises (create coding exercise)
-- Track the ability to edit and run the code exercises at least 3 times
-- Track the ability to be able to create at least 2 other coding exercises on more than 1 module
+  - Track the ability to add at least 2 files per module, and have them viewable
+  - Track the ability to edit each attribute of a module at least 3 times, correctly (meaning it shouldn’t violate constraints for the attribute)
+  - Track the ability to delete at least two modules (at least one with files)
+
+- **Assignments:**
+
+  - Track the ability to edit and delete at least 3 assignments.
+  - Track the ability to create, edit and delete at least 3 assignments.
+  - Track the the ability to add at least 2 different files to an assignments
+
+- **Coding Exercises:**
+  - Track the ability for an instructor to be able to upload the starter and tester code files for at least 2 coding exercises (create coding exercise)
+  - Track the ability to edit and run the code exercises at least 3 times
+  - Track the ability to be able to create at least 2 other coding exercises on more than 1 module
 
 —
 
@@ -81,19 +84,21 @@ This release will focus on delivering the core functional features of our applic
 ## Included Features
 
 - **Deployment**
-- Description: Deploy our site to a VM and have it accessible
-- Purpose: It is required and important to make it accessible
+
+  - Description: Deploy our site to a VM and have it accessible
+  - Purpose: It is required and important to make it accessible
 
 - **Course Modules**
-- Description: Enables instructors to edit, and delete announcements. Also allows them to view the uploaded files
-- Purpose: To facilitate effective communication between instructors and students.
+
+  - Description: Enables instructors to edit, and delete announcements. Also allows them to view the uploaded files
+  - Purpose: To facilitate effective communication between instructors and students.
 
 - **Assignments**
-- Description: Provides instructors with the ability to create, edit, and delete Assignments.
-- Purpose: To organize Assignment materials to improve content discoverability and learning.
+  - Description: Provides instructors with the ability to create, edit, and delete Assignments.
+  - Purpose: To organize Assignment materials to improve content discoverability and learning.
 - **Coding Exercises**
-- Description: A new place to work on coding problems provided by the instructor, directly on the application
-- Purpose: To allow for a seamless integration and place to work.
+  - Description: A new place to work on coding problems provided by the instructor, directly on the application
+  - Purpose: To allow for a seamless integration and place to work.
 
 ## Excluded Features
 
