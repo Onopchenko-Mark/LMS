@@ -194,15 +194,15 @@ async function signoutTest(username) {
     await settingsButton.click();
     // signout
     let signoutButton = await driver.wait(
-      until.elementLocated(By.xpath("/html/body/div[1]/div/div[2]/button[1]")),
+      until.elementLocated(
+        By.xpath("/html/body/div[1]/div/div[1]/div[1]/button[1]")
+      ),
       10000
     );
     await signoutButton.click();
-    // check if forgot password element exists
+    // check if login element exists
     await driver.wait(
-      until.elementLocated(
-        By.xpath("/html/body/div[1]/form/div[1]/div[2]/div[2]")
-      ),
+      until.elementLocated(By.xpath("/html/body/div[1]/form/div[2]/button")),
       10000
     );
   } catch (error) {
@@ -287,7 +287,7 @@ async function updateUserInformationTest(
     await passwordElement.sendKeys(password);
     // update
     let updateButton = await driver.findElement(
-      By.xpath("/html/body/div[1]/div/div[2]/button[2]")
+      By.xpath("/html/body/div[1]/div/div[2]/button")
     );
     await updateButton.click();
     // navigate to home page

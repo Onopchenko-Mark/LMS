@@ -14,6 +14,14 @@ const dbConfig = {
 const MONGO_URI = dbConfig[env];
 
 export const connectToDatabase = async () => {
+
+  if (process.env.NODE_ENV == "test") {
+    await mongoose.connect(process.env.MONGO_TEST_URI);
+    bucket = new GridFSBucket(mongoose.connection.db, {
+      bucketName: "fs",
+    });
+    return;
+  }
   try {
     // prevent warning
     await mongoose.connect(MONGO_URI, {
