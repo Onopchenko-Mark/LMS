@@ -36,9 +36,9 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
   useEffect(() => {
     if (course) {
       fetchExercise(course._id, exerciseId);
-      setIsInstructor(course.instructor === user);
+      setIsInstructor(!!user && course.instructor._id === user._id);
     }
-  }, [course, user, exerciseId]);
+  }, [course, user, exerciseId, setIsInstructor, fetchExercise]);
 
   if (!course) return null;
 
