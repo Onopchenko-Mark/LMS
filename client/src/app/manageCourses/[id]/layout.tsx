@@ -156,7 +156,7 @@ const CourseInstructorViewContent = ({
           disabled={statusUpdateLoading}
         />
       ) : course?.status === "Published" ? (
-        <div className="fixed bottom-4 right-4 flex gap-2">
+        <div className="fixed bottom-4 right-4 flex gap-2 z-50">
           <Button
             text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
             appearance={"normal"}
