@@ -322,7 +322,7 @@ const DeleteAssignmentModal = ({
   return (
     <Modal
       title={"Delete Modal?"}
-      handleClose={handleClose}
+      closeModal={handleClose}
       footer={<Button text={"Delete Assignment"} onClick={deleteAssignment} />}
     >
       <div className="label text-center">

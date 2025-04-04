@@ -73,7 +73,7 @@ const AddFileModal = ({
   return (
     <Modal
       title={"Add Files"}
-      handleClose={() => setIsModalOpen(false)}
+      closeModal={() => setIsModalOpen(false)}
       footer={
         <Button
           text="Add to Assignment"

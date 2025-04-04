@@ -1,5 +1,6 @@
 import Activity, { BaseActivity } from "./activity.types";
 import Grade from "./grade.types";
+import File from "./file.types";
 
 export default interface Assignment extends BaseActivity {
   total: number;
