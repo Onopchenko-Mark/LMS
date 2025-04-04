@@ -13,7 +13,6 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import IconButton from "@/components/Buttons/IconButton";
 import Modal from "@/components/layouts/Modal";
 import Button from "@/components/Buttons/Button";
-import Grade from "@/schema/grade.types";
 
 type AssignmentProps = {
   index: number;

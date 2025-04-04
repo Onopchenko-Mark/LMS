@@ -9,7 +9,6 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import AddSubmissionButton from "./components/AddSubmissionButton";
 
 const CourseAssignments = () => {
   const { course } = useCourseContext();
@@ -164,15 +163,6 @@ const CourseAssignments = () => {
                       </div>
                     </>
                   )}
-                </div>
-
-                <div className="flex flex-col gap-4 w-full">
-                  {/* Submission Section */}
-                  <div className="label-sm text-lms-purple-500">Submission</div>
-                  <AddSubmissionButton assignment={assignment} />
-
-                  {/* Grade Section */}
-                  <div className="label-sm text-lms-purple-500">Grade</div>
                 </div>
               </div>
             )}
