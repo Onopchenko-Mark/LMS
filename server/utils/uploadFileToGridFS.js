@@ -15,7 +15,7 @@ export default async function uploadFileToGridFS(userId, file, location) {
 
     console.log(`Starting upload: ${file.originalname}`);
 
-    uploadStream.end(file.buffer); // ✅ Write buffer and close the stream
+    uploadStream.end(file.buffer); // Write buffer and close the stream
 
     uploadStream.on("finish", async () => {
       console.log(`Upload complete: ${uploadStream.id}`);
@@ -26,12 +26,12 @@ export default async function uploadFileToGridFS(userId, file, location) {
           filename: file.originalname,
           uploadedBy: userId,
           location,
-          fileId: uploadStream.id, // ✅ Awaited ID from GridFS
+          fileId: uploadStream.id, // Awaited ID from GridFS
         });
 
-        await newFile.save(); // ✅ Save to MongoDB
+        await newFile.save(); // Save to MongoDB
 
-        resolve(newFile._id); // ✅ Return the saved file ID
+        resolve(newFile._id); // Return the saved file ID
       } catch (error) {
         console.error(`Error saving file document: ${error}`);
         reject(error);
