@@ -198,7 +198,7 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
         .json({ message: "Delete assignment: assignment not found" });
     }
 
-    const submissions = await GradeModel.find({ assignment: assignmentId });
+    const grades = await GradeModel.find({ assignment: assignmentId });
 
     // if (submissions.length == 0) {
     //   return res.status(404).json({
@@ -206,10 +206,10 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
     //   });
     // }
 
-    if (submissions.length != 0) {
-      const submissionIds = submissions.map((subm) => subm._id);
+    if (grades.length != 0) {
+      const gradeIds = grades.map((grade) => grade._id);
       const files = await FileModel.find({
-        "location.refId": { $in: submissionIds },
+        "location.refId": { $in: gradeIds },
       });
 
       // Delete files from GridFS and FileSchema
@@ -238,24 +238,24 @@ async function deleteGradesFromAssign(req, res, assignmentId) {
 
 // helper function to check that the weights of the assignments in the course are < 100
 async function checkAssignWeight(req, res, newWeight) {
-    const {courseId} = req.params;
-    try {
-        const assignments = await AssignmentModel.find({ course: courseId });
+  const { courseId } = req.params;
+  try {
+    const assignments = await AssignmentModel.find({ course: courseId });
 
-        // Sum the weight of all assignments in the course
-        const totalWeight = assignments.reduce((sum, assignment) => {
-            return sum + (assignment.weight || 0);
-        }, 0);
+    // Sum the weight of all assignments in the course
+    const totalWeight = assignments.reduce((sum, assignment) => {
+      return sum + (assignment.weight || 0);
+    }, 0);
 
-        if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
-            return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
-        }
-
-        return "true";
-    } catch (error) {
-        console.log("Error checking assignmnet weights: ", error);
-        return res.status(500).json({ message: "Error checking assignment weights."});
+    if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
+      return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
     }
+
+    return "true";
+  } catch (error) {
+    console.log("Error checking assignmnet weights: ", error);
+    return res.status(500).json({ message: "Error checking assignment weights." });
+  }
 }
 
 // POST: Create a new assignment in a course and add any files sent
@@ -287,9 +287,9 @@ router.post(
         .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
     } else if (total < 0 || weight < 0) {
-        return res.status(401).json({ message: "Total and weight cannot be negative."});
+      return res.status(401).json({ message: "Total and weight cannot be negative." });
     } else if (validWeight != "true") {
-        return validWeight;
+      return validWeight;
     }
 
     try {
@@ -360,7 +360,7 @@ router.post(
       course.assignments.push(assignment._id);
       await course.save();
 
-    //   console.log(assignment);
+      //   console.log(assignment);
       return res.status(201).json(assignment);
     } catch (error) {
       console.error(error);
@@ -528,19 +528,19 @@ router.get(
           const filesWithData = await Promise.all(
             assignm.files
               ? assignm.files.map(async (file) => {
-                  const gridFSFile = await mongoose.connection.db
-                    .collection("fs.files")
-                    .findOne({ _id: file.fileId });
+                const gridFSFile = await mongoose.connection.db
+                  .collection("fs.files")
+                  .findOne({ _id: file.fileId });
 
-                  return {
-                    _id: file._id,
-                    fileId: file.fileId,
-                    filename: gridFSFile.filename, // The filename from GridFS
-                    contentType: gridFSFile.metadata.contentType,
-                    url: `/api/assignments/files/view/${file.fileId}`,
-                    // url: `/api/assignments/files/download/${file.fileId}`
-                  };
-                })
+                return {
+                  _id: file._id,
+                  fileId: file.fileId,
+                  filename: gridFSFile.filename, // The filename from GridFS
+                  contentType: gridFSFile.metadata.contentType,
+                  url: `/api/assignments/files/view/${file.fileId}`,
+                  // url: `/api/assignments/files/download/${file.fileId}`
+                };
+              })
               : []
           );
 
@@ -576,14 +576,14 @@ router.patch(
     const { title, description, dueDate, total, weight } = req.body;
     const validWeight = "true";
 
-    if(total < 0 || weight < 0) {
-        return res.status(401).json({message: "Total and weight cannot be negative."});
+    if (total < 0 || weight < 0) {
+      return res.status(401).json({ message: "Total and weight cannot be negative." });
     } else if (weight) {
-        validWeight = await checkAssignWeight(req, res, weight);
+      validWeight = await checkAssignWeight(req, res, weight);
     }
 
-    if(validWeight != "true") {
-        return validWeight;
+    if (validWeight != "true") {
+      return validWeight;
     }
     // console.log(title, description, dueDate, total, weight);
 
@@ -893,8 +893,7 @@ router.delete(
 
 // POST: Create an assignment submission on a student's end
 // Student only endpoint
-router.post(
-  "/submit/:courseId/:assignmentId",
+router.post("/submit/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1002,10 +1001,91 @@ router.post(
   }
 );
 
+// GET: get single submission for assignment 
+// student only
+router.get("/submit/:courseId/:assignmentId",
+  isAuthenticated,
+  courseExists,
+  isStudent,
+  async (req, res) => {
+    const { courseId, assignmentId } = req.params;
+    const studentId = req.session.user._id;
+
+    try {
+      const assignment = await AssignmentModel.findOne({
+        _id: assignmentId,
+        course: courseId,
+      });
+
+      if (!assignment) {
+        return res.status(404).json({ message: "Get single submission: Assignment not found" });
+      }
+
+      const grade = await GradeModel.findOne({
+        student: studentId,
+        assignment: assignmentId,
+        course: courseId,
+      }).populate({
+        path: "submissionFiles"
+      }).populate({
+        path: "feedbackFiles"
+      });
+
+      if (!grade) {
+        return res.status(404).json({ message: "Get single submission: no grades found for this assignment" });
+      }
+
+      //submission files
+      const submissionFilesWithData = await Promise.all(
+        grade.submissionFiles.map(async (file) => {
+          const gridFSFile = await mongoose.connection.db
+            .collection("fs.files")
+            .findOne({ _id: file.fileId });
+
+          return {
+            _id: file._id,
+            fileId: file.fileId,
+            filename: gridFSFile.filename,
+            contentType: gridFSFile.metadata.contentType,
+            url: `/api/assignments/files/view/${file.fileId}`,
+          };
+        })
+      );
+
+      //feedback files
+      const feedbackFilesWithData = await Promise.all(
+        grade.feedbackFiles.map(async (file) => {
+          const gridFSFile = await mongoose.connection.db
+            .collection("fs.files")
+            .findOne({ _id: file.fileId });
+
+          return {
+            _id: file._id,
+            fileId: file.fileId,
+            filename: gridFSFile.filename,
+            contentType: gridFSFile.metadata.contentType,
+            url: `/api/assignments/files/view/${file.fileId}`,
+          };
+        })
+      );
+
+      return res.status(200).json({
+        ...grade.toObject(),
+        submissionFiles: submissionFilesWithData,
+        feedbackFiles: feedbackFilesWithData,
+      });
+    } catch (error) {
+      console.error(error);
+      return res
+        .status(500)
+        .json({ message: "Error retrieving grades for assignments" });
+    }
+  }
+);
+
 // GET: Get all submissions for a single assignment in a course
 // instructor only
-router.get(
-  "/submit/:courseId/:assignmentId",
+router.get("/grades/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1016,17 +1096,26 @@ router.get(
       const assignment = await AssignmentModel.findOne({
         _id: assignmentId,
         course: courseId,
-      }).populate({
-        path: "grades",
-        populate: [
-          { path: "student", select: "username email" },
-          { path: "submissionFiles" }, // Populate file references
-          { path: "feedbackFiles" },
-        ],
       });
 
       if (!assignment) {
-        return res.status(404).json({ message: "Assignment not found" });
+        return res.status(404).json({ message: "Get grades: Assignment not found" });
+      }
+
+      const grades = await GradeModel.find({
+        assignment: assignmentId,
+        course: courseId,
+      }).populate({
+        path: "student",
+        select: "username email"
+      }).populate({
+        path: "submissionFiles"
+      }).populate({
+        path: "feedbackFiles"
+      });
+
+      if (!grades) {
+        return res.status(404).json({ message: "Get grades: no grades found for this assignment" });
       }
 
       // Process submission files in grades
@@ -1050,9 +1139,29 @@ router.get(
             })
           );
 
+          // Process feedback files
+          const feedbackFilesWithData = await Promise.all(
+            grade.feedbackFiles.map(async (file) => {
+              const gridFSFile = await mongoose.connection.db
+                .collection("fs.files")
+                .findOne({ _id: file.fileId });
+
+              return {
+                _id: file._id,
+                fileId: file.fileId,
+                filename: gridFSFile?.filename || "Unknown",
+                contentType:
+                  gridFSFile?.metadata?.contentType ||
+                  "application/octet-stream",
+                url: `/api/assignments/files/view/${file.fileId}`,
+              };
+            })
+          );
+
           return {
             ...grade.toObject(),
-            submissionFiles: filesWithData, // Attach file metadata
+            submissionFiles: filesWithData,
+            feedbackFiles: feedbackFilesWithData
           };
         })
       );
@@ -1062,15 +1171,14 @@ router.get(
       console.error(error);
       return res
         .status(500)
-        .json({ message: "Error retrieving all assignments" });
+        .json({ message: "Error retrieving grades for assignments" });
     }
   }
 );
 
 // PATCH: Edit submission comments, add/replace files if there are any
 // Student only endpoint, AND student is owner of submission
-router.patch(
-  "/submit/:courseId/:assignmentId/:submissionId",
+router.patch("/submit/:courseId/:assignmentId/:submissionId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1191,10 +1299,135 @@ router.patch(
   }
 );
 
+// PATCH: Edit feedback files or add new feedback comment
+// If grade was never created/submitted, create a new one
+// Instructor only endpoint
+router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
+  isAuthenticated,
+  courseExists,
+  isInstructor,
+  handleFileUpload,
+  async (req, res) => {
+    const { courseId, assignmentId, submissionId, studentId } = req.params;
+    const { feedbackComments } = req.body;
+
+    try {
+      const assignment = await AssignmentModel.findOne({
+        _id: assignmentId,
+        course: courseId,
+      });
+
+      if (!assignment) {
+        return res
+          .status(404)
+          .json({ message: "Edit grade: Assignment not found" });
+      }
+
+      const grade = await GradeModel.findOne({
+        _id: submissionId,
+        assignment: assignmentId,
+        course: courseId,
+      });
+
+      // if grade does not exist, create new grade
+      if (!grade) {
+        // console.log("---grade does not exist, creating new one");
+        const grade = new GradeModel({
+          submissionComments: "",
+          feedbackComments,
+          assignment: assignmentId,
+          course: courseId,
+          student: studentId,
+          submissionFiles: [],
+          feedbackFiles: [],
+          submissionDate: new Date(),
+          feedbackDate: new Date(),
+        });
+        await grade.save();
+
+      }
+
+      grade.feedbackComments = feedbackComments || grade.feedbackComments;
+      grade.feedbackDate = new Date();
+
+      if (req.files) {
+        const uploadedFiles = req.files;
+        const bucket = getGridFSBucket();
+
+        for (const file of uploadedFiles) {
+          const existingFile = await FileModel.findOne({
+            _id: { $in: grade.feedbackFiles },
+            filename: file.originalname,
+            "location.refId": submissionId,
+          });
+
+          if (existingFile) {
+            await bucket.delete(existingFile.fileId);
+
+            grade.feedbackFiles = grade.feedbackFiles.filter(
+              (fileId) => !fileId.equals(existingFile._id)
+            );
+
+            await FileModel.deleteOne({ _id: existingFile._id });
+          }
+
+          const { originalname, size, buffer } = file;
+
+          // Determine content type
+          let contentType =
+            mime.lookup(originalname) || "application/octet-stream"; // Default to binary
+          if (
+            !contentType.startsWith("image/") &&
+            !contentType.startsWith("audio/") &&
+            !contentType.startsWith("video/") &&
+            contentType !== "application/pdf"
+          ) {
+            const detectedType = await fileTypeFromBuffer(buffer);
+            contentType = detectedType?.mime || "text/plain"; // Default to text for unknown types
+          }
+
+          // Upload file to GridFS
+          const uploadStream = bucket.openUploadStream(originalname, {
+            metadata: {
+              uploadedAt: new Date(),
+              size,
+              contentType,
+            },
+          });
+
+          await new Promise((resolve, reject) => {
+            uploadStream.end(buffer, (err) => {
+              if (err) reject(err);
+              else resolve();
+            });
+          });
+
+          const newFile = new FileModel({
+            filename: originalname,
+            uploadedBy: req.session.user._id,
+            location: { type: "grade", refId: grade._id },
+            fileId: uploadStream.id, // GridFS file id
+          });
+
+          await newFile.save();
+          grade.feedbackFiles.push(newFile._id);
+        }
+      }
+
+      await grade.save();
+      return res.status(200).json(grade);
+    } catch (error) {
+      console.error(error);
+      return res
+        .status(500)
+        .json({ message: "Error updating grade" });
+    }
+  }
+);
+
 // DELETE: Delete files from a submission
 // Student only endpoint, AND student is owner of submission
-router.delete(
-  "/submit/:courseId/:assignmentId/:submissionId/:fileId",
+router.delete("/submit/:courseId/:assignmentId/:submissionId/:fileId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1267,8 +1500,7 @@ router.delete(
 
 // DELETE: Remove a submission only IF the student is not in the course
 // students cannot remove their submission. can only edit it once submitted
-router.delete(
-  "/submit/:courseId/:assignmentId/:submissionId",
+router.delete("/grades/:courseId/:assignmentId/:submissionId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1321,7 +1553,6 @@ router.delete(
         await bucket.delete(fileId); // Remove file from GridFS
       }
 
-      // Delete the submission record
       await GradeModel.findByIdAndDelete(submissionId);
 
       assignment.grades = assignment.grades.filter(
@@ -1338,8 +1569,7 @@ router.delete(
 );
 
 // DELETE: delete all submissions FROM a student that is no longer in the course
-router.delete(
-  "/submit/:courseId/:studentId",
+router.delete("/grades/:courseId/:studentId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1411,9 +1641,9 @@ router.delete(
   }
 );
 
-// DELETE: delete all submissions of an assignment in a course and associated files
+// DELETE: delete all grades of an assignment in a course and associated files
 router.delete(
-  "/submitAll/:courseId/:assignmentId",
+  "/gradesAll/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isInstructor,
