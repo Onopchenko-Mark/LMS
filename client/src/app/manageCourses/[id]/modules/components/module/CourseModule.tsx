@@ -8,7 +8,7 @@ import ModuleFile from "../material/ModuleFile";
 import IconButton from "@/components/Buttons/IconButton";
 import Input from "@/components/Inputs/Input";
 import api from "@/utils/axiosInstance";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Modal from "@/components/layouts/Modal";

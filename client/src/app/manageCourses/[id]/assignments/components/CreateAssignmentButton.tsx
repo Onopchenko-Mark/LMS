@@ -9,7 +9,7 @@ import { Plus } from "lucide-react";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { addAssignmentToCourse } from "../../../services/assignmentService";
 
 const AddAssignmentButton = () => {

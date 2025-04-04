@@ -16,7 +16,7 @@ import {
   FileVideo,
 } from "lucide-react";
 import AssignmentMaterial from "./AssignmentMaterial";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { deleteFileFromAssignment } from "../../../services/assignmentService";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";

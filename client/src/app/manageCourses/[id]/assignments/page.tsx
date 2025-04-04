@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCourseContext } from "../../CourseContext";
+import { useCourseContext } from "../../../../context/CourseContext";
 import Assignment from "@/schema/assignment.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";

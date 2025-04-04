@@ -1,26 +1,13 @@
 import Activity from "@/schema/activity.types";
 import Module from "@/schema/module.types";
 import ModuleMaterial from "./ModuleMaterial";
-import {
-  FileQuestion as QuizIcon,
-  FlaskConical as ExerciseIcon,
-  ClipboardList as AssignmentIcon,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { deleteActivityFromModule } from "../../../../services/moduleService";
 import toast from "react-hot-toast";
-
-const ActivityToIconMap: Record<
-  Activity["type"],
-  React.FC<React.SVGProps<SVGSVGElement>>
-> = {
-  Exercise: ExerciseIcon,
-  Quiz: QuizIcon,
-  Assignment: AssignmentIcon,
-};
+import getActivityIcon from "@/utils/getActivityIcon";
 
 type ModuleActivityProps = {
   activity: Activity;
@@ -36,7 +23,7 @@ const ModuleActivity = ({ activity, module }: ModuleActivityProps) => {
   return (
     <ModuleMaterial
       title={activity.content.title}
-      Icon={ActivityToIconMap[activity.type]}
+      Icon={getActivityIcon(activity)}
       handleClick={() => handleClick(activity, course._id, router)}
       handleDelete={() =>
         handleDelete(course._id, activity, module, updateCourseModule)

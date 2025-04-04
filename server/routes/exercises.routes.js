@@ -26,12 +26,12 @@ const BASE_URL = "/api/courses/:courseId/exercises";
 
 // Middlewares that run for all routes
 // Check if the user  is authenticated, the course exists, and the user is an instructor for that course
-router.use(BASE_URL, isAuthenticated, courseExists, isInstructor);
+router.use(BASE_URL, isAuthenticated, courseExists);
 
-router.post(BASE_URL, multerUpload, addExerciseToCourse);
+router.post(BASE_URL, multerUpload, isInstructor, addExerciseToCourse);
 router.get(BASE_URL, getAllExercises);
 router.get(`${BASE_URL}/:exerciseId`, getExerciseById);
-router.patch(`${BASE_URL}/:exerciseId`, updateExercise);
-router.delete(`${BASE_URL}/:exerciseId`, deleteExercise);
+router.patch(`${BASE_URL}/:exerciseId`, isInstructor, updateExercise);
+router.delete(`${BASE_URL}/:exerciseId`, isInstructor, deleteExercise);
 
 export default router;

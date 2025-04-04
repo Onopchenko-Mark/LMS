@@ -3,7 +3,7 @@ import NavElement, {
   NavElementProps,
 } from "@/components/layouts/Nav/NavElement";
 import { useEffect, useState } from "react";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { INSTRUCTOR_COURSE_PAGES } from "./constants";
 import { FileText as DocumentIcon } from "lucide-react";
 

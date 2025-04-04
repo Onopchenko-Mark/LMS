@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const useProtectedPage = (redirectUnauthorized = "/login") => {

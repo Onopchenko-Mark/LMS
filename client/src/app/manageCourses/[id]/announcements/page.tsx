@@ -2,7 +2,7 @@
 
 import Announce from "./components/Announce";
 import AddAnnounceButton from "./components/AddAnnounceButton";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { useState } from "react";
 import EditAnnounceModal from "./components/EditAnnounceModal";
 import { Announcement } from "@/schema/announcement.types";

@@ -5,7 +5,7 @@ import AddButton from "./AddButton";
 import Modal from "@/components/layouts/Modal";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Button from "@/components/Buttons/Button";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { uploadFilesToModule } from "../../../../services/moduleService";
