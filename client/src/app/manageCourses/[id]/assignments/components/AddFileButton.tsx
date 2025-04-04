@@ -10,7 +10,7 @@ import Button from "@/components/Buttons/Button";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import FileUpload from "@/components/Inputs/FileUpload";
-import { uploadFilesToAssignment } from "../assignmentService";
+import { uploadFilesToAssignment } from "../../../services/assignmentService";
 
 type AddFileButtonProps = {
   assignment: Assignment;

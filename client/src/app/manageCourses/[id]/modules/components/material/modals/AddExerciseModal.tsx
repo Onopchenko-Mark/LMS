@@ -5,11 +5,12 @@ import Input from "@/components/Inputs/Input";
 import InputWrapper from "@/components/Inputs/InputWrapper";
 import { useState } from "react";
 import { Accept } from "react-dropzone";
-import { addExerciseToModule } from "../../../moduleService";
+import { addExerciseToModule } from "@/app/manageCourses/services/exerciseService";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Modal from "@/components/layouts/Modal";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
+import { InitialExerciseInfo } from "@/schema/exercise.types";
 
 // Only these file types are allowed to be uploaded as code for each language
 const languageFileExtensionsMap: Record<CodeLanguage, Accept> = {
@@ -17,7 +18,7 @@ const languageFileExtensionsMap: Record<CodeLanguage, Accept> = {
     "text/x-python": [".py"],
   },
   javascript: {
-    "application/javascript": [".js"],
+    "application/javascript": [".js", ".mjs"],
   },
   java: {
     "text/x-java-source": [".java"],
@@ -30,30 +31,42 @@ type AddExerciseModalProps = {
 
 const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
   const { course, currentModule, updateCourseModule } = useCourseContext();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [exerciseLanguage, setExerciseLanguage] =
-    useState<CodeLanguage>("python");
   // These are arrays but really only one file is being uploaded
   const [starterCodeFiles, setStarterCodeFiles] = useState<File[]>([]);
   const [testingCodeFiles, setTestingCodeFiles] = useState<File[]>([]);
 
+  const [exercise, setExercise] = useState<InitialExerciseInfo>({
+    title: "",
+    description: "",
+    language: "python",
+    starterCode: null,
+    testingCode: null,
+  });
+
+  const updateExercise = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    const { name, value } = e.target;
+    setExercise((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
   // Restricts uploaded files to the valid extensions for the selected language
-  const validExtensions = languageFileExtensionsMap[exerciseLanguage];
+  const validExtensions = languageFileExtensionsMap[exercise.language];
 
   const handleAddExercise = async () => {
     if (!course || !currentModule) return;
 
     try {
-      await addExerciseToModule(
-        course._id,
-        currentModule._id,
-        title,
-        description,
-        exerciseLanguage,
-        starterCodeFiles[0],
-        testingCodeFiles[0]
-      );
+      await addExerciseToModule(course._id, currentModule._id, {
+        ...exercise,
+        starterCode: starterCodeFiles[0],
+        testingCode: testingCodeFiles[0],
+      });
       updateCourseModule(currentModule._id);
       toast.success("Exercise added successfully!");
       closeModal();
@@ -72,24 +85,24 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
         name="title"
         type="text"
         label="Exercise Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        value={exercise.title}
+        onChange={updateExercise}
         required
       />
       <Input
         name="description"
         type="textarea"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
+        value={exercise.description}
+        onChange={updateExercise}
         label="Exercise Description"
       />
       <Input
-        name="exerciseLanguage"
+        name="language"
         type="select"
         label="Exercise Language"
-        onChange={(e) => setExerciseLanguage(e.target.value as CodeLanguage)}
+        onChange={updateExercise}
         required
-        value={exerciseLanguage}
+        value={exercise.language}
         options={
           [
             {

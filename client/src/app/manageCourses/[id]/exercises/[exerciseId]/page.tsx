@@ -1,6 +1,5 @@
 "use client";
 
-import EditorHeader from "./_codeEditor/EditorHeader";
 import OutputPanel from "./_codeEditor/OutputPanel";
 import EditorPanel from "./_codeEditor/EditorPanel";
 import { Undo2 } from "lucide-react";
@@ -13,7 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
-import FileNavigation from "./_codeEditor/FileNavigation";
+import EditorNavigation from "./_codeEditor/EditorNavigation";
 
 const CodeEditorPage = () => {
   const { exerciseId } = useParams<{ exerciseId: string }>();
@@ -59,9 +58,11 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
         <div className="label text-lms-purple-600">Back to Course</div>
       </div>
       <div className="w-full h-full flex flex-col gap-4 ">
-        <EditorHeader />
+        <h3 className="text-lms-black-300">
+          {exercise?.title} Exercise Code Editor
+        </h3>
         <div className="grid grid-cols-[1fr_4fr_2fr] items-start gap-4">
-          <FileNavigation />
+          <EditorNavigation />
           <EditorPanel />
           <OutputPanel />
         </div>

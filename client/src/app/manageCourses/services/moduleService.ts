@@ -1,4 +1,3 @@
-import { CodeLanguage } from "@/app/manageCourses/[id]/exercises/[exerciseId]/_codeEditor/constants";
 import Activity from "@/schema/activity.types";
 import api from "@/utils/axiosInstance";
 
@@ -31,43 +30,10 @@ export const addModuleToCourse = async (
   return title;
 };
 
-// Add an activity to a module
-export const addExerciseToModule = async (
+export const deleteActivityFromModule = async (
   courseId: string,
-  moduleId: string,
-  title: string,
-  description: string,
-  language: CodeLanguage,
-  starterCodeFile: File,
-  testingCodeFile: File
+  activity: Activity
 ) => {
-  if (!starterCodeFile || !testingCodeFile)
-    throw new Error("Both starter code and testing code files are required");
-
-  const formData = new FormData();
-  formData.append("courseId", courseId);
-  formData.append("moduleId", moduleId);
-  formData.append("title", title);
-  formData.append("description", description);
-  formData.append("language", language);
-  formData.append("starterCode", starterCodeFile);
-  formData.append("testingCode", testingCodeFile);
-
-  const response = await api.post(`/courses/${courseId}/exercises`, formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
-
-  return response.data;
-};
-
-export const deleteActivity = async (courseId: string, activity: Activity) => {
-  console.log(
-    `/courses/${courseId}/${activity.type.toLowerCase()}s/${
-      activity.content._id
-    }`
-  );
   await api.delete(
     `/courses/${courseId}/${activity.type.toLowerCase()}s/${
       activity.content._id

@@ -8,6 +8,14 @@ export default interface Exercise extends BaseActivity {
   testingCode: string;
 }
 
+// This is the type of the exercise that is used when creating a new exercise
+// It is used to create a FormData object that is sent to the server
+export interface InitialExerciseInfo
+  extends Omit<Exercise, "_id" | "courseId" | "starterCode" | "testingCode"> {
+  starterCode: File | null;
+  testingCode: File | null;
+}
+
 // Type guard
 export const isExercise = (
   activity: Activity["content"]

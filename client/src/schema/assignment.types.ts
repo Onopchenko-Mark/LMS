@@ -8,6 +8,7 @@ export default interface Assignment extends BaseActivity {
   updatedAt: Date;
   grades: Grade[];
   dueDate?: string;
+  files?: File[];
 }
 
 // Type guard

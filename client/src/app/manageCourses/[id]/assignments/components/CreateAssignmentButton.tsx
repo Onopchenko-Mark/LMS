@@ -10,7 +10,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
-import { addAssignmentToCourse } from "../assignmentService";
+import { addAssignmentToCourse } from "../../../services/assignmentService";
 
 const AddAssignmentButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);

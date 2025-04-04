@@ -8,7 +8,7 @@ import {
   getAllExercises,
   getExerciseById,
   deleteExercise,
-  updateExerciseCode,
+  updateExercise,
 } from "../controllers/exercise.controller.js";
 
 // Router for managing exercises in a course
@@ -31,7 +31,7 @@ router.use(BASE_URL, isAuthenticated, courseExists, isInstructor);
 router.post(BASE_URL, multerUpload, addExerciseToCourse);
 router.get(BASE_URL, getAllExercises);
 router.get(`${BASE_URL}/:exerciseId`, getExerciseById);
-router.patch(`${BASE_URL}/:exerciseId`, updateExerciseCode);
+router.patch(`${BASE_URL}/:exerciseId`, updateExercise);
 router.delete(`${BASE_URL}/:exerciseId`, deleteExercise);
 
 export default router;

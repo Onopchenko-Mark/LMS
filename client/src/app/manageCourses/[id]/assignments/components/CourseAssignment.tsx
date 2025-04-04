@@ -177,13 +177,8 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-1 w-full">
-                  <div className="label-sm text-lms-purple-500">
-                    Description
-                  </div>
-                  <div className="label-sm w-full">
-                    {description ? description : "N/A"}
-                  </div>
+                <div className="label-sm w-full">
+                  {description ? description : "N/A"}
                 </div>
               )}
 
@@ -212,8 +207,10 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                 </div>
               ) : (
                 <div className="flex gap-3 w-full">
-                  <div className="label-sm text-lms-purple-500">Total</div>
-                  <div className="label-sm w-full">{total}</div>
+                  <div className="label-sm font-semibold text-lms-purple-500">
+                    Points
+                  </div>
+                  <div className="label-sm w-full">{total} points</div>
                 </div>
               )}
 
@@ -241,9 +238,13 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex gap-3 w-full">
-                  <div className="label-sm text-lms-purple-500">Weight</div>
-                  <div className="label-sm w-full">{weight}</div>
+                <div className="flex gap-3 w-full items-center">
+                  <div className="label-sm font-semibold text-lms-purple-500">
+                    Weight
+                  </div>
+                  <div className="label-sm w-full">
+                    {weight}% of final course grade
+                  </div>
                 </div>
               )}
 
@@ -271,8 +272,10 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-1 w-full">
-                  <div className="label-sm text-lms-purple-500">Due Date</div>
+                <div className="flex gap-3 w-full">
+                  <div className="label-sm font-semibold text-lms-purple-500 w-fit text-nowrap">
+                    Due Date
+                  </div>
                   <div className="label-sm w-full">
                     {dueDate ? dueDate : "N/A"}
                   </div>
@@ -280,7 +283,9 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
               )}
 
               {/* FILES ARRAY */}
-              <div className="label-sm text-lms-purple-500">Files</div>
+              <div className="label-sm font-semibold text-lms-purple-500">
+                Files
+              </div>
               <div className="flex gap-4 w-full flex-wrap items-center">
                 {files?.map((file, index) => (
                   <AssignmentFile

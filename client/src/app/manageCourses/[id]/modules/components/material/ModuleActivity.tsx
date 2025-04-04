@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { deleteActivity } from "../../moduleService";
+import { deleteActivityFromModule } from "../../../../services/moduleService";
 import toast from "react-hot-toast";
 
 const ActivityToIconMap: Record<
@@ -67,7 +67,7 @@ const handleDelete = async (
   updateCourseModule: (moduleId: string) => Promise<void>
 ) => {
   try {
-    await deleteActivity(courseId, activity);
+    await deleteActivityFromModule(courseId, activity);
     toast.success(
       `Activity "${activity.content.title}" deleted successfully from ${module.title}`
     );

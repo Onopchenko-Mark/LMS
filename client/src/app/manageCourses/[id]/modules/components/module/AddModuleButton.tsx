@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { addModuleToCourse } from "../../moduleService";
+import { addModuleToCourse } from "../../../../services/moduleService";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 
 const AddModuleButton = () => {

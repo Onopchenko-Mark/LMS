@@ -3,9 +3,9 @@
 import { Compass } from "lucide-react";
 import useEditor from "./EditorContext";
 import Image from "next/image";
-import { CodeLanguage, CodeLanguageExtensions } from "./constants";
+import { SupportedFileTypes, EditorFile } from "./constants";
 
-const FileNavigation = () => {
+const EditorNavigation = () => {
   const { exercise } = useEditor();
 
   if (!exercise) return null;
@@ -21,26 +21,28 @@ const FileNavigation = () => {
       </div>
       {/* File List */}
       <div className="relative bg-[#12162e] backdrop-blur-sm border border-[#313244] rounded-xl p-2 h-full overflow-auto label-sm flex flex-col gap-2">
-        <EditorFile title="starterCode" language={exercise.language} />
-        <EditorFile title="testingCode" language={exercise.language} />
+        <CodeEditorFile title="description" type={"text"} />
+        <CodeEditorFile title="starterCode" type={exercise.language} />
+        <CodeEditorFile title="testingCode" type={exercise.language} />
+        <CodeEditorFile title="ReadMe" type={"markdown"} />
       </div>
     </div>
   );
 };
 
-export default FileNavigation;
+export default EditorNavigation;
 
 type EditorFileProps = {
-  title: "starterCode" | "testingCode";
-  language: CodeLanguage;
+  title: EditorFile;
+  type: SupportedFileTypes;
 };
 
-const EditorFile = ({ title, language }: EditorFileProps) => {
+const CodeEditorFile = ({ title, type }: EditorFileProps) => {
   const { selectedFile, setSelectedFile } = useEditor();
 
   return (
     <div
-      className={`w-full bg-lms-black-400 rounded-lg p-2 outline  flex items-center cursor-pointer button-hover-effect ${
+      className={`w-full bg-lms-black-400 rounded-lg p-2 outline flex items-center cursor-pointer button-hover-effect gap-2 ${
         selectedFile === title
           ? "bg-lms-black-500 outline-white/50"
           : "outline-lms-black-200"
@@ -48,15 +50,22 @@ const EditorFile = ({ title, language }: EditorFileProps) => {
       onClick={() => setSelectedFile(title)}
     >
       <Image
-        src={"/images/logos/" + language + ".svg"}
+        src={"/images/logos/" + type + ".svg"}
         alt="Logo"
-        width={30}
-        height={30}
+        width={24}
+        height={24}
       />
       <div className="label-sm text-white">
-        {title.slice(0, title.indexOf("Code"))}.
-        {CodeLanguageExtensions[language]}
+        {title.split("C")[0]}.{fileExtensions[type]}
       </div>
     </div>
   );
+};
+
+const fileExtensions: Record<SupportedFileTypes, string> = {
+  python: "py",
+  javascript: "js",
+  java: "java",
+  text: "txt",
+  markdown: "md",
 };

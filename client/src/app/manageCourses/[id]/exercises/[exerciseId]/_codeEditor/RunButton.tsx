@@ -4,11 +4,14 @@ import useEditor from "./EditorContext";
 import { Loader2, Play } from "lucide-react";
 
 const RunButton = () => {
-  const { isRunning, runCode } = useEditor();
+  const { selectedFile, isRunning, runCode } = useEditor();
 
   const handleRun = async () => {
     await runCode();
   };
+
+  // Don't show the button if the selected file is description or ReadMe
+  if (selectedFile === "ReadMe" || selectedFile === "description") return null;
 
   return (
     <div

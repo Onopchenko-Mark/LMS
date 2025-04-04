@@ -14,7 +14,7 @@ import {
   FileSymlink,
   FileJson,
 } from "lucide-react";
-import { deleteFileFromModule } from "../../moduleService";
+import { deleteFileFromModule } from "../../../../services/moduleService";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Module from "@/schema/module.types";
 import handleAxiosError from "@/utils/handleAxiosError";

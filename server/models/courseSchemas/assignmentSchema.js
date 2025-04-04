@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
-import { GradeModel } from "./gradeSchema.js";  // Ensure Grade schema is registered, otherwise error
+import { GradeModel } from "./gradeSchema.js"; // Ensure Grade schema is registered, otherwise error
 
 const assignmentSchema = new Schema({
   title: { type: String, required: true },
@@ -13,8 +13,8 @@ const assignmentSchema = new Schema({
     required: true,
   },
 
-  total: { type: Number, required: true},
-  weight: {type: Number },
+  total: { type: Number, required: true },
+  weight: { type: Number, max: 100, min: 0, default: 0 },
   files: [
     {
       type: Schema.Types.ObjectId,

@@ -15,16 +15,14 @@ const CourseModules = () => {
       />
     );
 
-  console.log(course?.modules);
   return (
-    <>
+    <div className="flex w-full flex-col gap-4 items-start">
+      <AddModuleButton />
       {/* Course Content */}
       {course?.modules.map((module, index) => (
         <CourseModule key={index} index={index + 1} module={module} />
       ))}
-
-      <AddModuleButton />
-    </>
+    </div>
   );
 };
 

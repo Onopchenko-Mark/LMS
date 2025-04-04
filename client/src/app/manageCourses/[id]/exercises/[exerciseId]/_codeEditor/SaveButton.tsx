@@ -1,13 +1,21 @@
+"use client";
 import { Save } from "lucide-react";
+import useEditor from "./EditorContext";
 
-type SaveButtonProps = {
-  saveCode: () => Promise<void>;
-};
+const SaveButton = () => {
+  const { exercise, saveCode, saveDescription, selectedFile } = useEditor();
 
-const SaveButton = ({ saveCode }: SaveButtonProps) => {
+  if (!exercise) return null;
+
   const handleSave = async () => {
+    if (selectedFile === "description") return await saveDescription();
+
     await saveCode();
   };
+
+  // Don't show the button if the selected file is "ReadMe"
+  // because it contains instructions on how to use the editor
+  if (selectedFile === "ReadMe") return null;
 
   return (
     <div
@@ -19,7 +27,9 @@ const SaveButton = ({ saveCode }: SaveButtonProps) => {
           className="transition-transform hover:scale-110 text-white"
           size={16}
         />
-        <div className="label-sm text-white">Save Code</div>
+        <div className="label-sm text-white">
+          Save {selectedFile === "description" ? "Description" : "Code"}
+        </div>
       </div>
     </div>
   );

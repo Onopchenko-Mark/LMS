@@ -125,33 +125,28 @@ export const addExerciseToCourse = async (req, res) => {
 // PATCH //
 
 // Updates the exercise code
-export const updateExerciseCode = async (req, res) => {
+export const updateExercise = async (req, res) => {
   const { exerciseId } = req.params;
-  const { starterCode, testingCode } = req.body;
+  const { description, starterCode, testingCode } = req.body;
 
   if (!exerciseId)
     return res.status(400).json({ message: "Missing exercise ID" });
 
   try {
-    const course = await req.course.populate("exercises");
-
-    const exercise = course.exercises.find(
-      (ex) => ex._id.toString() === exerciseId
+    const exercise = await ExerciseModel.findByIdAndUpdate(
+      exerciseId,
+      {
+        ...(description !== undefined && { description }),
+        ...(starterCode !== undefined && { starterCode }),
+        ...(testingCode !== undefined && { testingCode }),
+      },
+      { new: true, runValidators: true }
     );
 
     if (!exercise)
       return res.status(404).json({ message: "Exercise not found" });
 
-    const updatedExercise = await ExerciseModel.findByIdAndUpdate(
-      exerciseId,
-      {
-        starterCode,
-        testingCode,
-      },
-      { new: true }
-    );
-
-    return res.status(200).json(updatedExercise);
+    return res.status(200).json(exercise);
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Internal server error" });
@@ -170,8 +165,6 @@ export const deleteExercise = async (req, res) => {
     let course = await CourseModel.findById(req.course._id)
       .populate("exercises")
       .populate("modules");
-
-    if (!course) return res.status(404).json({ message: "Course not found" });
 
     // Find the exercise in the course
     const exercise = course.exercises.find(

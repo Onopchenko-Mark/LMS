@@ -8,7 +8,7 @@ import Button from "@/components/Buttons/Button";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { uploadFilesToModule } from "../../moduleService";
+import { uploadFilesToModule } from "../../../../services/moduleService";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 type AddFileButtonProps = {

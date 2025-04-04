@@ -14,7 +14,7 @@ const storage = multer.memoryStorage(); // temp storage in memory for buffering
 const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time
 
-const handleMulterFileUpload = (req, res, next) => {
+const handleFileUpload = (req, res, next) => {
   try {
     upload(req, res, (err) => {
       if (err instanceof multer.MulterError) {
@@ -119,7 +119,7 @@ router.post(
   isAuthenticated,
   courseExists,
   isInstructor,
-  handleMulterFileUpload,
+  handleFileUpload,
   async (req, res) => {
     const { courseId } = req.params;
     const { title, description } = req.body;
@@ -393,7 +393,7 @@ router.patch(
   isAuthenticated,
   courseExists,
   isInstructor,
-  handleMulterFileUpload,
+  handleFileUpload,
   async (req, res) => {
     const { courseId, moduleId } = req.params;
 

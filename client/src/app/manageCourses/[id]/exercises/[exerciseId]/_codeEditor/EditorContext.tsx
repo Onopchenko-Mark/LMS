@@ -2,13 +2,16 @@
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
 import { createContext, useContext, useEffect, useState } from "react";
-import { LANGUAGE_CONFIG, CodeLanguage } from "./constants";
+import {
+  LANGUAGE_CONFIG,
+  CodeLanguage,
+  EditorFile,
+  ReadMeContent,
+} from "./constants";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import Exercise from "@/schema/exercise.types";
-
-type SelectedFile = "starterCode" | "testingCode";
 
 export interface CodeEditorState {
   exercise: Exercise | undefined | null;
@@ -17,14 +20,15 @@ export interface CodeEditorState {
   error: string | null;
   monaco: Monaco | null;
   editor: editor.IStandaloneCodeEditor | null;
-  selectedFile: SelectedFile;
-  setSelectedFile: React.Dispatch<React.SetStateAction<SelectedFile>>;
+  selectedFile: EditorFile;
+  setSelectedFile: React.Dispatch<React.SetStateAction<EditorFile>>;
 
   handleMount: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
   fetchExercise: (courseId: string, exerciseId: string) => Promise<void>;
   getCode: () => string;
   runCode: () => Promise<void>;
-  saveCode: (courseId: string, exerciseId: string) => Promise<void>;
+  saveCode: () => Promise<void>;
+  saveDescription: () => Promise<void>;
 }
 
 const EditorContext = createContext<CodeEditorState | null>(null);
@@ -37,7 +41,7 @@ export const EditorContextProvider = ({
   const [exercise, setExercise] = useState<Exercise | undefined | null>(
     undefined
   );
-  const [selectedFile, setSelectedFile] = useState<SelectedFile>("starterCode");
+  const [selectedFile, setSelectedFile] = useState<EditorFile>("starterCode");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +52,10 @@ export const EditorContextProvider = ({
 
   // When a file is selected, set the editor value to the corresponding code
   useEffect(() => {
-    if (editor && exercise) editor.setValue(exercise[selectedFile]);
+    if (editor && exercise)
+      editor.setValue(
+        selectedFile === "ReadMe" ? ReadMeContent : exercise[selectedFile]
+      );
   }, [editor, exercise, selectedFile]);
 
   // FUNCTIONS
@@ -168,6 +175,32 @@ export const EditorContextProvider = ({
     }
   };
 
+  const saveDescription = async () => {
+    const description = getCode();
+    if (!exercise) {
+      setError("Exercise not found. Cannot save code.");
+      return;
+    }
+    try {
+      await api.patch(
+        `/courses/${exercise.courseId}/exercises/${exercise._id}`,
+        {
+          description,
+        }
+      );
+      toast.success("Description saved successfully!");
+      setExercise((prevExercise) => {
+        if (!prevExercise) return null;
+        return {
+          ...prevExercise,
+          description,
+        };
+      });
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
   return (
     <EditorContext.Provider
       value={{
@@ -182,6 +215,7 @@ export const EditorContextProvider = ({
         getCode,
         runCode,
         saveCode,
+        saveDescription,
         selectedFile,
         setSelectedFile,
       }}
