@@ -176,7 +176,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                     >
                       <Undo
                         color="var(--purple-600)"
-                        onClick={() => setEditDescription(title)}
+                        onClick={() => setEditDescription(description)}
                         size={24}
                       />
                     </div>
