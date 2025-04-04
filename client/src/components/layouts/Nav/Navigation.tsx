@@ -39,12 +39,6 @@ const NavElements: Record<string, NavElementProps> = {
     active: false,
     url: "/exploreCourses",
   },
-  editor: {
-    label: "Code Editor",
-    Icon: CodeEditorIcon,
-    active: false,
-    url: "/codeEditor",
-  },
 } as const;
 
 type NavElementNames = keyof typeof NavElements;
