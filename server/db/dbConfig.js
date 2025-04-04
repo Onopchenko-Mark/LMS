@@ -6,6 +6,9 @@ let bucket;
 export const connectToDatabase = async () => {
   if (process.env.NODE_ENV == "test") {
     await mongoose.connect(process.env.MONGO_TEST_URI);
+    bucket = new GridFSBucket(mongoose.connection.db, {
+      bucketName: "fs",
+    });
     return;
   }
   try {
@@ -40,7 +43,9 @@ export const dropDatabase = async () => {
 // get GridFS bucket in other files
 export const getGridFSBucket = () => {
   if (!bucket) {
-    throw new Error("GridFSBucket is not initialized. Call connectToDatabase first.");
+    throw new Error(
+      "GridFSBucket is not initialized. Call connectToDatabase first."
+    );
   }
   return bucket;
 };
