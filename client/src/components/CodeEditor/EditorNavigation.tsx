@@ -6,7 +6,7 @@ import Image from "next/image";
 import { SupportedFileTypes, EditorFile } from "./constants";
 
 const EditorNavigation = () => {
-  const { exercise } = useEditor();
+  const { exercise, isInstructor } = useEditor();
 
   if (!exercise) return null;
 
@@ -23,8 +23,12 @@ const EditorNavigation = () => {
       <div className="relative bg-[#12162e] backdrop-blur-sm border border-[#313244] rounded-xl p-2 h-full overflow-auto label-sm flex flex-col gap-2">
         <CodeEditorFile title="description" type={"text"} />
         <CodeEditorFile title="starterCode" type={exercise.language} />
-        <CodeEditorFile title="testingCode" type={exercise.language} />
-        <CodeEditorFile title="ReadMe" type={"markdown"} />
+        {isInstructor && (
+          <>
+            <CodeEditorFile title="testingCode" type={exercise.language} />
+            <CodeEditorFile title="ReadMe" type={"markdown"} />
+          </>
+        )}
       </div>
     </div>
   );

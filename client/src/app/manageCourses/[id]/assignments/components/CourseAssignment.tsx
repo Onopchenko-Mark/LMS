@@ -6,7 +6,7 @@ import { useState } from "react";
 import AssignmentFile from "./AssignmentFile";
 import AddFileButton from "./AddFileButton";
 import Input from "@/components/Inputs/Input";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";

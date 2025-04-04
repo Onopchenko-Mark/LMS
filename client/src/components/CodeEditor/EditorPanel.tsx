@@ -1,13 +1,19 @@
 import { Editor } from "@monaco-editor/react";
 import { LANGUAGE_CONFIG } from "./constants";
 import useEditor from "./EditorContext";
-import { useState } from "react";
 import { FileCode } from "lucide-react";
 import SaveButton from "./SaveButton";
+import RevertButton from "./RevertButton";
 
 const EditorPanel = () => {
-  const { exercise, selectedFile, handleMount } = useEditor();
-  const [code, setCode] = useState("");
+  const {
+    exercise,
+    isFileEdited,
+    onChange,
+    isInstructor,
+    selectedFile,
+    handleMount,
+  } = useEditor();
 
   if (!exercise) return null;
 
@@ -26,17 +32,21 @@ const EditorPanel = () => {
           <div className="flex items-center justify-center w-6 h-6 rounded-lg ring-gray-800/50 bg-gray-800/50">
             <FileCode className="w-4 h-4 text-white" />
           </div>
-          <div className="label-sm text-white/80">Editor</div>
+          <div className="label-sm text-white/80 py-2">Editor</div>
         </div>
 
-        <SaveButton />
+        <div className="flex items-center gap-2">
+          {isFileEdited && <RevertButton />}
+
+          {isInstructor && <SaveButton />}
+        </div>
       </div>
 
       {/* Editor */}
       <Editor
         language={editorLanguage}
-        value={code}
-        onChange={(newValue) => setCode(newValue || "")}
+        value={exercise[selectedFile]}
+        onChange={onChange}
         theme="vs-dark"
         onMount={handleMount}
         options={{

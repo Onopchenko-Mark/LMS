@@ -5,7 +5,7 @@ import { useState } from "react";
 import AddButton from "./AddButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Modal from "@/components/layouts/Modal";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import Button from "@/components/Buttons/Button";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";

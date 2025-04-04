@@ -8,7 +8,7 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
 import NavElement, { NavElementProps } from "./NavElement";
-import { useAuth } from "@/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "./ProfileModal";

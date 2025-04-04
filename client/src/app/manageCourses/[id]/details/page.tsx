@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 
 const EditInfoPage = () => {
   const { course, fetchCourse } = useCourseContext();

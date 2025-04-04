@@ -1,4 +1,4 @@
-import { CodeLanguage } from "@/app/manageCourses/[id]/exercises/[exerciseId]/_codeEditor/constants";
+import { CodeLanguage } from "@/components/CodeEditor/constants";
 import Activity, { BaseActivity } from "./activity.types";
 
 export default interface Exercise extends BaseActivity {
@@ -6,6 +6,7 @@ export default interface Exercise extends BaseActivity {
   language: CodeLanguage;
   starterCode: string;
   testingCode: string;
+  ReadMe: string;
 }
 
 // This is the type of the exercise that is used when creating a new exercise

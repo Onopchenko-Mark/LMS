@@ -12,17 +12,22 @@ export interface CodeEditorState {
   exercise: Exercise | undefined | null;
   output: string;
   isRunning: boolean;
+  isFileEdited: boolean;
   error: string | null;
   monaco: Monaco | null;
   editor: editor.IStandaloneCodeEditor | null;
   selectedFile: EditorFile;
   setSelectedFile: React.Dispatch<React.SetStateAction<EditorFile>>;
+  isInstructor: boolean;
+  setIsInstructor: React.Dispatch<React.SetStateAction<boolean>>;
 
   handleMount: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
   fetchExercise: (courseId: string, exerciseId: string) => Promise<void>;
   getCode: () => string;
   runCode: () => Promise<void>;
   saveCode: () => Promise<void>;
+  revertChanges: () => void;
+  onChange: () => void;
   saveDescription: () => Promise<void>;
 }
 
@@ -33,9 +38,14 @@ export const EditorContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const [isInstructor, setIsInstructor] = useState(false);
   const [exercise, setExercise] = useState<Exercise | undefined | null>(
     undefined
   );
+  const [originalExercise, setOriginalExercise] = useState<
+    Exercise | undefined | null
+  >(undefined);
+  const [isFileEdited, setIsFileEdited] = useState(false);
   const [selectedFile, setSelectedFile] = useState<EditorFile>("starterCode");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string>("");
@@ -45,15 +55,53 @@ export const EditorContextProvider = ({
     null
   );
 
-  // When a file is selected, set the editor value to the corresponding code
+  // When a file is selected, check if the code has been edited
   useEffect(() => {
-    if (editor && exercise)
-      editor.setValue(
-        selectedFile === "ReadMe" ? ReadMeContent : exercise[selectedFile]
-      );
-  }, [editor, exercise, selectedFile]);
+    if (originalExercise && exercise) {
+      const originalCode = originalExercise[selectedFile];
+      const editedCode = exercise[selectedFile];
+      setIsFileEdited(editedCode !== originalCode);
+    }
+  }, [originalExercise, exercise, selectedFile]);
 
   // FUNCTIONS
+  const fetchExercise = async (courseId: string, exerciseId: string) => {
+    try {
+      const response = await api.get(
+        `/courses/${courseId}/exercises/${exerciseId}`
+      );
+      const exercise: Exercise = {
+        ...response.data,
+        courseId: response.data.course,
+        ReadMe: ReadMeContent,
+      };
+      setOriginalExercise(exercise);
+      setExercise(exercise);
+    } catch (error) {
+      handleAxiosError(error);
+      setOriginalExercise(null);
+      setExercise(null);
+    }
+  };
+
+  const onChange = () => {
+    const code = getCode();
+    setExercise((prevExercise) => {
+      if (!prevExercise) return null;
+      return {
+        ...prevExercise,
+        [selectedFile]: code,
+      };
+    });
+  };
+
+  const revertChanges = () => {
+    if (!editor || !originalExercise) return;
+    editor.setValue(originalExercise[selectedFile]);
+    setExercise(originalExercise);
+    setIsFileEdited(false);
+  };
+
   const getCode = () => editor?.getValue() || "";
 
   const runCode = async () => {
@@ -74,8 +122,8 @@ export const EditorContextProvider = ({
     setError(null);
 
     // Adds the testing code to the end of the starter code
-    // (i.e. combines the two files)
-    const completeCode =
+    // (i.e. combines the two files) if the user is an instructor
+    const codeToRun =
       selectedFile === "starterCode"
         ? `${code}\n\n${exercise.testingCode}`
         : `${exercise.starterCode}\n\n${code}`;
@@ -91,7 +139,7 @@ export const EditorContextProvider = ({
         body: JSON.stringify({
           language: runtime.language,
           version: runtime.version,
-          files: [{ content: completeCode }],
+          files: [{ content: codeToRun }],
         }),
       });
 
@@ -124,26 +172,15 @@ export const EditorContextProvider = ({
   ) => {
     setEditor(editor);
     setMonaco(monaco);
-    // loadSavedCode(); // Load saved code when the editor mounts
-  };
-
-  const fetchExercise = async (courseId: string, exerciseId: string) => {
-    try {
-      const response = await api.get(
-        `/courses/${courseId}/exercises/${exerciseId}`
-      );
-      setExercise({
-        ...response.data,
-        courseId: response.data.course,
-      } as Exercise);
-    } catch (error) {
-      handleAxiosError(error);
-      setExercise(null);
-    }
   };
 
   const saveCode = async () => {
     const codeToSave = getCode();
+
+    if (!isInstructor) {
+      toast.error("You need to be an instructor to save code.");
+      return;
+    }
 
     if (!exercise) {
       setError("Exercise not found. Cannot save code.");
@@ -200,13 +237,18 @@ export const EditorContextProvider = ({
     <EditorContext.Provider
       value={{
         exercise,
+        isInstructor,
+        setIsInstructor,
         output,
         isRunning,
+        isFileEdited,
         error,
         monaco,
         editor,
         handleMount,
         fetchExercise,
+        onChange,
+        revertChanges,
         getCode,
         runCode,
         saveCode,

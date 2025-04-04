@@ -1,4 +1,4 @@
-import { CodeLanguage } from "@/app/manageCourses/[id]/exercises/[exerciseId]/_codeEditor/constants";
+import { CodeLanguage } from "@/components/CodeEditor/constants";
 import Button from "@/components/Buttons/Button";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Input from "@/components/Inputs/Input";
@@ -6,7 +6,7 @@ import InputWrapper from "@/components/Inputs/InputWrapper";
 import { useState } from "react";
 import { Accept } from "react-dropzone";
 import { addExerciseToModule } from "@/app/manageCourses/services/exerciseService";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import Modal from "@/components/layouts/Modal";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
@@ -41,6 +41,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
     language: "python",
     starterCode: null,
     testingCode: null,
+    ReadMe: "",
   });
 
   const updateExercise = (

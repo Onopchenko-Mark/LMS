@@ -1,7 +1,10 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { CourseContextProvider, useCourseContext } from "../CourseContext";
+import { useParams, usePathname } from "next/navigation";
+import {
+  CourseContextProvider,
+  useCourseContext,
+} from "@/context/CourseContext";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { useState } from "react";
@@ -14,10 +17,20 @@ const CourseStudentViewLayout = ({
   children: React.ReactNode;
 }) => {
   const { id } = useParams<{ id: string }>();
+  const pathname = usePathname();
+
+  // Check if the pathname matches the specific route (exercise view)
+  const isExcludedRoute = /^\/currentCourses\/[^/]+\/exercises\/[^/]+$/.test(
+    pathname
+  );
 
   return (
     <CourseContextProvider id={id}>
-      <CourseStudentViewContent>{children}</CourseStudentViewContent>
+      {isExcludedRoute ? (
+        <>{children}</>
+      ) : (
+        <CourseStudentViewContent>{children}</CourseStudentViewContent>
+      )}
     </CourseContextProvider>
   );
 };

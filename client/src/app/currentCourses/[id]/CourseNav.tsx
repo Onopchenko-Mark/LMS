@@ -1,6 +1,6 @@
 import NavElement from "@/components/layouts/Nav/NavElement";
 import { CoursePages } from "./constants";
-import { useCourseContext } from "../CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { FileText as DocumentIcon } from "lucide-react";
 
 type CourseNavProps = {

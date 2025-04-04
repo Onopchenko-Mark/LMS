@@ -1,7 +1,7 @@
 "use client";
 import AddModuleButton from "./components/module/AddModuleButton";
 import CourseModule from "./components/module/CourseModule";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const CourseModules = () => {
