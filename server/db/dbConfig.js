@@ -1,9 +1,20 @@
 import { mongoose } from "mongoose";
 import { GridFSBucket } from "mongodb";
+import dotenv from "dotenv";
+dotenv.config(); // Load .env variables
 
 let bucket;
 
+const env = process.env.NODE_ENV || "development";
+const dbConfig = {
+  development: process.env.MONGO_URI_DEV,
+  test: process.env.MONGO_URI_TEST,
+  production: process.env.MONGO_URI_PROD,
+};
+const MONGO_URI = dbConfig[env];
+
 export const connectToDatabase = async () => {
+
   if (process.env.NODE_ENV == "test") {
     await mongoose.connect(process.env.MONGO_TEST_URI);
     bucket = new GridFSBucket(mongoose.connection.db, {
@@ -12,13 +23,12 @@ export const connectToDatabase = async () => {
     return;
   }
   try {
-    console.log(process.env.MONGO_URI);
     // prevent warning
-    // const connection = await mongoose.connect(process.env.MONGO_URI, {
-    //   useNewUrlParser: true,
-    //   useUnifiedTopology: true,
-    // });
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+
     console.log(`MongoDB connected: ${mongoose.connection.host}`);
 
     // Initialize GridFSBucket once the connection is ready
@@ -29,6 +39,7 @@ export const connectToDatabase = async () => {
     console.log("GridFSBucket initialized successfully");
   } catch (error) {
     console.error(`MongoDB connection error: ${error.message}`);
+    process.exit(1); // Exit the process with failure
   }
 };
 

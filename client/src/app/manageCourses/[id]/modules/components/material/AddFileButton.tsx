@@ -6,25 +6,36 @@ import Modal from "@/components/layouts/Modal";
 import FileUpload from "@/components/Inputs/FileUpload";
 import Button from "@/components/Buttons/Button";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
-import Module from "@/schema/module.types";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { uploadFilesToModule } from "../../moduleService";
+import { uploadFilesToModule } from "../../../../services/moduleService";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 type AddFileButtonProps = {
-  module: Module;
+  onInteraction: () => void;
+  onInteractionEnd: () => void;
 };
 
-const AddFileButton = ({ module }: AddFileButtonProps) => {
+const AddFileButton = ({
+  onInteraction,
+  onInteractionEnd,
+}: AddFileButtonProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleAddButtonClick = () => {
+    onInteraction();
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    onInteractionEnd();
+    setIsModalOpen(false);
+  };
 
   return (
     <>
-      <AddButton text="Add Files" setIsModalOpen={setIsModalOpen} />
-      {isModalOpen && (
-        <AddFileModal setIsModalOpen={setIsModalOpen} module={module} />
-      )}
+      <AddButton text="Add Files" onClick={handleAddButtonClick} />
+      {isModalOpen && <AddFileModal closeModal={closeModal} />}
     </>
   );
 };
@@ -32,18 +43,17 @@ const AddFileButton = ({ module }: AddFileButtonProps) => {
 export default AddFileButton;
 
 type AddMaterialModalProps = {
-  module: Module;
-  setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  closeModal: () => void;
 };
 
 // Displays a modal to add a new activity to a course module
-const AddFileModal = ({ setIsModalOpen, module }: AddMaterialModalProps) => {
+const AddFileModal = ({ closeModal }: AddMaterialModalProps) => {
+  const { course, currentModule } = useCourseContext();
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const { course, fetchCourse } = useCourseContext();
 
   const handleFileUpload = async () => {
-    if (!course) return;
+    if (!course || !currentModule) return;
 
     if (!files.length)
       return toast.error("Please select at least one file to upload!");
@@ -53,15 +63,15 @@ const AddFileModal = ({ setIsModalOpen, module }: AddMaterialModalProps) => {
     try {
       const uploadedFilesCount = await uploadFilesToModule(
         course._id,
-        module._id,
+        currentModule._id,
         files
       );
 
       toast.success(
-        `${uploadedFilesCount} Files added to module ${module.title}!`
+        `${uploadedFilesCount} Files added to module ${currentModule.title}!`
       );
-      fetchCourse(course._id);
-      setIsModalOpen(false);
+
+      closeModal();
     } catch (error) {
       handleAxiosError(error);
     }
@@ -71,7 +81,7 @@ const AddFileModal = ({ setIsModalOpen, module }: AddMaterialModalProps) => {
   return (
     <Modal
       title="Add Files"
-      handleClose={() => setIsModalOpen(false)}
+      closeModal={closeModal}
       footer={
         <Button
           text="Add to Module"

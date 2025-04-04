@@ -1,16 +1,20 @@
-import { BaseActivity } from "./activity.types";
+import Activity, { BaseActivity } from "./activity.types";
 import Grade from "./grade.types";
 import File from "./file.types";
 
 export default interface Assignment extends BaseActivity {
-  _id: string;
-  type: "Assignment";
   total: number;
   weight: number;
   createdAt: Date;
   updatedAt: Date;
-  files: File[];
   grades: Grade[];
   dueDate?: string;
-  description: string;
+  files?: File[];
 }
+
+// Type guard
+export const isAssignment = (
+  activity: Activity["content"]
+): activity is Assignment =>
+  (activity as Assignment).total !== undefined &&
+  (activity as Assignment).weight !== undefined;

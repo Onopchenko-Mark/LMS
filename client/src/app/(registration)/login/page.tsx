@@ -8,6 +8,7 @@ import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
 import handleAxiosError from "@/utils/handleAxiosError";
+import toast from "react-hot-toast";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -26,7 +27,10 @@ export default function LoginPage() {
 
       await login(email, password);
 
-      if (user) setRedirecting(true);
+      if (user) {
+        setRedirecting(true);
+        toast.success("Login successful!");
+      }
     } catch (error) {
       handleAxiosError(error);
     }

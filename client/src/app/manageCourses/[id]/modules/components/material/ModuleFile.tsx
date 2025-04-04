@@ -14,7 +14,7 @@ import {
   FileSymlink,
   FileJson,
 } from "lucide-react";
-import { deleteFileFromModule } from "../../moduleService";
+import { deleteFileFromModule } from "../../../../services/moduleService";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
 import Module from "@/schema/module.types";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -46,6 +46,7 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
       toast.success(
         `File "${filename}" deleted successfully from ${module.title}`
       );
+      // TODO: change so that only module is fetched
       fetchCourse(course._id);
     } catch (error) {
       handleAxiosError(error);

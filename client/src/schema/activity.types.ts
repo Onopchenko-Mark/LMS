@@ -1,17 +1,19 @@
 import Assignment from "./assignment.types";
-// import Exercise from "./exercise.types";
+import Exercise from "./exercise.types";
 import Quiz from "./quiz.types";
 
-// MATERIALS
-export type ActivityCategory = "Quiz" | "Assignment";
+export type ActivityCategory = "Quiz" | "Assignment" | "Exercise";
 
+// This is the base activity type that is used for all activities
 export interface BaseActivity {
-  type: ActivityCategory;
+  _id: string;
   title: string;
-  description?: string;
+  description: string;
   dueDate?: string;
 }
 
-// Generic Material Type
-type Activity = Assignment | Quiz;
-export default Activity;
+// This is the activity that is returned from the server
+export default interface Activity {
+  type: ActivityCategory;
+  content: Assignment | Quiz | Exercise;
+}

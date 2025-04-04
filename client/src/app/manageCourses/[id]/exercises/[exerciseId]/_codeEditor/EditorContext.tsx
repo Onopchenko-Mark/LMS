@@ -1,26 +1,29 @@
 "use client";
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
-import { createContext, useContext, useState } from "react";
-import { LANGUAGE_CONFIG, CodeLanguage } from "./constants";
+import { createContext, useContext, useEffect, useState } from "react";
+import { LANGUAGE_CONFIG, EditorFile, ReadMeContent } from "./constants";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
+import Exercise from "@/schema/exercise.types";
 
 export interface CodeEditorState {
-  language: CodeLanguage;
+  exercise: Exercise | undefined | null;
   output: string;
   isRunning: boolean;
   error: string | null;
   monaco: Monaco | null;
   editor: editor.IStandaloneCodeEditor | null;
+  selectedFile: EditorFile;
+  setSelectedFile: React.Dispatch<React.SetStateAction<EditorFile>>;
 
   handleMount: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
+  fetchExercise: (courseId: string, exerciseId: string) => Promise<void>;
   getCode: () => string;
   runCode: () => Promise<void>;
   saveCode: () => Promise<void>;
-  loadSavedCode: () => Promise<void>;
-  loadedCode: string | null; // Add loadedCode to the interface
+  saveDescription: () => Promise<void>;
 }
 
 const EditorContext = createContext<CodeEditorState | null>(null);
@@ -30,7 +33,10 @@ export const EditorContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [language, setLanguage] = useState<CodeLanguage>("python");
+  const [exercise, setExercise] = useState<Exercise | undefined | null>(
+    undefined
+  );
+  const [selectedFile, setSelectedFile] = useState<EditorFile>("starterCode");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
@@ -38,17 +44,28 @@ export const EditorContextProvider = ({
   const [editor, setEditor] = useState<editor.IStandaloneCodeEditor | null>(
     null
   );
-  const [loadedCode, setLoadedCode] = useState<string | null>(null); // State for loaded code
+
+  // When a file is selected, set the editor value to the corresponding code
+  useEffect(() => {
+    if (editor && exercise)
+      editor.setValue(
+        selectedFile === "ReadMe" ? ReadMeContent : exercise[selectedFile]
+      );
+  }, [editor, exercise, selectedFile]);
 
   // FUNCTIONS
   const getCode = () => editor?.getValue() || "";
 
   const runCode = async () => {
     const code = getCode();
-    console.log(code);
 
     if (!code) {
       setError("Please enter some code");
+      return;
+    }
+
+    if (!exercise) {
+      setError("Exercise not found. Cannot run code.");
       return;
     }
 
@@ -56,8 +73,15 @@ export const EditorContextProvider = ({
     setOutput("");
     setError(null);
 
+    // Adds the testing code to the end of the starter code
+    // (i.e. combines the two files)
+    const completeCode =
+      selectedFile === "starterCode"
+        ? `${code}\n\n${exercise.testingCode}`
+        : `${exercise.starterCode}\n\n${code}`;
+
     try {
-      const runtime = LANGUAGE_CONFIG[language].pistonRuntime;
+      const runtime = LANGUAGE_CONFIG[exercise.language].pistonRuntime;
       // Using the Piston API to run the code
       const response = await fetch("https://emkc.org/api/v2/piston/execute", {
         method: "POST",
@@ -67,7 +91,7 @@ export const EditorContextProvider = ({
         body: JSON.stringify({
           language: runtime.language,
           version: runtime.version,
-          files: [{ content: code }],
+          files: [{ content: completeCode }],
         }),
       });
 
@@ -94,76 +118,101 @@ export const EditorContextProvider = ({
     setIsRunning(false);
   };
 
-  const handleMount = (
+  const handleMount = async (
     editor: editor.IStandaloneCodeEditor,
     monaco: Monaco
   ) => {
     setEditor(editor);
     setMonaco(monaco);
-    loadSavedCode(); // Load saved code when the editor mounts
+    // loadSavedCode(); // Load saved code when the editor mounts
+  };
+
+  const fetchExercise = async (courseId: string, exerciseId: string) => {
+    try {
+      const response = await api.get(
+        `/courses/${courseId}/exercises/${exerciseId}`
+      );
+      setExercise({
+        ...response.data,
+        courseId: response.data.course,
+      } as Exercise);
+    } catch (error) {
+      handleAxiosError(error);
+      setExercise(null);
+    }
   };
 
   const saveCode = async () => {
     const codeToSave = getCode();
+
+    if (!exercise) {
+      setError("Exercise not found. Cannot save code.");
+      return;
+    }
+
     try {
-      await api.post("/save-code", {
-        language: language,
-        code: codeToSave,
-      });
+      await api.patch(
+        `/courses/${exercise.courseId}/exercises/${exercise._id}`,
+        {
+          [selectedFile]: codeToSave,
+        }
+      );
       toast.success("Code saved successfully!");
+      setExercise((prevExercise) => {
+        if (!prevExercise) return null;
+        return {
+          ...prevExercise,
+          [selectedFile]: codeToSave,
+        };
+      });
     } catch (error) {
       handleAxiosError(error);
     }
   };
 
-  const loadSavedCode = async () => {
+  const saveDescription = async () => {
+    const description = getCode();
+    if (!exercise) {
+      setError("Exercise not found. Cannot save code.");
+      return;
+    }
     try {
-      const response = await api.get("/saved-code");
-
-      if (response.status === 200) {
-        const data = response.data;
-        if (data.savedCode) {
-          setLoadedCode(data.savedCode); // Set the loaded code in the state
+      await api.patch(
+        `/courses/${exercise.courseId}/exercises/${exercise._id}`,
+        {
+          description,
         }
-        if (
-          data.savedLanguage &&
-          LANGUAGE_CONFIG.hasOwnProperty(data.savedLanguage)
-        ) {
-          setLanguage(data.savedLanguage);
-        } else if (data.savedLanguage) {
-          console.warn(
-            `Saved language "${data.savedLanguage}" is not in LANGUAGE_CONFIG.`
-          );
-        }
-      } else {
-        console.error(
-          "Error loading saved code:",
-          response.data?.error || "Failed to load saved code"
-        );
-      }
-    } catch (error) {
-      console.error(
-        "Error loading saved code:",
-        error instanceof Error ? error.message : "Network error"
       );
+      toast.success("Description saved successfully!");
+      setExercise((prevExercise) => {
+        if (!prevExercise) return null;
+        return {
+          ...prevExercise,
+          description,
+        };
+      });
+    } catch (error) {
+      handleAxiosError(error);
     }
   };
 
   return (
     <EditorContext.Provider
       value={{
-        language,
+        exercise,
         output,
         isRunning,
         error,
         monaco,
         editor,
         handleMount,
+        fetchExercise,
         getCode,
         runCode,
         saveCode,
-        loadSavedCode,
-        loadedCode, // Expose loadedCode to the context
+        saveDescription,
+        selectedFile,
+        setSelectedFile,
       }}
     >
       {children}

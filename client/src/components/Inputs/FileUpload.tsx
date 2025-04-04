@@ -1,5 +1,5 @@
 "use client";
-import { useDropzone } from "react-dropzone";
+import { Accept, useDropzone } from "react-dropzone";
 import {
   FileBox as FileIcon,
   Image as ImageIcon,
@@ -7,19 +7,38 @@ import {
   X as CloseIcon,
 } from "lucide-react";
 
+const extensionToMimeType: Record<string, string> = {
+  js: "application/javascript",
+  py: "text/x-python-script",
+  java: "text/x-java-source",
+};
+
 type FileUploadProps = {
   files: File[];
   setFiles: React.Dispatch<React.SetStateAction<File[]>>;
+  maxFiles?: number;
+  acceptedFiles?: Accept;
 };
 
-const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
+const FileUpload: React.FC<FileUploadProps> = ({
+  files,
+  setFiles,
+  maxFiles,
+  acceptedFiles,
+}) => {
   const onDrop = (acceptedFiles: File[]) => {
+    acceptedFiles = acceptedFiles.map((file) => {
+      const extension = file.name.split(".").pop();
+      const mimeType = extensionToMimeType[extension as string] || file.type;
+      return new File([file], file.name, { type: mimeType });
+    });
     setFiles((prev) => [...prev, ...acceptedFiles]);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    // accept: { "image/*": [] }, // Accept only specific file types
+    maxFiles, // Limit number of files
+    accept: acceptedFiles, // Accept only specific file types
   });
 
   const handleDeleteFile = (e: React.MouseEvent<SVGSVGElement>, file: File) => {
@@ -38,7 +57,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ files, setFiles }) => {
         <div className="label">Drop the files here...</div>
       ) : (
         <div className="label-sm">
-          Drag & drop some files here, or click to select files
+          Drag & drop files here, or click to select files
         </div>
       )}
 

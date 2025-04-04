@@ -255,7 +255,7 @@ async function checkAssignWeight(req, res, newWeight) {
 
     return "true";
   } catch (error) {
-    console.log("Error checking assignmnet weights: ", error);
+    console.log("Error checking assignment weights: ", error);
     return res
       .status(500)
       .json({ message: "Error checking assignment weights." });
@@ -580,7 +580,7 @@ router.patch(
   async (req, res) => {
     const { courseId, assignmentId } = req.params;
     const { title, description, dueDate, total, weight } = req.body;
-    const validWeight = "true";
+    let validWeight = "true";
 
     if (total < 0 || weight < 0) {
       return res
@@ -1046,12 +1046,9 @@ router.get(
         });
 
       if (!grade) {
-        return res
-          .status(404)
-          .json({
-            message:
-              "Get single submission: no grades found for this assignment",
-          });
+        return res.status(404).json({
+          message: "Get single submission: no grades found for this assignment",
+        });
       }
 
       //submission files

@@ -134,7 +134,7 @@ const ProfileModal = ({
   return (
     <Modal
       title="My Profile"
-      handleClose={() => setIsProfileOpen(false)}
+      closeModal={() => setIsProfileOpen(false)}
       footer={<Button text="Save Changes" onClick={onSubmit} />}
     >
       {/* TOP ICONS */}

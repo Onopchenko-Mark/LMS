@@ -8,10 +8,13 @@ const moduleSchema = new Schema({
   activities: [
     {
       // Type of activity (quiz or assignment or exercise)
-      // TODO: add exercise type
-      type: { type: String, enum: ["Quiz", "Assignment"], required: true },
+      type: {
+        type: String,
+        enum: ["Quiz", "Assignment", "Exercise"],
+        required: true,
+      },
       // Dynamically references the type of material based on the provided id
-      refId: {
+      content: {
         type: Schema.Types.ObjectId,
         required: true,
         refPath: "activities.type",

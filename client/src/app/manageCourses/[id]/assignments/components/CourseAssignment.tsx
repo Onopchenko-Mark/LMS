@@ -64,6 +64,11 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
         fetchCourse(course?._id || "");
       } catch (error) {
         handleAxiosError(error);
+        setEditTitle(title);
+        setEditDescription(description);
+        setEditTotal(total);
+        setEditWeight(weight);
+        setEditDueDate(dueDate ? dueDate : "");
       }
     }
     setEditMode(!editMode);
@@ -180,13 +185,8 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-1 w-full">
-                  <div className="label-sm text-lms-purple-500">
-                    Description
-                  </div>
-                  <div className="label-sm w-full">
-                    {description ? description : "N/A"}
-                  </div>
+                <div className="label-sm w-full">
+                  {description ? description : "N/A"}
                 </div>
               )}
 
@@ -196,7 +196,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`total-${index}`}
                     type="number"
-                    value={editTotal}
+                    value={editTotal || ""}
                     onChange={(e) => setEditTotal(parseInt(e.target.value))}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
@@ -215,8 +215,10 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                 </div>
               ) : (
                 <div className="flex gap-3 w-full">
-                  <div className="label-sm text-lms-purple-500">Total</div>
-                  <div className="label-sm w-full">{total}</div>
+                  <div className="label-sm font-semibold text-lms-purple-500">
+                    Points
+                  </div>
+                  <div className="label-sm w-full">{total} points</div>
                 </div>
               )}
 
@@ -226,7 +228,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`weight-${index}`}
                     type="number"
-                    value={editWeight}
+                    value={editWeight || ""}
                     onChange={(e) => setEditWeight(parseInt(e.target.value))}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
@@ -244,9 +246,13 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex gap-3 w-full">
-                  <div className="label-sm text-lms-purple-500">Weight</div>
-                  <div className="label-sm w-full">{weight}</div>
+                <div className="flex gap-3 w-full items-center">
+                  <div className="label-sm font-semibold text-lms-purple-500">
+                    Weight
+                  </div>
+                  <div className="label-sm w-full">
+                    {weight}% of final course grade
+                  </div>
                 </div>
               )}
 
@@ -274,8 +280,10 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-1 w-full">
-                  <div className="label-sm text-lms-purple-500">Due Date</div>
+                <div className="flex gap-3 w-full">
+                  <div className="label-sm font-semibold text-lms-purple-500 w-fit text-nowrap">
+                    Due Date
+                  </div>
                   <div className="label-sm w-full">
                     {dueDate ? dueDate : "N/A"}
                   </div>
@@ -283,7 +291,9 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
               )}
 
               {/* FILES ARRAY */}
-              <div className="label-sm text-lms-purple-500">Files</div>
+              <div className="label-sm font-semibold text-lms-purple-500">
+                Files
+              </div>
               <div className="flex gap-4 w-full flex-wrap items-center">
                 {files?.map((file, index) => (
                   <AssignmentFile
@@ -333,7 +343,7 @@ const DeleteAssignmentModal = ({
   return (
     <Modal
       title={"Delete Modal?"}
-      handleClose={handleClose}
+      closeModal={handleClose}
       footer={<Button text={"Delete Assignment"} onClick={deleteAssignment} />}
     >
       <div className="label text-center">

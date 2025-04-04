@@ -10,7 +10,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/app/manageCourses/CourseContext";
-import { addAssignmentToCourse } from "../assignmentService";
+import { addAssignmentToCourse } from "../../../services/assignmentService";
 
 const AddAssignmentButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -110,8 +110,10 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
           />
           <Input
             name={"total"}
-            label={"Total"}
+            label={"Points"}
+            description="Total points for this assignment"
             type="number"
+            min={0}
             value={total.toString()}
             onChange={(e) =>
               setTotal(e.target.value ? parseInt(e.target.value) : 0)
@@ -121,6 +123,9 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
           <Input
             name={"weight"}
             label={"Weight"}
+            extendedLabel="Percentage of total course grade"
+            min={0}
+            max={100}
             type="number"
             value={weight.toString()}
             onChange={(e) =>

@@ -30,26 +30,15 @@ export const addModuleToCourse = async (
   return title;
 };
 
-// Add an activity to a module
-export const addActivityToModule = async (
+export const deleteActivityFromModule = async (
   courseId: string,
-  moduleId: string,
-  title: string,
-  description: string,
-  type: Activity["type"],
-  files: File[]
+  activity: Activity
 ) => {
-  const formData = new FormData();
-  formData.append("title", title);
-  formData.append("description", description);
-  formData.append("type", type);
-
-  // Append files to the FormData object
-  files.forEach((file) => {
-    formData.append("files", file);
-  });
-
-  // TODO: Implement this route on the server
+  await api.delete(
+    `/courses/${courseId}/${activity.type.toLowerCase()}s/${
+      activity.content._id
+    }`
+  );
 };
 
 // Upload files to a module

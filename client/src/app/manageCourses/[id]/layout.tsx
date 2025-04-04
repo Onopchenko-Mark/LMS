@@ -9,11 +9,12 @@ import {
   useCourseContext,
 } from "@/app/manageCourses/CourseContext";
 import Button from "@/components/Buttons/Button";
-import { CoursePages, pageToInfo } from "./constants";
+import { INSTRUCTOR_COURSE_PAGES } from "./constants";
 import { useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance"; // Import your axios instance
 import toast from "react-hot-toast"; // You might want to use toast for success messages
 import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
+import { usePathname } from "next/navigation";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -26,10 +27,20 @@ const CourseInstructorViewLayout = ({
   children,
 }: CourseInstructorViewPageProps) => {
   const { id } = use(params);
+  const pathname = usePathname();
+
+  // Check if the pathname matches the specific route (exercise view)
+  const isExcludedRoute = /^\/manageCourses\/[^/]+\/exercises\/[^/]+$/.test(
+    pathname
+  );
 
   return (
     <CourseContextProvider id={id}>
-      <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
+      {isExcludedRoute ? (
+        <>{children}</>
+      ) : (
+        <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
+      )}
     </CourseContextProvider>
   );
 };
@@ -46,7 +57,8 @@ const CourseInstructorViewContent = ({
 
   const { course, loadingCourse } = useCourseContext();
   // TODO: change the edit page title and subtitles depending on the current page
-  const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
+  const [selected, setSelected] =
+    useState<keyof typeof INSTRUCTOR_COURSE_PAGES>("modules");
   const courseId = course?._id; // Extract the course ID from the course object
   const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
@@ -105,14 +117,18 @@ const CourseInstructorViewContent = ({
     <div className="p-page flex flex-col gap-8">
       <h2>{course?.title}</h2>
       <div className="flex flex-col gap-0 items-start">
-        <h3 className="text-lms-purple-600">{pageToInfo[selected]?.title}</h3>
-        <div className="label-sm">{pageToInfo[selected]?.description}</div>
+        <h3 className="text-lms-purple-600">
+          {INSTRUCTOR_COURSE_PAGES[selected]?.title}
+        </h3>
+        <div className="label-sm">
+          {INSTRUCTOR_COURSE_PAGES[selected]?.description}
+        </div>
       </div>
       <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
         {/* Course Nav */}
         <CourseNav selected={selected} setSelected={setSelected} />
         {/* Page Content */}
-        <div className="flex w-full flex-col gap-4 items-start">{children}</div>
+        {children}
       </main>
 
       {statusUpdateError && (
@@ -140,7 +156,7 @@ const CourseInstructorViewContent = ({
           disabled={statusUpdateLoading}
         />
       ) : course?.status === "Published" ? (
-        <div className="fixed bottom-4 right-4 flex gap-2">
+        <div className="fixed bottom-4 right-4 flex gap-2 z-50">
           <Button
             text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
             appearance={"normal"}
