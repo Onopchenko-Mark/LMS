@@ -4,12 +4,11 @@ import {
   ChartBarBig as ManageCoursesIcon,
   Book as CoursesInIcon,
   Compass as ExploreCoursesIcon,
-  FileCode as CodeEditorIcon,
 } from "lucide-react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect } from "react";
-import NavElement, { NavElementProps } from "../../NavElement";
-import { useAuth } from "@/AuthContext";
+import NavElement, { NavElementProps } from "./NavElement";
+import { useAuth } from "@/context/AuthContext";
 import Button from "@/components/Buttons/Button";
 import { usePathname, useRouter } from "next/navigation";
 import ProfileModal from "./ProfileModal";
@@ -22,13 +21,13 @@ import Image from "next/image";
 
 const NavElements: Record<string, NavElementProps> = {
   in: {
-    label: "Courses I'm Enrolled In",
+    label: "My Enrollments",
     Icon: CoursesInIcon,
     active: false,
     url: "/currentCourses",
   },
   manage: {
-    label: "Courses I'm Managing",
+    label: "My Courses",
     Icon: ManageCoursesIcon,
     active: false,
     url: "/manageCourses",
@@ -38,12 +37,6 @@ const NavElements: Record<string, NavElementProps> = {
     Icon: ExploreCoursesIcon,
     active: false,
     url: "/exploreCourses",
-  },
-  editor: {
-    label: "Code Editor",
-    Icon: CodeEditorIcon,
-    active: false,
-    url: "/codeEditor",
   },
 } as const;
 
@@ -55,7 +48,6 @@ const pagesMap: Record<NavElementUrl, NavElementNames> = {
   "/currentCourses": "in",
   "/manageCourses": "manage",
   "/exploreCourses": "explore",
-  "/codeEditor": "editor",
 };
 
 const Navigation = () => {
@@ -75,7 +67,7 @@ const Navigation = () => {
 
   const navElementOrder: NavElementNames[] = collapsed
     ? [selected]
-    : ["in", "manage", "explore", "editor"];
+    : ["in", "manage", "explore"];
 
   const onNavElementClick = (element: NavElementNames) => {
     setSelected(element);
@@ -85,8 +77,6 @@ const Navigation = () => {
           ? "currentCourses"
           : element === "manage"
           ? "manageCourses"
-          : element === "editor"
-          ? "codeEditor"
           : "exploreCourses"
       }`
     );
@@ -133,7 +123,10 @@ const Navigation = () => {
         />
       )}
       {/* Navigation */}
-      <div className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40">
+      <div
+        className="absolute top-4 right-4 h-fit w-fit flex-col justify-end items-end gap-6 inline-flex z-40"
+        id="navigation"
+      >
         {/* PROFILE SECTION */}
         <div className="self-stretch justify-end items-center gap-8 inline-flex">
           <div className="justify-start items-center gap-2 flex">

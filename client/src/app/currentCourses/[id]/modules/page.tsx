@@ -1,0 +1,201 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useCourseContext } from "@/context/CourseContext";
+import api from "@/utils/axiosInstance";
+import handleAxiosError from "@/utils/handleAxiosError";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import Module from "@/schema/module.types";
+import FileView from "@/components/Files/FileView";
+import File from "@/schema/file.types";
+import getFileIcon from "@/utils/getFileIcon";
+import getActivityIcon from "@/utils/getActivityIcon";
+import { useRouter } from "next/navigation";
+
+const CourseModules = () => {
+  // Get the current course from context
+  const { course } = useCourseContext();
+  // State for storing modules and loading status
+  const [modules, setModules] = useState<Module[]>([]);
+  const [loadingModules, setLoadingModules] = useState(true);
+  // Track which modules are expanded/collapsed
+  const [collapsedModules, setCollapsedModules] = useState<{
+    [key: string]: boolean;
+  }>({});
+  // Track which file is being viewed
+  const [viewingFile, setViewingFile] = useState<File | null>(null);
+
+  const router = useRouter();
+
+  // Fetch modules when course changes
+  useEffect(() => {
+    const fetchModules = async () => {
+      setLoadingModules(true);
+      try {
+        const response = await api.get(`/modules/${course?._id}`);
+        setModules(response.data);
+      } catch (error) {
+        handleAxiosError(error);
+      }
+      setLoadingModules(false);
+    };
+
+    if (course) fetchModules();
+  }, [course]);
+
+  // Toggle module expansion state
+  const toggleModule = (moduleId: string) => {
+    setCollapsedModules((prev) => ({
+      ...prev,
+      [moduleId]: !prev[moduleId],
+    }));
+  };
+
+  // Handle file viewing
+  const handleViewFile = (file: File) => {
+    setViewingFile(file);
+  };
+
+  // Loading state
+  if (loadingModules)
+    return (
+      <LoadingSpinner
+        text={"Loading modules..."}
+        className="w-full flex items-center justify-center flex-col gap-4 py-8"
+      />
+    );
+
+  // Show message when no modules are available
+  if (modules.length === 0) {
+    return (
+      <div className="w-full flex items-center justify-center py-8">
+        <div className="text-center">
+          <h3 className="text-lg text-lms-purple-600 mb-2">No modules yet</h3>
+          <p className="text-gray-500">Check back soon for course content</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 w-full">
+      {viewingFile && (
+        <FileView
+          file={viewingFile}
+          setIsViewing={() => setViewingFile(null)}
+        />
+      )}
+      {modules.map((module, index) => (
+        <div
+          key={module._id}
+          className="flex flex-col h-fit w-full gap-0 relative"
+        >
+          {/* Module Header - Shows title and expand/collapse button */}
+          <div className="w-full h-fit flex justify-between gap-4 px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
+            <div className="flex gap-8 w-full justify-start items-center">
+              <h3>{index + 1}</h3>
+              <h3>{module.title}</h3>
+            </div>
+            <div className="flex items-center">
+              {collapsedModules[module._id] ? (
+                <ChevronDown
+                  color="var(--black-200)"
+                  size={28}
+                  onClick={() => toggleModule(module._id)}
+                  className="cursor-pointer"
+                />
+              ) : (
+                <ChevronUp
+                  color="var(--black-200)"
+                  size={28}
+                  onClick={() => toggleModule(module._id)}
+                  className="cursor-pointer"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Module Content - Shows description and files when expanded */}
+          {!collapsedModules[module._id] && (
+            <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
+              <div className="label-sm w-full">{module.description}</div>
+
+              <div className="flex flex-col gap-4 w-full">
+                {/* EXERCISES SECTION*/}
+                {module.activities && module.activities.length > 0 && (
+                  <>
+                    <div className="label-sm text-lms-purple-500">
+                      Activities
+                    </div>
+                    <div className="flex gap-4 w-full flex-wrap items-center">
+                      {module.activities.map((activity, _i) => (
+                        <ModuleMaterialButton
+                          key={_i}
+                          text={activity.content.title}
+                          Icon={getActivityIcon(activity)}
+                          onClick={() =>
+                            // This really just links to exercises as couldn't get quizzes done on time
+                            router.push(
+                              `/currentCourses/${
+                                course?._id
+                              }/${activity.type.toLowerCase()}s/${
+                                activity.content._id
+                              }`
+                            )
+                          }
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Files Section - Only shows if module has files */}
+                {module.files && module.files.length > 0 && (
+                  <>
+                    <div className="label-sm text-lms-purple-500">Files</div>
+                    <div className="flex gap-4 w-full flex-wrap items-center">
+                      {module.files.map((file, _i) => (
+                        <ModuleMaterialButton
+                          key={_i}
+                          text={file.filename}
+                          Icon={getFileIcon(file.contentType)}
+                          onClick={() => handleViewFile(file)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default CourseModules;
+
+type ModuleMaterialButtonProps = {
+  text: string;
+  Icon: React.FC<React.SVGProps<SVGSVGElement>>;
+  onClick: () => void;
+};
+
+// Standardized button for module materials
+// Used for files and activities to maintain consistent styling
+const ModuleMaterialButton = ({
+  text,
+  Icon,
+  onClick,
+}: ModuleMaterialButtonProps) => {
+  return (
+    <div
+      onClick={onClick}
+      className="flex gap-4 relative items-center px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-small button-hover-effect"
+    >
+      <Icon color="var(--purple-600)" />
+      <div className="label-sm text-lms-purple-600">{text}</div>
+    </div>
+  );
+};

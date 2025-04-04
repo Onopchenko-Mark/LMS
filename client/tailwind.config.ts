@@ -36,6 +36,14 @@ export default {
           green: "#2FB359",
         },
       },
+      screens: {
+        xs: "375px", // Extra small screens (e.g., small mobile devices)
+        sm: "640px", // Small screens (e.g., large mobile devices)
+        md: "768px", // Medium screens (e.g., tablets)
+        lg: "1024px", // Large screens (e.g., laptops)
+        xl: "1280px", // Extra large screens (e.g., desktops)
+        "2xl": "1536px", // Larger desktops & high-res monitors
+      },
     },
   },
   important: true,

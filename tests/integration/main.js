@@ -18,7 +18,7 @@ let driver = await new Builder().forBrowser("chrome").build(); // initialize chr
 await driver.manage().window().maximize(); // maximize the browser window for consistency
 await driver.get("http://localhost:8080/integration"); // erase database
 // run simple tests
-await signupTest("simple", "simple@test.com", "simple@test.com");
+await signupTest("simple", "simple@integrationtest.com", "simple@integrationtest.com");
 await createCourseTest(
   "simpletitle1",
   "simpledescription1",
@@ -45,31 +45,31 @@ await addAnncounementPublicCourseTest(
 );
 await signoutTest("simple");
 // run basic tests
-await signupTest("user1", "user1@test.com", "user1@test.com");
+await signupTest("user1", "user1@integrationtest.com", "user1@integrationtest.com");
 await signoutTest("user1");
-await signupTest("user2", "user2@test.com", "user2@test.com");
+await signupTest("user2", "user2@integrationtest.com", "user2@integrationtest.com");
 await signoutTest("user2");
-await signupTest("user3", "user3@test.com", "user3@test.com");
+await signupTest("user3", "user3@integrationtest.com", "user3@integrationtest.com");
 await signoutTest("user3");
-await loginTest("user1@test.com", "user1@test.com");
+await loginTest("user1@integrationtest.com", "user1@integrationtest.com");
 await updateUserInformationTest(
   "user1",
   "user1edited",
-  "user1edited@test.com",
+  "user1edited@integrationtest.com",
   "user1aboutme",
-  "user1edited@test.com"
+  "user1edited@integrationtest.com"
 );
 await signoutTest("user1edited");
-await loginTest("user2@test.com", "user2@test.com");
+await loginTest("user2@integrationtest.com", "user2@integrationtest.com");
 await updateUserInformationTest(
   "user2",
   "user2edited",
-  "user2edited@test.com",
+  "user2edited@integrationtest.com",
   "user2aboutme",
-  "user2edited@test.com"
+  "user2edited@integrationtest.com"
 );
 await signoutTest("user2edited");
-await loginTest("user3@test.com", "user3@test.com");
+await loginTest("user3@integrationtest.com", "user3@integrationtest.com");
 // run course tests
 await createCourseTest(
   "title1",
@@ -194,15 +194,15 @@ async function signoutTest(username) {
     await settingsButton.click();
     // signout
     let signoutButton = await driver.wait(
-      until.elementLocated(By.xpath("/html/body/div[1]/div/div[2]/button[1]")),
+      until.elementLocated(
+        By.xpath("/html/body/div[1]/div/div[1]/div[1]/button[1]")
+      ),
       10000
     );
     await signoutButton.click();
-    // check if forgot password element exists
+    // check if login element exists
     await driver.wait(
-      until.elementLocated(
-        By.xpath("/html/body/div[1]/form/div[1]/div[2]/div[2]")
-      ),
+      until.elementLocated(By.xpath("/html/body/div[1]/form/div[2]/button")),
       10000
     );
   } catch (error) {
@@ -287,7 +287,7 @@ async function updateUserInformationTest(
     await passwordElement.sendKeys(password);
     // update
     let updateButton = await driver.findElement(
-      By.xpath("/html/body/div[1]/div/div[2]/button[2]")
+      By.xpath("/html/body/div[1]/div/div[2]/button")
     );
     await updateButton.click();
     // navigate to home page
@@ -671,7 +671,7 @@ async function editPublicCourseTest(
     await detailsElement.click();
     await driver.wait(
       until.elementLocated(
-        By.xpath("/html/body/div[2]/main/div[2]/main/form/div[1]/h3")
+        By.xpath("/html/body/div[2]/main/main/form/button")
       ),
       10000
     );
@@ -715,7 +715,7 @@ async function editPublicCourseTest(
     }
     // confirm edit
     let confirmEditButton = await driver.findElement(
-      By.xpath("/html/body/div[2]/main/div[2]/main/form/button")
+      By.xpath("/html/body/div[2]/main/main/form/button")
     );
     await confirmEditButton.click();
     // navigate to home page

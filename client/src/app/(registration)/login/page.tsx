@@ -2,11 +2,12 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
+import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 
 export default function LoginPage() {
@@ -19,14 +20,20 @@ export default function LoginPage() {
   const { user, loading, login } = useAuth();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    try {
+      e.preventDefault();
 
-    if (loading || redirecting) return;
+      if (loading || redirecting) return;
 
-    await login(email, password);
+      await login(email, password);
 
-    if (user) setRedirecting(true);
-    toast.success("Login successful!");
+      if (user) {
+        setRedirecting(true);
+        toast.success("Login successful!");
+      }
+    } catch (error) {
+      handleAxiosError(error);
+    }
   };
 
   useEffect(() => {
@@ -64,18 +71,13 @@ export default function LoginPage() {
             required
           />
 
-          <div className="flex flex-col gap-1 w-full">
-            <Input
-              type="password"
-              name="password"
-              label="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <div className="label-sm text-lms-black-100 font-medium w-full text-right cursor-pointer underline underline-offset-1">
-              Forgot Password?
-            </div>
-          </div>
+          <Input
+            type="password"
+            name="password"
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
 
         <div className="flex flex-col gap-4 w-full">
@@ -84,12 +86,6 @@ export default function LoginPage() {
             className="w-full label-bold"
             text={"Log In"}
             appearance={"normal"}
-          />
-          <Button
-            type="submit"
-            className="w-full"
-            text={"Continue with Google"}
-            appearance={"hollow"}
           />
         </div>
       </form>

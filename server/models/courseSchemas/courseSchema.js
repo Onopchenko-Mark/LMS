@@ -52,10 +52,23 @@ const courseSchema = new Schema(
         ref: "Module",
       },
     ],
+    // These are the activity types that can be present in a course
     assignments: [
       {
         type: Schema.Types.ObjectId,
         ref: "Assignment",
+      },
+    ],
+    exercises: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Exercise",
+      },
+    ],
+    quizzes: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Quiz",
       },
     ],
     announcements: [

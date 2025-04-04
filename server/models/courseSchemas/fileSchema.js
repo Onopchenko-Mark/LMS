@@ -8,7 +8,7 @@ const fileSchema = new Schema({
     // what object the file is uploaded to
     type: {
       type: String,
-      enum: ["module", "quiz", "assignment"],
+      enum: ["module", "quiz", "assignment", "grade", "exercise"],
       required: true,
     },
     // Dynamically references the type of material based on the provided id

@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Image from "next/image";
 import Input from "@/components/Inputs/Input";
+import Modal from "../Modal";
 
 interface UserProfileData {
   username: string;
@@ -131,103 +132,91 @@ const ProfileModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
-      style={{
-        background:
-          "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",
-      }}
+    <Modal
+      title="My Profile"
+      closeModal={() => setIsProfileOpen(false)}
+      footer={<Button text="Save Changes" onClick={onSubmit} />}
     >
-      <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
-        <IconButton
-          onClick={() => setIsProfileOpen(false)}
-          icon={"close"}
-          className="absolute top-4 right-4"
-        />
-        <h3 className="w-full text-center">My Profile</h3>
-        <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
-          <div className="flex-col justify-start items-start gap-2 flex">
-            <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
-              {profilePicturePreview ? (
-                <Image
-                  src={profilePicturePreview} // base64 image source
-                  alt="Profile Preview"
-                  className="w-full h-full object-cover"
-                  width={128}
-                  height={128}
-                />
-              ) : (
-                <div className="w-full h-full bg-[#d9d9d9]" />
-              )}
-            </div>
-            <label
-              htmlFor="profilePictureInput"
-              className="w-full text-center label text-lms-purple-600 underline cursor-pointer"
-            >
-              Edit Profile Photo
-            </label>
-            <input
-              type="file"
-              id="profilePictureInput"
-              name="profilePicture"
-              accept="image/*"
-              className="hidden"
-              onChange={handleProfilePictureChange}
-            />
+      {/* TOP ICONS */}
+      <div className="absolute top-0 p-4 inset-x-0 flex justify-between items-center">
+        <IconButton onClick={handleLogout} icon={"exit"} />
+        <IconButton onClick={() => setIsProfileOpen(false)} icon={"close"} />
+      </div>
+      <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
+        <div className="flex-col justify-start items-start gap-2 flex">
+          <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
+            {profilePicturePreview ? (
+              <Image
+                src={profilePicturePreview} // base64 image source
+                alt="Profile Preview"
+                className="w-full h-full object-cover"
+                width={128}
+                height={128}
+              />
+            ) : (
+              <div className="w-full h-full bg-[#d9d9d9]" />
+            )}
           </div>
-          <form
-            onSubmit={onSubmit}
-            className="w-full h-fit flex flex-col gap-4"
+          <label
+            htmlFor="profilePictureInput"
+            className="w-full text-center label text-lms-purple-600 underline cursor-pointer"
           >
-            <Input
-              type="text"
-              name="name"
-              placeholder={currentNameInputValue}
-              label={"Name"}
-              value={nameInputValue}
-              onChange={(e) => setNameInputValue(e.target.value)}
-            />
-            <Input
-              type="text"
-              name="email"
-              placeholder={currentEmailInputValue}
-              label={"Email"}
-              value={emailInputValue}
-              onChange={(e) => setEmailInputValue(e.target.value)}
-            />
+            Edit Profile Photo
+          </label>
+          <input
+            type="file"
+            id="profilePictureInput"
+            name="profilePicture"
+            accept="image/*"
+            className="hidden"
+            onChange={handleProfilePictureChange}
+          />
+        </div>
+        <form onSubmit={onSubmit} className="w-full h-fit flex flex-col gap-4">
+          <Input
+            type="text"
+            name="name"
+            placeholder={currentNameInputValue}
+            label={"Name"}
+            value={nameInputValue}
+            onChange={(e) => setNameInputValue(e.target.value)}
+          />
+          <Input
+            type="text"
+            name="email"
+            placeholder={currentEmailInputValue}
+            label={"Email"}
+            value={emailInputValue}
+            onChange={(e) => setEmailInputValue(e.target.value)}
+          />
 
-            <Input
-              type="textarea"
-              label={"About You"}
-              name={"about"}
-              placeholder={currentAboutTextAreaValue}
-              rows={3}
-              value={aboutTextAreaValue}
-              onChange={(e) => setAboutTextAreaValue(e.target.value)}
-            />
-          </form>
-          <div className="w-full h-fit flex justify-center items-center gap-4">
-            <Input
-              label={"Password"}
-              name={"password"}
-              required
-              placeholder="**************"
-              type="password"
-              value={passwordInputValue}
-              onChange={(e) => setPasswordInputValue(e.target.value)}
-            />
+          <Input
+            type="textarea"
+            label={"About You"}
+            name={"about"}
+            placeholder={currentAboutTextAreaValue}
+            rows={3}
+            value={aboutTextAreaValue}
+            onChange={(e) => setAboutTextAreaValue(e.target.value)}
+          />
+        </form>
+        <div className="w-full h-fit flex justify-center items-center gap-4">
+          <Input
+            label={"Password"}
+            name={"password"}
+            required
+            placeholder="**************"
+            type="password"
+            value={passwordInputValue}
+            onChange={(e) => setPasswordInputValue(e.target.value)}
+          />
 
-            {/*<div className="label-sm text-lms-black-200 font-medium w-full text-right cursor-pointer underline underline-offset-1">
+          {/*<div className="label-sm text-lms-black-200 font-medium w-full text-right cursor-pointer underline underline-offset-1">
               Change Password
             </div> */}
-          </div>
-        </div>
-        <div className="w-full h-fit flex justify-center items-center gap-4">
-          <Button text="Sign Out" appearance="hollow" onClick={handleLogout} />
-          <Button text="Save Changes" appearance="normal" onClick={onSubmit} />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

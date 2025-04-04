@@ -1,14 +1,26 @@
-// import { CodeLanguage } from "@/app/codeEditor/constants";
-// import { BaseActivity } from "./activity.types";
+import { CodeLanguage } from "@/components/CodeEditor/constants";
+import Activity, { BaseActivity } from "./activity.types";
 
-// not used anywhere cuz we got rid of the coding
-// exercise feature :((((
-// interface Exercise extends BaseActivity {
-//   type: "Exercise";
-//   language: CodeLanguage;
-//   defaultCode: string;
-//   testCases: string[];
-//   solution: string;
-// }
+export default interface Exercise extends BaseActivity {
+  courseId: string;
+  language: CodeLanguage;
+  starterCode: string;
+  testingCode: string;
+  ReadMe: string;
+}
 
-// export default Exercise;
+// This is the type of the exercise that is used when creating a new exercise
+// It is used to create a FormData object that is sent to the server
+export interface InitialExerciseInfo
+  extends Omit<Exercise, "_id" | "courseId" | "starterCode" | "testingCode"> {
+  starterCode: File | null;
+  testingCode: File | null;
+}
+
+// Type guard
+export const isExercise = (
+  activity: Activity["content"]
+): activity is Exercise =>
+  (activity as Exercise).starterCode !== undefined &&
+  (activity as Exercise).testingCode !== undefined &&
+  (activity as Exercise).language !== undefined;

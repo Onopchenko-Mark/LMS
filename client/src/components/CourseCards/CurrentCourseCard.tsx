@@ -1,11 +1,10 @@
-import IconButton from "../Buttons/IconButton";
 import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
-import Button from "../Buttons/Button";
+import LinkButton from "../Buttons/LinkButton";
 
-const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
+const CurrentCourseCard = ({ course }: CommonCardProps) => {
   // Crops very long descriptions
-  const { title, description } = course;
+  const { _id, title, description } = course;
 
   // TODO: lessons, lessonsComplete, notifications
 
@@ -16,12 +15,11 @@ const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
     <>
       <div className="absolute top-4 right-4">
         <div className="relative">
-          <IconButton icon={"bell"} />
-          <div className="absolute -top-2 -right-2 rounded-full shadow-small h-6 aspect-square bg-[#CE3ED1] content-center ">
+          {/* <div className="absolute -top-2 -right-2 rounded-full shadow-small h-6 aspect-square bg-[#CE3ED1] content-center ">
             <div className="text-center label-sm font-medium text-white">
-              {/* {notifications} */}
+
             </div>
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -53,7 +51,10 @@ const CurrentCourseCard = ({ course, onClick }: CommonCardProps) => {
       </div>
 
       {/* BUTTON SECTION */}
-      <Button text={"Go to Class"} onClick={onClick} appearance={"normal"} />
+      <LinkButton
+        text={"Go to Class"}
+        href={`/currentCourses/${_id}/modules`}
+      />
     </>
   );
 };

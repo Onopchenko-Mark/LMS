@@ -2,7 +2,7 @@
 
 import Announce from "./components/Announce";
 import AddAnnounceButton from "./components/AddAnnounceButton";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { useState } from "react";
 import EditAnnounceModal from "./components/EditAnnounceModal";
 import { Announcement } from "@/schema/announcement.types";
@@ -18,24 +18,22 @@ const AnnouncementsPage = () => {
     useState<Announcement | null>(null);
 
   return (
-    <>
+    <div className="flex flex-col h-fit w-full gap-4">
       <AddAnnounceButton />
-      <div className="flex flex-col h-fit w-full gap-4">
-        {announcements
-          .slice() // Create copy to avoid modifying the original array
-          .reverse() // Reverse so newest announcements appear first
-          .map((announcement: Announcement, index: number) => (
-            <div key={index}>
-              <Announce
-                announcement={announcement}
-                setEditModalOpen={(isOpen) => {
-                  setSelectedAnnouncement(isOpen ? announcement : null);
-                  setEditModalOpen(isOpen);
-                }}
-              />
-            </div>
-          ))}
-      </div>
+      {announcements
+        .slice() // Create copy to avoid modifying the original array
+        .reverse() // Reverse so newest announcements appear first
+        .map((announcement: Announcement, index: number) => (
+          <div key={index}>
+            <Announce
+              announcement={announcement}
+              setEditModalOpen={(isOpen) => {
+                setSelectedAnnouncement(isOpen ? announcement : null);
+                setEditModalOpen(isOpen);
+              }}
+            />
+          </div>
+        ))}
 
       {editModalOpen && selectedAnnouncement && (
         <EditAnnounceModal
@@ -45,7 +43,7 @@ const AnnouncementsPage = () => {
           fetchCourse={fetchCourse}
         />
       )}
-    </>
+    </div>
   );
 };
 

@@ -30,7 +30,7 @@ const ExplorePage = () => {
         />
       </header>
 
-      <div className="w-full h-fit grid grid-cols-3 px-[10%] gap-6">
+      <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 px-[10%] gap-6">
         {Array.isArray(courses) ? (
           courses
             .filter((course: Course) =>

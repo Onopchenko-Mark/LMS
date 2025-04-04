@@ -52,15 +52,15 @@ h3 {
 }
 
 .label-sm {
-  @apply text-sm font-medium font-inter tracking-tighter text-lms-black-100;
+  @apply text-sm font-medium font-inter tracking-wide text-lms-black-100;
 }
 
 .label {
-  @apply text-base font-inter tracking-tighter text-lms-black-600;
+  @apply text-base font-inter tracking-wide text-lms-black-600;
 }
 
 .label-bold {
-  @apply text-base font-semibold font-inter tracking-tighter text-lms-black-600;
+  @apply text-base font-semibold font-inter tracking-wide text-lms-black-600;
 }
 
 /* UTILITY STYLES */

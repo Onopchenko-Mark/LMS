@@ -1,4 +1,3 @@
-import IconButton from "../Buttons/IconButton";
 import LinkButton from "../Buttons/LinkButton";
 import DetailsRow from "./DetailsRow";
 import CardPrerequisites from "./CardPrerequisites";
@@ -39,7 +38,7 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
       {/* PREREQUISITE ICONS */}
       {prerequisites && <CardPrerequisites prerequisites={prerequisites} />}
       {/* HEART ICON */}
-      <IconButton icon={"heart"} className="absolute top-4 right-4" />
+      {/* <IconButton icon={"heart"} className="absolute top-4 right-4" /> */}
       {/* IMAGE */}
       {/* TITLE SECTION */}
       <div

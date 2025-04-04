@@ -1,28 +1,31 @@
 "use client";
-import NavElement, { NavElementProps } from "@/components/NavElement";
+import NavElement, {
+  NavElementProps,
+} from "@/components/layouts/Nav/NavElement";
 import { useEffect, useState } from "react";
-import { useCourseContext } from "@/app/manageCourses/CourseContext";
-import { CoursePages } from "./constants";
+import { useCourseContext } from "@/context/CourseContext";
+import { INSTRUCTOR_COURSE_PAGES } from "./constants";
 import { FileText as DocumentIcon } from "lucide-react";
 
 type CourseNavProps = {
-  selected: keyof typeof CoursePages;
-  setSelected: (page: keyof typeof CoursePages) => void;
+  selected: keyof typeof INSTRUCTOR_COURSE_PAGES;
+  setSelected: (page: keyof typeof INSTRUCTOR_COURSE_PAGES) => void;
 };
 
 const CourseNav: React.FC<CourseNavProps> = ({ selected, setSelected }) => {
   const { course } = useCourseContext();
-  const [filteredCoursePages, setFilteredCoursePages] =
-    useState<Record<string, NavElementProps>>(CoursePages);
+  const [filteredCoursePages, setFilteredCoursePages] = useState<
+    Record<string, NavElementProps>
+  >(INSTRUCTOR_COURSE_PAGES);
 
   useEffect(() => {
     if (!course) return;
 
-    // Deletes classwork and announcements when the course is in draft status
+    // Deletes announcements and members when the course is in draft status
     if (course.status === "Draft") {
       setFilteredCoursePages(
         Object.fromEntries(
-          Object.entries(CoursePages).filter(
+          Object.entries(INSTRUCTOR_COURSE_PAGES).filter(
             ([key]) => key !== "announcements" && key !== "members"
           )
         )
@@ -40,16 +43,21 @@ const CourseNav: React.FC<CourseNavProps> = ({ selected, setSelected }) => {
             Icon={info.Icon}
             active={selected === name}
             url={`/manageCourses/${course?._id}/${info.url}`}
-            onClick={() => setSelected(name as keyof typeof CoursePages)}
+            onClick={() =>
+              setSelected(name as keyof typeof INSTRUCTOR_COURSE_PAGES)
+            }
           />
         ))}
+        {/* COURSE DOCUMENT */}
         <NavElement
           // key={index}
           label={"Document"}
           Icon={DocumentIcon}
           active={selected === "Document"}
-          url={`/currentCourses/${course?._id}/TextEditor`}
-          onClick={() => setSelected("Document" as keyof typeof CoursePages)}
+          url={`/textEditor/${course?._id}`}
+          onClick={() =>
+            setSelected("Document" as keyof typeof INSTRUCTOR_COURSE_PAGES)
+          }
         />
       </div>
     </>
