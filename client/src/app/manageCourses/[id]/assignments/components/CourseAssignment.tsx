@@ -22,7 +22,10 @@ type AssignmentProps = {
 const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
   const { course, fetchCourse } = useCourseContext();
 
-  const { title, description, total, weight, dueDate, files } = assignment;
+  const { title, description, total, weight, dueDate, files, grades } =
+    assignment;
+
+  console.log(grades);
 
   const [editMode, setEditMode] = useState<boolean>(false);
   const [editTitle, setEditTitle] = useState<string>(title);
@@ -291,6 +294,19 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                 ))}
                 <AddFileButton assignment={assignment} />
               </div>
+
+              {/* Submissions */}
+              {/* <div className="label-sm text-lms-purple-500">Submissions</div>
+              <div className="flex gap-4 w-full flex-wrap items-center">
+                {grades.map((grade: Grade, index: number) => (
+                  grade.submissionFiles.map(() => {})
+                  <AssignmentFile
+                    file={}
+                    key={index}
+                    assignment={assignment}
+                  />
+                ))}
+              </div> */}
             </div>
           ) : (
             <></>

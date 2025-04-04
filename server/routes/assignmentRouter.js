@@ -247,14 +247,18 @@ async function checkAssignWeight(req, res, newWeight) {
       return sum + (assignment.weight || 0);
     }, 0);
 
-    if ((parseInt(totalWeight) + parseInt(newWeight)) > 100) {
-      return res.status(400).json({ message: "Total assignment weight cannot exceed 100." });
+    if (parseInt(totalWeight) + parseInt(newWeight) > 100) {
+      return res
+        .status(400)
+        .json({ message: "Total assignment weight cannot exceed 100." });
     }
 
     return "true";
   } catch (error) {
     console.log("Error checking assignmnet weights: ", error);
-    return res.status(500).json({ message: "Error checking assignment weights." });
+    return res
+      .status(500)
+      .json({ message: "Error checking assignment weights." });
   }
 }
 
@@ -287,7 +291,9 @@ router.post(
         .status(401)
         .json({ message: `Assignment with title '${title}' already exists` });
     } else if (total < 0 || weight < 0) {
-      return res.status(401).json({ message: "Total and weight cannot be negative." });
+      return res
+        .status(401)
+        .json({ message: "Total and weight cannot be negative." });
     } else if (validWeight != "true") {
       return validWeight;
     }
@@ -528,19 +534,19 @@ router.get(
           const filesWithData = await Promise.all(
             assignm.files
               ? assignm.files.map(async (file) => {
-                const gridFSFile = await mongoose.connection.db
-                  .collection("fs.files")
-                  .findOne({ _id: file.fileId });
+                  const gridFSFile = await mongoose.connection.db
+                    .collection("fs.files")
+                    .findOne({ _id: file.fileId });
 
-                return {
-                  _id: file._id,
-                  fileId: file.fileId,
-                  filename: gridFSFile.filename, // The filename from GridFS
-                  contentType: gridFSFile.metadata.contentType,
-                  url: `/api/assignments/files/view/${file.fileId}`,
-                  // url: `/api/assignments/files/download/${file.fileId}`
-                };
-              })
+                  return {
+                    _id: file._id,
+                    fileId: file.fileId,
+                    filename: gridFSFile.filename, // The filename from GridFS
+                    contentType: gridFSFile.metadata.contentType,
+                    url: `/api/assignments/files/view/${file.fileId}`,
+                    // url: `/api/assignments/files/download/${file.fileId}`
+                  };
+                })
               : []
           );
 
@@ -577,7 +583,9 @@ router.patch(
     const validWeight = "true";
 
     if (total < 0 || weight < 0) {
-      return res.status(401).json({ message: "Total and weight cannot be negative." });
+      return res
+        .status(401)
+        .json({ message: "Total and weight cannot be negative." });
     } else if (weight) {
       validWeight = await checkAssignWeight(req, res, weight);
     }
@@ -893,7 +901,8 @@ router.delete(
 
 // POST: Create an assignment submission on a student's end
 // Student only endpoint
-router.post("/submit/:courseId/:assignmentId",
+router.post(
+  "/submit/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -986,7 +995,7 @@ router.post("/submit/:courseId/:assignmentId",
           submissionFiles.push(newFile._id);
         }
 
-        submission.files = submissionFiles;
+        submission.submissionFiles = submissionFiles;
         await submission.save();
       }
 
@@ -1001,9 +1010,10 @@ router.post("/submit/:courseId/:assignmentId",
   }
 );
 
-// GET: get single submission for assignment 
+// GET: get single submission for assignment
 // student only
-router.get("/submit/:courseId/:assignmentId",
+router.get(
+  "/submit/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1018,21 +1028,30 @@ router.get("/submit/:courseId/:assignmentId",
       });
 
       if (!assignment) {
-        return res.status(404).json({ message: "Get single submission: Assignment not found" });
+        return res
+          .status(404)
+          .json({ message: "Get single submission: Assignment not found" });
       }
 
       const grade = await GradeModel.findOne({
         student: studentId,
         assignment: assignmentId,
         course: courseId,
-      }).populate({
-        path: "submissionFiles"
-      }).populate({
-        path: "feedbackFiles"
-      });
+      })
+        .populate({
+          path: "submissionFiles",
+        })
+        .populate({
+          path: "feedbackFiles",
+        });
 
       if (!grade) {
-        return res.status(404).json({ message: "Get single submission: no grades found for this assignment" });
+        return res
+          .status(404)
+          .json({
+            message:
+              "Get single submission: no grades found for this assignment",
+          });
       }
 
       //submission files
@@ -1085,7 +1104,8 @@ router.get("/submit/:courseId/:assignmentId",
 
 // GET: Get all submissions for a single assignment in a course
 // instructor only
-router.get("/grades/:courseId/:assignmentId",
+router.get(
+  "/grades/:courseId/:assignmentId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1099,23 +1119,30 @@ router.get("/grades/:courseId/:assignmentId",
       });
 
       if (!assignment) {
-        return res.status(404).json({ message: "Get grades: Assignment not found" });
+        return res
+          .status(404)
+          .json({ message: "Get grades: Assignment not found" });
       }
 
       const grades = await GradeModel.find({
         assignment: assignmentId,
         course: courseId,
-      }).populate({
-        path: "student",
-        select: "username email"
-      }).populate({
-        path: "submissionFiles"
-      }).populate({
-        path: "feedbackFiles"
-      });
+      })
+        .populate({
+          path: "student",
+          select: "username email",
+        })
+        .populate({
+          path: "submissionFiles",
+        })
+        .populate({
+          path: "feedbackFiles",
+        });
 
       if (!grades) {
-        return res.status(404).json({ message: "Get grades: no grades found for this assignment" });
+        return res
+          .status(404)
+          .json({ message: "Get grades: no grades found for this assignment" });
       }
 
       // Process submission files in grades
@@ -1161,7 +1188,7 @@ router.get("/grades/:courseId/:assignmentId",
           return {
             ...grade.toObject(),
             submissionFiles: filesWithData,
-            feedbackFiles: feedbackFilesWithData
+            feedbackFiles: feedbackFilesWithData,
           };
         })
       );
@@ -1178,7 +1205,8 @@ router.get("/grades/:courseId/:assignmentId",
 
 // PATCH: Edit submission comments, add/replace files if there are any
 // Student only endpoint, AND student is owner of submission
-router.patch("/submit/:courseId/:assignmentId/:submissionId",
+router.patch(
+  "/submit/:courseId/:assignmentId/:submissionId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1302,7 +1330,8 @@ router.patch("/submit/:courseId/:assignmentId/:submissionId",
 // PATCH: Edit feedback files or add new feedback comment
 // If grade was never created/submitted, create a new one
 // Instructor only endpoint
-router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
+router.patch(
+  "/grades/:courseId/:assignmentId/:submissionId/:studentId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1344,7 +1373,6 @@ router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
           feedbackDate: new Date(),
         });
         await grade.save();
-
       }
 
       grade.feedbackComments = feedbackComments || grade.feedbackComments;
@@ -1418,16 +1446,15 @@ router.patch("/grades/:courseId/:assignmentId/:submissionId/:studentId",
       return res.status(200).json(grade);
     } catch (error) {
       console.error(error);
-      return res
-        .status(500)
-        .json({ message: "Error updating grade" });
+      return res.status(500).json({ message: "Error updating grade" });
     }
   }
 );
 
 // DELETE: Delete files from a submission
 // Student only endpoint, AND student is owner of submission
-router.delete("/submit/:courseId/:assignmentId/:submissionId/:fileId",
+router.delete(
+  "/submit/:courseId/:assignmentId/:submissionId/:fileId",
   isAuthenticated,
   courseExists,
   isStudent,
@@ -1500,7 +1527,8 @@ router.delete("/submit/:courseId/:assignmentId/:submissionId/:fileId",
 
 // DELETE: Remove a submission only IF the student is not in the course
 // students cannot remove their submission. can only edit it once submitted
-router.delete("/grades/:courseId/:assignmentId/:submissionId",
+router.delete(
+  "/grades/:courseId/:assignmentId/:submissionId",
   isAuthenticated,
   courseExists,
   isInstructor,
@@ -1569,7 +1597,8 @@ router.delete("/grades/:courseId/:assignmentId/:submissionId",
 );
 
 // DELETE: delete all submissions FROM a student that is no longer in the course
-router.delete("/grades/:courseId/:studentId",
+router.delete(
+  "/grades/:courseId/:studentId",
   isAuthenticated,
   courseExists,
   isInstructor,

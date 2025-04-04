@@ -2,7 +2,7 @@ import { NavElementProps } from "@/components/layouts/Nav/NavElement";
 import {
   BookText as ModulesIcon,
   Bird as AnnouncementsIcon,
-  // ClipboardList as AssignmentIcon,
+  ClipboardList as AssignmentIcon,
 } from "lucide-react";
 
 export const CoursePages: Record<string, NavElementProps> = {
@@ -18,12 +18,12 @@ export const CoursePages: Record<string, NavElementProps> = {
     active: false,
     url: "/announcements",
   },
-  // classwork: {
-  //   label: "Classwork",
-  //   Icon: AssignmentIcon,
-  //   active: false,
-  //   url: "/classwork",
-  // },
+  assignments: {
+    label: "Assignments",
+    Icon: AssignmentIcon,
+    active: false,
+    url: "/assignments",
+  },
 } as const;
 
 // Specifies the title and description for each course page
@@ -35,15 +35,15 @@ type PageInfo = {
 export const pageToInfo: Record<keyof typeof CoursePages, PageInfo> = {
   modules: {
     title: "Course Modules",
-    description: "Add, edit, and reorder the modules in your course",
+    description: "Go through the modules in your course",
   },
   announcements: {
     title: "Course Announcements",
-    description: "Create and manage announcements for your course",
+    description: "Go through the announcements for your course",
   },
-  classwork: {
-    title: "Course Classwork",
-    description: "Create and manage assignments and quizzes for your course",
+  assignments: {
+    title: "Course Assignments",
+    description: "Go through the assignments for your course",
   },
   // document: {
   //   title: "Course Document",

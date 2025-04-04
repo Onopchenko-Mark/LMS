@@ -7,8 +7,8 @@ export default interface Grade {
   mark: number;
   submissionComments?: string;
   feedbackComments?: FeedbackComment[];
-  submissionFiles?: File[];
-  feedbackFiles?: File[];
+  submissionFiles: File[];
+  feedbackFiles: File[];
   submissionDate: Date;
   feedbackDate: Date;
 }
