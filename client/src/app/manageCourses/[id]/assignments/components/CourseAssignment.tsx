@@ -61,6 +61,11 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
         fetchCourse(course?._id || "");
       } catch (error) {
         handleAxiosError(error);
+        setEditTitle(title);
+        setEditDescription(description);
+        setEditTotal(total);
+        setEditWeight(weight);
+        setEditDueDate(dueDate ? dueDate : "");
       }
     }
     setEditMode(!editMode);
@@ -188,7 +193,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`total-${index}`}
                     type="number"
-                    value={editTotal}
+                    value={editTotal || ""}
                     onChange={(e) => setEditTotal(parseInt(e.target.value))}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
@@ -220,7 +225,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`weight-${index}`}
                     type="number"
-                    value={editWeight}
+                    value={editWeight || ""}
                     onChange={(e) => setEditWeight(parseInt(e.target.value))}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
