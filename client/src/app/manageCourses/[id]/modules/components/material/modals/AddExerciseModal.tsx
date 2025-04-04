@@ -41,6 +41,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
     language: "python",
     starterCode: null,
     testingCode: null,
+    ReadMe: "",
   });
 
   const updateExercise = (

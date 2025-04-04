@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useCourseContext } from "@/app/currentCourses/CourseContext";
+import { useCourseContext } from "@/context/CourseContext";
 import { Announcement } from "@/schema/announcement.types";
 import { convertTime } from "@/utils/timeConverter";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
