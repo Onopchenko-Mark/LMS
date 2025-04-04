@@ -1,5 +1,5 @@
 import { useState } from "react";
-import FileView from "./FileView";
+import FileView from "@/components/Files/FileView";
 import File from "@/schema/file.types";
 import Assignment from "@/schema/assignment.types";
 import {

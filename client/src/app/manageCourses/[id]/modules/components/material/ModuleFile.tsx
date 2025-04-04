@@ -20,7 +20,7 @@ import Module from "@/schema/module.types";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import { useState } from "react";
-import FileView from "./FileView";
+import FileView from "@/components/Files/FileView";
 
 type ModuleFileProps = {
   file: File;

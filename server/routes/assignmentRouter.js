@@ -256,7 +256,6 @@ async function checkAssignWeight(req, res, newWeight) {
     return "true";
   } catch (error) {
     console.log("Error checking assignment weights: ", error);
-
     return res
       .status(500)
       .json({ message: "Error checking assignment weights." });
@@ -996,7 +995,7 @@ router.post(
           submissionFiles.push(newFile._id);
         }
 
-        submission.files = submissionFiles;
+        submission.submissionFiles = submissionFiles;
         await submission.save();
       }
 
