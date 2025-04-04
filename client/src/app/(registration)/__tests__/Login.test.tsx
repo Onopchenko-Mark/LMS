@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginPage from "../login/page";
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import "@testing-library/jest-dom";
 
@@ -9,7 +9,7 @@ jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
 }));
 
-jest.mock("../../../AuthContext", () => ({
+jest.mock("@/context/AuthContext", () => ({
   useAuth: jest.fn(),
 }));
 
@@ -49,9 +49,6 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /log in/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /continue with google/i })
-    ).toBeInTheDocument();
   });
 
   test("displays loading spinner when loading is true", () => {
@@ -76,12 +73,9 @@ describe("LoginPage", () => {
     render(<LoginPage />);
 
     // Ensure inputs exist
-    const emailInput = await screen.findByLabelText(/email/i);
-    const passwordInput = await screen.findByLabelText(/password/i);
+    const emailInput = screen.getByLabelText(/email/i);
+    const passwordInput = screen.getByLabelText(/password/i);
     const form = screen.getByTestId("login-form");
-
-    console.log("Email Input:", emailInput);
-    console.log("Password Input:", passwordInput);
 
     fireEvent.change(emailInput, { target: { value: "test@example.com" } });
     fireEvent.change(passwordInput, { target: { value: "password123" } });

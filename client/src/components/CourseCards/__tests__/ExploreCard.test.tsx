@@ -1,4 +1,4 @@
-import { screen, render } from "@testing-library/react";
+import { screen, render, waitFor } from "@testing-library/react";
 import Card from "../Card";
 import { Course } from "@/schema/course.types";
 import { useRouter } from "next/navigation";
@@ -24,6 +24,7 @@ const mockCourse: Course = {
   description: "This is a test course",
   image: "test.png",
   instructor: {
+    _id: "2",
     username: "testUser",
     email: "email@example.com",
     about: "about me section",
@@ -44,7 +45,7 @@ describe("ExploreCard", () => {
     jest.clearAllMocks();
   });
 
-  it("should render an explore card for a free course", () => {
+  it("should render an explore card for a free course", async () => {
     render(<Card course={mockCourse} type="explore" />);
 
     const card = screen.getByTestId("explore-card");
@@ -52,20 +53,24 @@ describe("ExploreCard", () => {
     const description = screen.getByText("This is a test course");
     const price = screen.getByRole("heading", { name: "Free" });
 
-    expect(card).toBeInTheDocument();
-    expect(title).toBeInTheDocument();
-    expect(description).toBeInTheDocument();
-    expect(price).toBeInTheDocument();
+    await waitFor(() => {
+      expect(card).toBeInTheDocument();
+      expect(title).toBeInTheDocument();
+      expect(description).toBeInTheDocument();
+      expect(price).toBeInTheDocument();
+    });
   });
 
-  it("should render an explore card for a paid course", () => {
+  it("should render an explore card for a paid course", async () => {
     const paidCourse = { ...mockCourse, price: "9.99" };
     render(<Card course={paidCourse} type="explore" />);
     const price = screen.getByText("$9.99");
-    expect(price).toBeInTheDocument();
+    await waitFor(() => {
+      expect(price).toBeInTheDocument();
+    });
   });
 
-  it("should render an explore card for a course with specified difficulty", () => {
+  it("should render an explore card for a course with specified difficulty", async () => {
     const difficulty: "Beginner" | "Intermediate" | "Advanced" | undefined =
       "Beginner";
     const difficultyCourse = { ...mockCourse, difficulty };
@@ -73,6 +78,8 @@ describe("ExploreCard", () => {
 
     const diff = screen.getByText(difficulty);
 
-    expect(diff).toBeInTheDocument();
+    await waitFor(() => {
+      expect(diff).toBeInTheDocument();
+    });
   });
 });
