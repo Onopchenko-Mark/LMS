@@ -16,7 +16,7 @@ const MONGO_URI = dbConfig[env];
 export const connectToDatabase = async () => {
 
   if (process.env.NODE_ENV == "test") {
-    await mongoose.connect(process.env.MONGO_TEST_URI);
+    await mongoose.connect(process.env.MONGO_URI_TEST );
     bucket = new GridFSBucket(mongoose.connection.db, {
       bucketName: "fs",
     });
