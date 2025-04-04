@@ -5,7 +5,7 @@ import {
   BookText as ModulesIcon,
   Bird as AnnouncementsIcon,
   ClipboardList as AssignmentsIcon,
-  FlaskConical as ExercisesIcon,
+  // FlaskConical as ExercisesIcon,
   PersonStanding as MemberIcon,
 } from "lucide-react";
 

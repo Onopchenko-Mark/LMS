@@ -1,5 +1,5 @@
 import api from "@/utils/axiosInstance";
-import Exercise, { InitialExerciseInfo } from "@/schema/exercise.types";
+import { InitialExerciseInfo } from "@/schema/exercise.types";
 
 // Creates an exercise and saves it to the "Classwork" section of the course
 // without adding it to any one module

@@ -2,12 +2,7 @@
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
 import { createContext, useContext, useEffect, useState } from "react";
-import {
-  LANGUAGE_CONFIG,
-  CodeLanguage,
-  EditorFile,
-  ReadMeContent,
-} from "./constants";
+import { LANGUAGE_CONFIG, EditorFile, ReadMeContent } from "./constants";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
