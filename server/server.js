@@ -1,4 +1,5 @@
 import "dotenv/config";
+import checkEnv from "./utils/checkEnv.js";
 import {
   connectToDatabase,
   disconnectFromDatabase,
@@ -18,6 +19,8 @@ import setupSocket from "./Sockets/documentSockets.js";
 import moduleRouter from "./routes/moduleRouter.js";
 import exerciseRoutes from "./routes/exercises.routes.js";
 import assignmentRouter from "./routes/assignmentRouter.js";
+
+checkEnv();
 
 // Load environment variables from .env file
 const PORT = process.env.SERVER_PORT;

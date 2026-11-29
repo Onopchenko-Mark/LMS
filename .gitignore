@@ -27,3 +27,7 @@ Temporary Items
 
 # Node modules
 node_modules/
+
+# Local environment files (see .env.example)
+.env
+.env.local
