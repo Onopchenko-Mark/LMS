@@ -1,29 +1,44 @@
-version: '3.4'
+# Local development stack: `docker compose up --build`, then open http://localhost:3000.
+# Needs no .env files or external accounts. Not for production.
 
 services:
-  frontend:
-    image: frontend
-    build:
-      context: client
-      dockerfile: ./Dockerfile
-      args:
-        NEXT_PUBLIC_SERVER_URL: "http://localhost:8080"
-        NEXT_PUBLIC_SOCKET_URL: "http://localhost:8080"
-    environment:
-      NODE_ENV: production
+  mongo:
+    image: mongo:7
     ports:
-      - 3000:3000
-    env_file:
-      - path: ./client/.env
+      - 27017:27017
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
-    image: backend
-    build: 
+    build:
       context: server
-      dockerfile: ./Dockerfile
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
+      SERVER_PORT: 8080
+      FRONTEND_URL: http://localhost:3000
+      SESSION_SECRET: dev-only-session-secret
+      MONGO_URI_DEV: mongodb://mongo:27017/lms
     ports:
       - 8080:8080
-    env_file:
-      - path: ./server/.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: client
+      args:
+        NEXT_PUBLIC_SERVER_URL: http://localhost:8080
+        NEXT_PUBLIC_SOCKET_URL: http://localhost:8080
+    ports:
+      - 3000:3000
+    depends_on:
+      - backend
+
+volumes:
+  mongo-data:
