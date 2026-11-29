@@ -8,50 +8,32 @@ A learning management system like Quercus, but better.
 - **Our project aims to deliver an intuitive and comprehensive system for efficient course management, student collaboration, and seamless communication.** 
 - **Core functionalities include course creation and management, assignment submissions with deadline tracking, accurate grade tracking, personal study notes for students, and tools to assist educators and teaching assistants in their administrative tasks.** 
 
-## Installation
-Git and Nodejs are required for this project.
+## Running locally
 
-Download [Git][git-link] and [Nodejs][nodejs-link].
+### With Docker (recommended)
+Requires Docker. No accounts or `.env` files needed.
+```sh
+git clone git@github.com:Onopchenko-Mark/LMS.git
+cd LMS
+docker compose up --build
+```
+Open http://localhost:3000. The API runs on http://localhost:8080 and MongoDB on localhost:27017 (data is kept in the `mongo-data` volume).
 
-Clone the repo using git:
-```javacript
-git clone https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w25-project-lms.git
+### Without Docker
+Requires Node.js 20+ and a MongoDB instance (for example `docker compose up -d mongo`).
+```sh
+cp server/.env.example server/.env   # set SESSION_SECRET
+cp client/.env.example client/.env
+(cd server && npm install && npm run dev)   # terminal 1: API on :8080
+(cd client && npm install && npm run dev)   # terminal 2: UI on :3000
 ```
-### Frontend:
-Navigate to /frontend
-```javacript
-cd frontend
+The server exits with a clear message if a required variable is missing.
+
+### Tests
+```sh
+cd server && npm test   # Mocha; needs MongoDB and MONGO_URI_TEST in server/.env
+cd client && npm test   # Jest
 ```
-Install npm
-```javacript
-npm install
-```
-Start the development mode of frontend
-```javacript
-npm run dev
-```
-Build the frontend for production (compile)
-```javacript
-npm run build
-```
-Start the production mode of frontend
-```javacript
-npm start
-```
-### Backend:
-Navigate to /server
-```javacript
-cd server
-```
-Install npm
-```javacript
-npm install
-```
-Start the backend application.
-```javacript
-npm start
-```
-You are ready to go!
 
 ## Contribution
 The project follows the Git Flow model designs.
