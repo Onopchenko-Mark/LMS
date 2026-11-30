@@ -2,7 +2,8 @@
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { LANGUAGE_CONFIG, EditorFile, ReadMeContent } from "./constants";
+import { EditorFile, ReadMeContent } from "./constants";
+import { AxiosError } from "axios";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
@@ -29,6 +30,14 @@ export interface CodeEditorState {
   revertChanges: () => void;
   onChange: () => void;
   saveDescription: () => Promise<void>;
+}
+
+interface RunResult {
+  stage: "compile" | "run";
+  ok: boolean;
+  output: string;
+  exitCode: number | null;
+  signal: string | null;
 }
 
 const EditorContext = createContext<CodeEditorState | null>(null);
@@ -127,45 +136,21 @@ export const EditorContextProvider = ({
     setOutput("");
     setError(null);
 
-    // Adds the testing code to the end of the starter code
-    // (i.e. combines the two files) if the user is an instructor
-    const codeToRun =
-      selectedFile === "starterCode"
-        ? `${code}\n\n${exercise.testingCode}`
-        : `${exercise.starterCode}\n\n${code}`;
-
+    // The server joins the code with the stored other file (the hidden tests for students)
     try {
-      const runtime = LANGUAGE_CONFIG[exercise.language].pistonRuntime;
-      // Using the Piston API to run the code
-      const response = await fetch("https://emkc.org/api/v2/piston/execute", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          language: runtime.language,
-          version: runtime.version,
-          files: [{ content: codeToRun }],
-        }),
-      });
-
-      const data = await response.json();
-      // API-level errors
-      if (data.message) {
-        setError(data.message);
-      } else if (data.compile && data.compile.code) {
-        // compilation errors (for compiled languages like Java)
-        setError(data.compile.stderr || data.compile.output);
-      } else if (data.run && data.run.code) {
-        // runtime errors (for interpreted languages like Python)
-        setError(data.run.stderr || data.run.output);
-      } else {
-        // execution successful
-        const output = data.run.output;
-        setOutput(output.trim());
-      }
-    } catch {
-      setError("An error occurred while running the code");
+      const { data } = await api.post<RunResult>(
+        `/courses/${exercise.courseId}/exercises/${exercise._id}/run`,
+        { code, file: selectedFile }
+      );
+      const status = data.signal ?? `exit code ${data.exitCode}`;
+      if (data.ok) setOutput(data.output.trim());
+      else setError(data.output.trim() || `The ${data.stage} failed (${status})`);
+    } catch (error) {
+      setError(
+        error instanceof AxiosError
+          ? error.response?.data?.message || error.message
+          : "An error occurred while running the code"
+      );
     }
     setIsRunning(false);
   };
