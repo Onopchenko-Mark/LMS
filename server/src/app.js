@@ -5,9 +5,9 @@ import authRouter from "./features/auth/auth.routes.js";
 import courseRouter from "./features/courses/courses.routes.js";
 import announcementRouter from "./features/announcements/announcements.routes.js";
 import fileRouter from "./features/files/files.routes.js";
+import moduleRouter from "./features/modules/modules.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import documentRouter from "../routes/documentRouter.js";
-import moduleRouter from "../routes/moduleRouter.js";
 import exerciseRoutes from "../routes/exercises.routes.js";
 import assignmentRouter from "../routes/assignmentRouter.js";
 

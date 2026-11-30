@@ -106,10 +106,10 @@ describe("files feature", () => {
   });
 
   describe("module uploads", () => {
-    it("an oversize file -> 400 naming the real 16MB limit", async () => {
+    it("an oversize file -> 413 (errors.js)", async () => {
       const big = Buffer.alloc(16 * 1024 * 1024 + 1);
       const res = await f.instructor.agent.patch(`/api/modules/editFiles/${f.courseId}/${f.moduleId}`).attach("files", big, "big.bin");
-      expect([res.status, res.body.message]).to.deep.equal([400, "A file exceeds the 16MB size limit."]);
+      expect([res.status, res.body.message]).to.deep.equal([413, "File too large"]);
     });
 
     it("re-uploading a name replaces the file; deleting by the DTO id leaves no File doc or blob", async () => {
