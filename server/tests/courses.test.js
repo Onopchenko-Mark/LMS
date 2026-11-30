@@ -43,12 +43,13 @@ const newCourse = async (title, visibility = "Public", status = "Published") =>
 
 describe("courses feature", () => {
   before(async () => {
-    for (const who of ["instructor", "student", "outsider"]) f[who] = await newUser(who);
+    for (const who of ["instructor", "student", "ta", "outsider"]) f[who] = await newUser(who);
     f.open = await newCourse("open");
     f.private = await newCourse("private", "Private");
     f.draft = await newCourse("draft", "Public", "Draft");
     f.archived = await newCourse("archived", "Public", "Archived");
     await ok(f.student.agent.post(`/api/courses/${f.open}/join`));
+    await CourseModel.updateOne({ _id: f.open }, { tas: [f.ta.id] }); // no route writes tas yet
   });
   after(() => server.close());
 
@@ -75,6 +76,11 @@ describe("courses feature", () => {
       const list = await ok(as("anon").get("/api/courses/public"));
       expect(list.map((c) => c._id)).to.include(f.open);
       expect(leaked(list, ["students", "tas", "modules", "email"])).to.be.empty;
+    });
+
+    it("GET /:id carries the caller's role", async () => {
+      for (const [who, role] of [["anon", null], ["outsider", null], ["student", "student"], ["ta", "ta"], ["instructor", "instructor"]])
+        expect((await ok(as(who).get(`/api/courses/${f.open}`))).role, who).to.equal(role);
     });
 
     it("students see no member lists or emails; the instructor sees member emails, never hashes", async () => {
@@ -117,6 +123,8 @@ describe("courses feature", () => {
 
     it("the instructor cannot add themself as a student", () =>
       ok(as("instructor").post(`/api/courses/${f.open}/students`).send({ studentId: f.instructor.id }), 400));
+
+    it("a TA joining their own course -> 409", () => ok(as("ta").post(`/api/courses/${f.open}/join`), 409));
 
     for (const course of ["draft", "archived"])
       it(`joining the ${course} course -> 400`, async () => {
@@ -214,8 +222,11 @@ describe("courses feature", () => {
     it("user1 remove non existent user from course fail", async () =>
       fails(students("user1", "delete", await course(0), VALID), 400, NOT_ENROLLED));
 
-    it("user2 join public course1", async () =>
-      expect((await ok(as("user2").post(`${C}/${await course1()}/join`), 200)).course.students).to.have.length(1));
+    it("user2 join public course1: the student view, no member ids", async () => {
+      const { course: joined } = await ok(as("user2").post(`${C}/${await course1()}/join`), 200);
+      expect(joined).to.include({ title: "title1", role: "student" }).and.not.have.any.keys("students", "tas");
+      expect((await CourseModel.findById(joined._id)).students.map(String)).to.deep.equal([f.user2.id]);
+    });
     it("user2 join public course1 fail already enrolled", async () => fails(as("user2").post(`${C}/${await course1()}/join`), 409, REFUSED));
     it("user1 join public course1 fail is instructor", async () => fails(as("user1").post(`${C}/${await course1()}/join`), 409, REFUSED));
     it("unauthorized user join public course1 fail", async () =>

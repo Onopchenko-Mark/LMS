@@ -18,13 +18,13 @@ export function toCourseDto(course, role) {
   return Object.fromEntries(SUMMARY.map((key) => [key, course[key]]));
 }
 
-// Loads the course populated for `role` (named user selects only) and shapes it.
+// Loads the course populated for `role` (named user selects only), shapes it and adds the role.
 async function courseView(courseId, role) {
   const users = isStaff(role) ? USER_STAFF : USER_PUBLIC;
   const query = CourseModel.findById(courseId).populate("instructor", users);
   if (isStaff(role)) query.populate([{ path: "students", select: users }, { path: "tas", select: users }]);
   if (role) query.populate(["modules", "announcements", { path: "assignments", select: "-grades" }]);
-  return toCourseDto(await query.lean(), role);
+  return { ...toCourseDto(await query.lean(), role), role };
 }
 
 async function assertTitleFree(title, exceptId) {
@@ -100,7 +100,6 @@ export async function joinCourse(req, res) {
   if (course.status !== "Published") throw new HttpError(400, "This course is not open for enrollment.");
   if (courseRole)
     throw new HttpError(409, "You cannot join this course as you are already enrolled or you are the instructor.");
-  const joined = await CourseModel.findByIdAndUpdate(course._id, { $addToSet: { students: req.user._id } }, { new: true });
-  // Member lists stay unpopulated ids here: the courses tests count students, and the client ignores the body.
-  res.json({ message: "Successfully enrolled in the course!", course: joined });
+  await CourseModel.updateOne({ _id: course._id }, { $addToSet: { students: req.user._id } });
+  res.json({ message: "Successfully enrolled in the course!", course: await courseView(course._id, "student") });
 }
