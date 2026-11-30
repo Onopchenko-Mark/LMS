@@ -369,6 +369,14 @@ describe("grades", () => {
     await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
   });
 
+  it("the grading drawer: a multipart decimal mark and comment; the zero id grades a student with no submission", async () => {
+    const res = await ok(grade("ta", f.gSub._id, f.student.id).field("mark", "7.5").field("feedbackComments", "Good"));
+    expect([res.mark, res.feedbackComments.map((c) => c.comment)]).to.deep.equal([7.5, ["Good"]]);
+    expect((await ok(call("instructor", "GET", `${G}/${f.gAsg}`)))[0]).to.include({ mark: 7.5 });
+    await ok(grade("ta", "0".repeat(24), f.outsider.id).field("mark", "1"), 404);
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
+  });
+
   it("H8: staff get every submission with its student and file DTOs", async () => {
     for (const who of ["instructor", "ta"]) {
       const list = await ok(call(who, "GET", `${G}/${f.gAsg}`));

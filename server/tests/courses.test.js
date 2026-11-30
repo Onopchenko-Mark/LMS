@@ -83,13 +83,15 @@ describe("courses feature", () => {
         expect((await ok(as(who).get(`/api/courses/${f.open}`))).role, who).to.equal(role);
     });
 
-    it("students see no member lists or emails; the instructor sees member emails, never hashes", async () => {
+    it("students see no member lists or emails; staff (the grading roster) see member emails, never hashes", async () => {
       const student = await ok(as("student").get(`/api/courses/${f.open}`));
       expect(student).to.include.keys("modules", "announcements", "assignments");
       expect(leaked(student, ["students", "tas", "email", "hash"])).to.be.empty;
-      const staff = await ok(as("instructor").get(`/api/courses/${f.open}`));
-      expect(staff.students).to.deep.equal([{ _id: f.student.id, username: "crs_student", email: "crs_student@test.com" }]);
-      expect(leaked(staff, ["hash", "savedCode"])).to.be.empty;
+      for (const who of ["instructor", "ta"]) {
+        const staff = await ok(as(who).get(`/api/courses/${f.open}`));
+        expect(staff.students, who).to.deep.equal([{ _id: f.student.id, username: "crs_student", email: "crs_student@test.com" }]);
+        expect(leaked(staff, ["hash", "savedCode"])).to.be.empty;
+      }
     });
   });
 
