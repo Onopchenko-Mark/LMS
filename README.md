@@ -31,9 +31,11 @@ The server exits with a clear message if a required variable is missing.
 
 ### Tests
 ```sh
-cd server && npm test   # Mocha; needs MongoDB and MONGO_URI_TEST in server/.env
-cd client && npm test   # Jest
+cd server && npm test                # Mocha; needs MongoDB and MONGO_URI_TEST in server/.env
+cd server && npm run test:security   # access-control and hardening regression suite
+cd client && npm run lint && npm run typecheck && npm test
 ```
+CI (`.github/workflows/ci.yml`) runs all of these, the client production build and the Docker image builds on every pull request and on `main`.
 
 ## Contribution
 The project follows the Git Flow model designs.
