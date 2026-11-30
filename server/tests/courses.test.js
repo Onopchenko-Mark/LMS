@@ -109,6 +109,12 @@ describe("courses feature", () => {
     ])
       it(`PUT with ${what} -> 400`, () => ok(as("instructor").put(`/api/courses/${f.open}`).send(body), 400));
 
+    it("PUT can clear the end date while a start date is set", async () => {
+      const put = (body) => ok(as("instructor").put(`/api/courses/${f.open}`).send(body), 200);
+      await put({ startDate: "2026-12-01", endDate: "2026-12-20" });
+      expect((await put({ endDate: "" })).endDate).to.equal(null);
+    });
+
     it("the instructor cannot add themself as a student", () =>
       ok(as("instructor").post(`/api/courses/${f.open}/students`).send({ studentId: f.instructor.id }), 400));
 

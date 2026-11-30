@@ -9,7 +9,7 @@ const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
 
-    description: { type: String, trim: true, default: "" }, // cards call description.length (H6)
+    description: { type: String, trim: true, default: "" }, // cards call description.length
 
     visibility: {
       type: String,
@@ -89,7 +89,7 @@ const courseSchema = new Schema(
       type: Date,
       validate: {
         validator: function (value) {
-          return !this.startDate || value > this.startDate;
+          return value == null || !this.startDate || value > this.startDate;
         },
         message: "End date must be after start date",
       },
