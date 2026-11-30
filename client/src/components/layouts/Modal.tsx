@@ -16,7 +16,7 @@ const Modal: React.FC<ModalProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
+      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-[60] py-12"
       style={{
         background:
           "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",

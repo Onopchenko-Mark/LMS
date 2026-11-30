@@ -120,6 +120,7 @@ export const EditorContextProvider = ({
   const getCode = () => editor?.getValue() || "";
 
   const runCode = async () => {
+    if (isRunning) return;
     const code = getCode();
 
     if (!code) {

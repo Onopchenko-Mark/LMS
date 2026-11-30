@@ -6,17 +6,15 @@ import { Loader2, Play } from "lucide-react";
 const RunButton = () => {
   const { selectedFile, isRunning, runCode } = useEditor();
 
-  const handleRun = async () => {
-    await runCode();
-  };
-
   // Don't show the button if the selected file is description or ReadMe
   if (selectedFile === "ReadMe" || selectedFile === "description") return null;
 
   return (
-    <div
-      className="h-fit w-fit rounded-lg bg-lms-purple-500 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 cursor-pointer py-2 px-3"
-      onClick={handleRun}
+    <button
+      type="button"
+      className="h-fit w-fit rounded-lg bg-lms-purple-500 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 disabled:cursor-wait disabled:hover:scale-100 cursor-pointer py-2 px-3"
+      onClick={runCode}
+      disabled={isRunning}
     >
       <div className="relative flex items-center gap-2">
         {isRunning ? (
@@ -34,7 +32,7 @@ const RunButton = () => {
           </>
         )}
       </div>
-    </div>
+    </button>
   );
 };
 
