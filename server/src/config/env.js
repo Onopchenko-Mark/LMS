@@ -1,5 +1,5 @@
 // Fail fast with a clear message when required environment variables are missing.
-const MONGO_URI_VARS = {
+export const MONGO_URI_VARS = {
   development: "MONGO_URI_DEV",
   test: "MONGO_URI_TEST",
   production: "MONGO_URI_PROD",

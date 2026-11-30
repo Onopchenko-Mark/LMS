@@ -6,9 +6,6 @@
 // Every "did not receive X" assertion has a positive control ("control: ...").
 //
 // TODO (needs the Phase 1 code shape):
-// - Step 1 (boot split): move test.js's disconnect/drop into a root after hook and
-//   start the server explicitly for the socket tests instead of relying on
-//   server.js listening on import (audit P15).
 // - Step 3 (sessions): /integration -> 404 unless enabled; session cookie is
 //   `secure` when NODE_ENV=production (unit-test the session config); a session
 //   survives an app/store restart with Mongo-backed sessions (audit P14).
@@ -16,9 +13,10 @@ import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
 import mongoose from "mongoose";
+import { Server } from "socket.io";
 import { io } from "socket.io-client";
-import { app } from "../server.js";
-import { connectToDatabase } from "../db/dbConfig.js";
+import { server, session } from "./setup.js";
+import setupSocket from "../Sockets/documentSockets.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../models/courseSchemas/exerciseSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
@@ -56,7 +54,7 @@ const spec = (title, fn) =>
 // Shared fixture: users by role plus ids that ":name" path params resolve to.
 const f = {};
 const fill = (path) => path.replace(/:(\w+)/g, (_, k) => f[k]);
-const agentOf = (who) => (who === "anon" ? request.agent(app) : f[who].agent);
+const agentOf = (who) => (who === "anon" ? request.agent(server) : f[who].agent);
 const send = (agent, method, path, body) => {
   const req = agent[method.toLowerCase()](fill(path));
   return body ? req.send(typeof body === "function" ? body() : body) : req;
@@ -80,7 +78,7 @@ async function ok(req) {
   return res.body;
 }
 async function newUser() {
-  const agent = request.agent(app);
+  const agent = request.agent(server);
   const name = uniq();
   const res = await agent.post("/api/signup").send({ username: name, email: `${name}@test.com`, password: "pw123456" });
   is2xx(res, "fixture: signup");
@@ -101,7 +99,7 @@ const submit = (user, courseId, assignmentId, comment = "x") =>
       .attach("files", Buffer.from(comment), "s.txt")
   );
 const alive = async () =>
-  expect((await request.agent(app).get("/api/session")).status, "server alive").to.be.below(500);
+  expect((await request.agent(server).get("/api/session")).status, "server alive").to.be.below(500);
 // Today files are served per area by GridFS id; the target design returns `url` on each file DTO.
 const setFileUrls = (key, file, area) => {
   for (const kind of ["view", "download"]) f[`${key}_${kind}`] = file.url ?? `/api/${area}/files/${kind}/${file.fileId}`;
@@ -133,8 +131,9 @@ function access(id, path, table, note = "") {
 }
 
 const sockets = [];
+setupSocket(new Server(server), session); // the socket tests need a real port (P15)
 function openDoc(user, docId = f.courseId) {
-  const s = io(`http://localhost:${process.env.SERVER_PORT}`, {
+  const s = io(`http://127.0.0.1:${server.address().port}`, {
     transports: ["websocket"],
     reconnection: false,
     forceNew: true,
@@ -162,9 +161,6 @@ const docState = async () => JSON.stringify(await DocumentModel.findById(f.cours
 describe("security regression (DEFECTS.md)", function () {
   before(async function () {
     this.timeout(30000);
-    // test.js disconnects Mongo in its last test; reconnect when it ran first.
-    if (mongoose.connection.readyState === 0) await connectToDatabase();
-    await mongoose.connection.asPromise();
     await dropTestDb(); // RC6 and the {$ne:null} socket test rely on f.courseId being the first course
     for (const who of ["instructor", "student", "classmate", "outsider", "otherInstructor"])
       f[who] = await newUser();

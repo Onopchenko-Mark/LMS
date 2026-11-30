@@ -9,11 +9,10 @@ To test deleting a resource, create it inside the test, delete it as part of the
 To test reading a resource, create it inside the test, read it as part of the test and delete it
 */
 
-import { disconnectFromDatabase, dropDatabase } from "../db/dbConfig.js";
 import "dotenv/config";
 import "mocha";
 import { expect } from "chai";
-import { app } from "../server.js";
+import { server as app } from "./setup.js";
 import { request } from "chai-http";
 
 //maintain sessions across tests
@@ -1114,12 +1113,8 @@ describe("test signout", async () => {
   });
 });
 
+// The root afterAll hook in setup.js drops the test database and disconnects.
 describe("test cleanup", async () => {
-  it("delete database", async () => {
-    await dropDatabase();
-    await disconnectFromDatabase();
-  });
-
   it("close agents", async () => {
     agents[0].close();
     agents[1].close();

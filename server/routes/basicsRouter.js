@@ -8,7 +8,7 @@ const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'i
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { createSession } from "../controllers/session.js";
+import { createSession } from "../src/config/session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

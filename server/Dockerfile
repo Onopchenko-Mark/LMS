@@ -1,4 +1,4 @@
-FROM node:lts-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
 COPY package*.json ./
@@ -7,4 +7,4 @@ COPY . .
 EXPOSE 8080
 RUN chown -R node /usr/src/app
 USER node
-CMD ["npm", "start"]
+CMD ["node", "src/index.js"]

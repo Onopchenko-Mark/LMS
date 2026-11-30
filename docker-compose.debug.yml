@@ -27,4 +27,4 @@ services:
       - 9230:9230
     env_file:
       - ./server/.env
-    command: ["node", "--inspect=0.0.0.0:9230", "server.js"]
+    command: ["node", "--inspect=0.0.0.0:9230", "src/index.js"]

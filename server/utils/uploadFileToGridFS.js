@@ -1,4 +1,4 @@
-import { getGridFSBucket } from "../db/dbConfig.js";
+import { getGridFSBucket } from "../src/config/db.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 
 export default async function uploadFileToGridFS(userId, file, location) {

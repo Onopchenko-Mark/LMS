@@ -2,7 +2,7 @@ import { Router } from "express";
 import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
-import { getGridFSBucket } from "../db/dbConfig.js";
+import { getGridFSBucket } from "../src/config/db.js";
 import isAuthenticated from "../Middlewares/isAuthenticated.js";
 import { getFileFromGridFS } from "../controllers/file.controller.js";
 import uploadFile from "../utils/uploadFileToGridFS.js";

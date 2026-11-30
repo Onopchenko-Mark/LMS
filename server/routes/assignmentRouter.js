@@ -4,7 +4,7 @@ import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
-import { getGridFSBucket } from "../db/dbConfig.js";
+import { getGridFSBucket } from "../src/config/db.js";
 import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
