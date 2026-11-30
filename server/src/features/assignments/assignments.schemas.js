@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { toDueDate } from "../../lib/dueDate.js";
+import { dueDate } from "../../lib/schemas.js";
 
 const MISSING = "Missing assignment title or total mark.";
 const NEGATIVE = "Total and weight cannot be negative.";
@@ -7,8 +7,7 @@ const NEGATIVE = "Total and weight cannot be negative.";
 const fields = {
   title: z.string(MISSING).trim().min(1, MISSING),
   description: z.string().trim(),
-  // An ISO date-time with an offset, or a date-only "YYYY-MM-DD" (see toDueDate); "" or null clears it.
-  dueDate: z.union([z.null(), z.literal(""), z.iso.date(), z.iso.datetime({ offset: true })], "Invalid due date").transform(toDueDate),
+  dueDate,
   total: z.coerce.number(MISSING).positive("The total mark must be greater than 0."),
   weight: z.coerce.number("Invalid weight").min(0, NEGATIVE).max(100, "Total assignment weight cannot exceed 100."),
 };
@@ -16,7 +15,7 @@ const fields = {
 export const createBody = z.object({
   ...fields,
   description: fields.description.default(""),
-  dueDate: fields.dueDate.default(null),
+  dueDate: dueDate.default(null),
   weight: fields.weight.default(0),
 });
 // Only the keys sent are changed; weight 0 and an empty description or due date are saved.

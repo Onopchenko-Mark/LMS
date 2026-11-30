@@ -3,15 +3,17 @@ import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
+import { QuizModel } from "../../../models/courseSchemas/quizSchema.js";
 import { removeFiles } from "../files/files.service.js";
 
-// The course's weights may total at most 100; excludeId leaves out the edited assignment's
-// current weight, which `weight` replaces.
+// The course's assignment and quiz weights share one budget of 100; excludeId leaves out the
+// edited item's current weight, which `weight` replaces.
 export async function assertWeightWithinLimit(course, weight, excludeId = null) {
-  const others = await AssignmentModel.find({ course, _id: { $ne: excludeId } }, "weight");
+  const filter = { course, _id: { $ne: excludeId } };
+  const others = (await Promise.all([AssignmentModel, QuizModel].map((Model) => Model.find(filter, "weight")))).flat();
   // Allow float rounding, e.g. 33.3 + 33.3 + 33.4.
   if (others.reduce((sum, a) => sum + a.weight, weight) > 100 + 1e-9)
-    throw new HttpError(400, "Total assignment weight cannot exceed 100.");
+    throw new HttpError(400, "Total weight of assignments and quizzes cannot exceed 100.");
 }
 
 // Recomputes every submission's late flag: submitted after the due date; never late without one.

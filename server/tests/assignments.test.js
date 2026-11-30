@@ -123,7 +123,7 @@ describe("assignments feature", () => {
     it("H8: weight overflow plus another error answers once and the server stays up", async () => {
       expect((await create({ weight: 150 }, 400)).message).to.equal("Missing assignment title or total mark.");
       expect((await create({ title: "asg_1", weight: 50 }, 409)).message).to.include("already exists");
-      expect((await create({ title: "asg_x", weight: 41 }, 400)).message).to.equal("Total assignment weight cannot exceed 100.");
+      expect((await create({ title: "asg_x", weight: 41 }, 400)).message).to.equal("Total weight of assignments and quizzes cannot exceed 100.");
       expect((await request.agent(server).get("/api/session")).status).to.be.below(500);
       expect(await AssignmentModel.countDocuments({ course: f.courseId })).to.equal(1);
     });
@@ -132,7 +132,7 @@ describe("assignments feature", () => {
       f.secondId = (await create({ title: "asg_2", weight: 30 }))._id;
       const ui = { title: "asg_1", description: "new", dueDate: "2027-02-02", total: 100 }; // what CourseAssignment sends
       expect(await patch({ ...ui, weight: 60 })).to.include({ weight: 60, description: "new" });
-      expect((await patch({ ...ui, weight: 71 }, 400)).message).to.equal("Total assignment weight cannot exceed 100.");
+      expect((await patch({ ...ui, weight: 71 }, 400)).message).to.equal("Total weight of assignments and quizzes cannot exceed 100.");
       expect(await patch({ ...ui, weight: 70 })).to.include({ weight: 70 });
       expect((await patch({ title: "asg_2" }, 409)).message).to.include("already exists");
     });

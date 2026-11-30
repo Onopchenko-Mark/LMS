@@ -7,6 +7,7 @@ import announcementRouter from "./features/announcements/announcements.routes.js
 import fileRouter from "./features/files/files.routes.js";
 import moduleRouter from "./features/modules/modules.routes.js";
 import exerciseRouter from "./features/exercises/exercises.routes.js";
+import quizRouter from "./features/quizzes/quizzes.routes.js";
 import assignmentRouter from "./features/assignments/assignments.routes.js";
 import submissionRouter from "./features/assignments/submissions.routes.js";
 import gradeRouter from "./features/assignments/grades.routes.js";
@@ -22,7 +23,7 @@ export function createApp({ session }) {
   app.use(express.json());
 
   app.use("/api", authRouter);
-  app.use("/api/courses", courseRouter, exerciseRouter, gradebookRouter);
+  app.use("/api/courses", courseRouter, exerciseRouter, quizRouter, gradebookRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);
   app.use("/api/modules", moduleRouter);

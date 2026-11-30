@@ -1,10 +1,11 @@
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
+import { QuizAttemptModel, QuizModel, answersVisible } from "../../../models/courseSchemas/quizSchema.js";
 import { UserModel } from "../../../models/userSchema.js";
 
 // A source lists one kind of graded item in a course and every student's entry for those items.
-// Item: {_id, kind, title, total, weight, dueDate, released}. Entry: {item, student, mark (null:
-// not graded), late, submitted, feedback}. Quizzes become another source; the totals stay as they are.
+// Item: {_id, kind, title, total, weight, dueDate, released (students see the marks)}. Entry:
+// {item, student, mark (null: not graded), late, submitted, feedback}.
 async function assignmentSource(course) {
   const [assignments, grades] = await Promise.all([
     AssignmentModel.find({ course }, "title total weight dueDate released").sort({ _id: 1 }).lean(),
@@ -27,7 +28,20 @@ async function assignmentSource(course) {
     }),
   };
 }
-const SOURCES = [assignmentSource];
+
+// A submitted attempt is marked on submit; students see the score once the answers are visible.
+async function quizSource(course) {
+  const [quizzes, attempts] = await Promise.all([
+    QuizModel.find({ course }, "title total weight dueDate released").sort({ _id: 1 }).lean(),
+    QuizAttemptModel.find({ course, submittedAt: { $ne: null } }, "quiz student score late").lean(),
+  ]);
+  const now = Date.now();
+  return {
+    items: quizzes.map((q) => ({ ...q, kind: "quiz", released: answersVisible(q, now) })),
+    entries: attempts.map((a) => ({ item: a.quiz, student: a.student, mark: a.score, late: a.late, submitted: true, feedback: false })),
+  };
+}
+const SOURCES = [assignmentSource, quizSource];
 
 const due = (item) => item.dueDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
 

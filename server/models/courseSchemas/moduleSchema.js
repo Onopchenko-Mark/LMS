@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import "./quizSchema.js"; // registers Quiz for the activities refPath populate
 const { Schema } = mongoose;
 
 const moduleSchema = new Schema({
