@@ -9,6 +9,7 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { dueLabel } from "@/utils/dueDate";
 
 const CourseAssignments = () => {
   const { course } = useCourseContext();
@@ -137,7 +138,7 @@ const CourseAssignments = () => {
                 <div className="flex flex-col gap-1 w-full">
                   <div className="label-sm text-lms-purple-500">Due Date</div>
                   <div className="label-sm w-full">
-                    {assignment.dueDate ? assignment.dueDate : "N/A"}
+                    {dueLabel(assignment.dueDate)}
                   </div>
                 </div>
 

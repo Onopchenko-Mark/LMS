@@ -9,7 +9,7 @@ export interface BaseActivity {
   _id: string;
   title: string;
   description: string;
-  dueDate?: string;
+  dueDate?: string | null; // ISO date-time; null = no due date
 }
 
 // This is the activity that is returned from the server

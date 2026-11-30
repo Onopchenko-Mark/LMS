@@ -11,6 +11,7 @@ import { useParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/context/CourseContext";
 import { addAssignmentToCourse } from "../../../services/assignmentService";
+import { toDueIso } from "@/utils/dueDate";
 
 const AddAssignmentButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,7 +48,7 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [total, setTotal] = useState<number>(0);
-  const [weight, setWeight] = useState<number>(0);
+  const [weight, setWeight] = useState<string>("0");
   const [dueDate, setDueDate] = useState<string>("");
 
   const [files, setFiles] = useState<File[]>([]);
@@ -61,8 +62,8 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
         title,
         description,
         total,
-        weight,
-        dueDate,
+        Number(weight),
+        toDueIso(dueDate),
         files
       );
 
@@ -126,19 +127,24 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
             extendedLabel="Percentage of total course grade"
             min={0}
             max={100}
+            step="any"
             type="number"
-            value={weight.toString()}
-            onChange={(e) =>
-              setWeight(e.target.value ? parseInt(e.target.value) : 0)
-            }
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
           />
           <Input
             name={"due-date"}
             label={"Due Date"}
-            type="date"
+            description="Optional, in your local time"
+            type="datetime-local"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
           />
+          {dueDate && (
+            <button type="button" className="label-sm text-lms-purple-500 self-start" onClick={() => setDueDate("")}>
+              Clear due date
+            </button>
+          )}
           <FileUpload files={files} setFiles={setFiles} />
           <Button type="submit" text="Add Assignment" appearance="normal" />
         </form>

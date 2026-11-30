@@ -12,7 +12,7 @@ import {
 } from "./InputTypes";
 
 type InputProps =
-  | (TextInputProps & { type: "text" | "number" | "password" | "date" })
+  | (TextInputProps & { type: "text" | "number" | "password" | "date" | "datetime-local" })
   | (TextAreaProps & { type: "textarea" })
   | (SelectInputProps & { type: "select" })
   | (AdderInputProps & { type: "adder" });
@@ -21,6 +21,7 @@ const InputComponents = {
   text: TextInput,
   number: TextInput,
   date: TextInput,
+  "datetime-local": TextInput,
   password: PasswordInput,
   textarea: TextArea,
   select: SelectInput,

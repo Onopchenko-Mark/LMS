@@ -7,7 +7,6 @@ export default interface Assignment extends BaseActivity {
   createdAt: Date;
   updatedAt: Date;
   grades?: string[]; // submission ids, staff only
-  dueDate?: string;
   files?: File[];
 }
 

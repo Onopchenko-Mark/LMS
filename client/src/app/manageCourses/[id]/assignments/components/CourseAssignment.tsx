@@ -13,6 +13,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import IconButton from "@/components/Buttons/IconButton";
 import Modal from "@/components/layouts/Modal";
 import Button from "@/components/Buttons/Button";
+import { dueLabel, toDueIso, toLocalInput } from "@/utils/dueDate";
 
 type AssignmentProps = {
   index: number;
@@ -22,19 +23,16 @@ type AssignmentProps = {
 const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
   const { course, fetchCourse } = useCourseContext();
 
-  const { title, description, total, weight, dueDate, files, grades } =
-    assignment;
-
-  console.log(grades);
+  const { title, description, total, weight, dueDate, files } = assignment;
 
   const [editMode, setEditMode] = useState<boolean>(false);
   const [editTitle, setEditTitle] = useState<string>(title);
   const [editDescription, setEditDescription] = useState<string>(description);
   const [editTotal, setEditTotal] = useState<number>(total);
-  const [editWeight, setEditWeight] = useState<number>(weight);
-  const [editDueDate, setEditDueDate] = useState<string>(
-    dueDate ? dueDate : ""
-  );
+  // Kept as typed so decimals ("0.5") survive; the date in datetime-local form.
+  const [editWeight, setEditWeight] = useState<string>(String(weight));
+  const [editDueDate, setEditDueDate] = useState<string>(toLocalInput(dueDate));
+  const dueChanged = editDueDate !== toLocalInput(dueDate);
 
   const [deletingAssignment, setDeletingAssignment] = useState<boolean>(false);
 
@@ -49,16 +47,17 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
       (title !== editTitle ||
         description !== editDescription ||
         total !== editTotal ||
-        weight !== editWeight ||
-        dueDate !== editDueDate)
+        weight !== Number(editWeight) ||
+        dueChanged)
     ) {
       try {
+        // The due date only when changed: the input drops seconds.
         await api.patch(`/assignments/${course?._id}/${assignment._id}`, {
           title: editTitle,
           description: editDescription,
-          dueDate: editDueDate,
+          ...(dueChanged && { dueDate: toDueIso(editDueDate) }),
           total: editTotal,
-          weight: editWeight,
+          weight: Number(editWeight),
         });
         toast.success(`Assignment ${title} updated successfully!`);
         fetchCourse(course?._id || "");
@@ -67,8 +66,8 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
         setEditTitle(title);
         setEditDescription(description);
         setEditTotal(total);
-        setEditWeight(weight);
-        setEditDueDate(dueDate ? dueDate : "");
+        setEditWeight(String(weight));
+        setEditDueDate(toLocalInput(dueDate));
       }
     }
     setEditMode(!editMode);
@@ -228,18 +227,19 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`weight-${index}`}
                     type="number"
-                    value={editWeight || ""}
-                    onChange={(e) => setEditWeight(parseInt(e.target.value))}
+                    step="any"
+                    value={editWeight}
+                    onChange={(e) => setEditWeight(e.target.value)}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
-                  {weight !== editWeight && (
+                  {weight !== Number(editWeight) && (
                     <div
                       className="absolute right-8 top-0 bottom-0
                 flex justify-center items-center"
                     >
                       <Undo
                         color="var(--purple-600)"
-                        onClick={() => setEditWeight(weight)}
+                        onClick={() => setEditWeight(String(weight))}
                         size={24}
                       />
                     </div>
@@ -258,25 +258,26 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
 
               {/* Due Date */}
               {editMode ? (
-                <div className="relative w-full h-fit flex items-center">
+                <div className="relative w-full h-fit flex items-center gap-4">
                   <Input
                     name={`dueDate-${index}`}
-                    type="date"
+                    type="datetime-local"
                     value={editDueDate}
                     onChange={(e) => setEditDueDate(e.target.value)}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
-                  {dueDate !== editDueDate && (
-                    <div
-                      className="absolute right-8 top-0 bottom-0
-                flex justify-center items-center"
-                    >
-                      <Undo
-                        color="var(--purple-600)"
-                        onClick={() => setEditDueDate(dueDate ? dueDate : "")}
-                        size={24}
-                      />
-                    </div>
+                  {editDueDate && (
+                    <button type="button" className="label-sm text-lms-purple-500 text-nowrap" onClick={() => setEditDueDate("")}>
+                      Clear
+                    </button>
+                  )}
+                  {dueChanged && (
+                    <Undo
+                      className="shrink-0 cursor-pointer"
+                      color="var(--purple-600)"
+                      onClick={() => setEditDueDate(toLocalInput(dueDate))}
+                      size={24}
+                    />
                   )}
                 </div>
               ) : (
@@ -284,9 +285,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <div className="label-sm font-semibold text-lms-purple-500 w-fit text-nowrap">
                     Due Date
                   </div>
-                  <div className="label-sm w-full">
-                    {dueDate ? dueDate : "N/A"}
-                  </div>
+                  <div className="label-sm w-full">{dueLabel(dueDate)}</div>
                 </div>
               )}
 
