@@ -16,7 +16,6 @@ const CardPrerequisites = ({ prerequisites }: CardPrerequisitesProps) => {
         prerequisites.map(async (prerequisite) => {
           const res = await fetch(`/api/logoExists?name=${prerequisite}.svg`);
           const data = await res.json();
-          console.log(prerequisite, data.exists);
           return data.exists
             ? `/images/logos/${prerequisite.toLowerCase()}.svg`
             : null;

@@ -97,9 +97,9 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
 
       <div className="flex flex-col h-fit w-full gap-0 relative">
         {/* TOP SECTION */}
-        <div className="w-full h-fit flex justify-between gap-4 px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
+        <div className="w-full h-fit flex flex-col sm:flex-row justify-between gap-4 px-4 sm:px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
           {/* TITLE */}
-          <div className="flex gap-8 w-full justify-start items-center">
+          <div className="flex flex-wrap gap-x-8 gap-y-2 w-full min-w-0 justify-start items-center">
             <h3>{index}</h3>
             {editMode ? (
               <div className="relative w-full h-fit flex items-center">
@@ -123,7 +123,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                 )}
               </div>
             ) : (
-              <h3>{title}</h3>
+              <h3 className="break-words">{title}</h3>
             )}
             {assignment.released && !editMode && (
               <span className="shrink-0 label-sm px-3 py-1 rounded-full bg-lms-green text-lms-white">Released</span>

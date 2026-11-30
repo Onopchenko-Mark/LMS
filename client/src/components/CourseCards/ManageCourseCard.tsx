@@ -8,6 +8,7 @@ import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "../Buttons/Button";
+import { formatDateTime } from "@/utils/dueDate";
 
 const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
@@ -117,7 +118,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
           <History color="var(--black-100)" />
           <div className="label-sm" data-testid="updated-at">
             Updated: <br />
-            {updatedAt}
+            {formatDateTime(updatedAt)}
           </div>
         </div>
         <LinkButton text={"Enter"} href={`/manageCourses/${_id}/modules`} />

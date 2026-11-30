@@ -63,7 +63,6 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
     if (!course || !currentModule) return;
 
     try {
-      console.log(starterCodeFiles, testingCodeFiles);
       await addExerciseToModule(course._id, currentModule._id, {
         ...exercise,
         starterCode: starterCodeFiles[0],

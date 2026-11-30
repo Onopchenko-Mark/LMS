@@ -35,7 +35,7 @@ const ManagePage = () => {
       <div className="flex flex-col gap-4">
         <h3 className="text-lms-purple-600">Published Courses</h3>
 
-        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
+        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
             publishedCourses.map((course, index) => {
               return (
@@ -53,7 +53,7 @@ const ManagePage = () => {
       <div className="flex flex-col gap-4">
         <h3 className="text-lms-purple-600">Draft Courses</h3>
 
-        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
+        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {draftCourses.map((course, index) => {
             return (
               <div key={index}>
@@ -69,7 +69,7 @@ const ManagePage = () => {
       <div className="flex flex-col gap-4">
         <h3 className="text-lms-purple-600">Archived Courses</h3>
 
-        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 gap-6">
+        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
             archivedCourses
               .filter((course) => course.status === "Archived")

@@ -40,11 +40,11 @@
 
 /* Text Styles */
 h1 {
-  @apply text-8xl font-inter tracking-tight text-lms-black-600;
+  @apply text-5xl sm:text-8xl font-inter tracking-tight text-lms-black-600;
 }
 
 h2 {
-  @apply text-6xl font-medium font-inter tracking-tighter text-lms-black-600;
+  @apply text-4xl sm:text-6xl break-words font-medium font-inter tracking-tighter text-lms-black-600;
 }
 
 h3 {

@@ -40,7 +40,7 @@ const MyGradesPage = () => {
   const href = ({ kind, _id }: GradedItem) => `/currentCourses/${courseId}/${kind === "quiz" ? "quizzes" : "assignments"}/${_id}`;
   return (
     <div className="w-full flex flex-col gap-6 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
-      <div className="grid grid-cols-2 gap-8">
+      <div className="grid sm:grid-cols-2 gap-8">
         <Figure
           label="Current grade"
           value={formatPercent(grades.totals.currentGrade)}

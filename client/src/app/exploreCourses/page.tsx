@@ -18,7 +18,7 @@ const ExplorePage = () => {
   return (
     <div className="pt-[20vh] pb-[20vh] flex items-center justify-center flex-col gap-24">
       {/* title */}
-      <header className="flex items-center justify-center flex-col gap-6">
+      <header className="max-w-full flex items-center justify-center flex-col gap-6">
         <h1 className="text-center">Explore Courses</h1>
 
         {/* search bar */}
@@ -30,7 +30,7 @@ const ExplorePage = () => {
         />
       </header>
 
-      <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 px-[10%] gap-6">
+      <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-[10%] gap-6">
         {Array.isArray(courses) ? (
           courses
             .filter((course: Course) =>

@@ -35,7 +35,6 @@ const CreateCoursePage = () => {
     value: InitialCourseInfo[keyof InitialCourseInfo]
   ) => {
     setCourse((prev) => ({ ...prev, [key]: value }));
-    console.log(value);
   };
 
   const handleFormSubmit = async () => {

@@ -75,16 +75,14 @@ const GradebookPage = () => {
   return (
     <div className="col-span-2 min-w-0 flex flex-col gap-8">
       <section className="min-w-0 w-full flex flex-col gap-4 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
-        <div className="flex justify-between items-center gap-4">
+        <div className="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center gap-4">
           <p className="label-sm">
             Current grade: the weighted average of the graded items. Final so far: points out of 100, with missing and
             ungraded work counted as 0. Items with weight 0 do not count.
           </p>
           <LinkButton text="Download CSV" href={`${serverUrl}/api/courses/${courseId}/gradebook?format=csv`} />
         </div>
-        <div className="overflow-x-auto">
-          <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet" />
-        </div>
+        <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet" />
       </section>
       <WeightChart items={book.items} />
     </div>

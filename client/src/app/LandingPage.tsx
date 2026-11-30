@@ -63,7 +63,7 @@ const LandingPage = () => {
         />
       </div>
 
-      <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 p-page gap-6">
+      <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 p-page gap-6">
         {courses.length ? (
           courses
             .filter((course: Course) =>

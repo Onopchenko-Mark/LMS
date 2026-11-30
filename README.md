@@ -1,12 +1,20 @@
+# LMS
+A learning management system for programming courses: instructors run courses with modules, assignments, quizzes and coding exercises; students hand in work and follow their grades and deadlines. It started as a team project for UTSC CSCC01 (Software Engineering).
 
+## Features
+- **Courses and modules:** instructors create courses (draft, published, archived; public or private) and organise them into modules they can reorder. Students join public courses and can leave a course.
+- **Files:** course material, submissions and feedback files are stored in MongoDB (GridFS) and served only to course members.
+- **Announcements** posted, edited and deleted by the instructor or a TA.
+- **Assignments:** due dates with a time of day, file and comment submissions with resubmission until graded, late work accepted and flagged, grading with mark, feedback and feedback files, and per-assignment grade release (students see the mark only once it is released).
+- **Gradebook:** students x graded items with weighted totals (current grade and final so far), CSV export, a weight chart with the unallocated remainder, and withdrawn students kept on record. Students see their own released grades.
+- **Quizzes:** multiple-choice quizzes with an optional time limit, one auto-marked attempt, answers revealed after the due date or release; results count in the gradebook.
+- **Coding exercises** (JavaScript, Python, Java): starter code and hidden tests uploaded by the instructor, an in-browser editor, and runs through the public Piston API. They do not count toward grades.
+- **Documents:** one collaborative course document per course (real-time editing over Socket.IO) and private study notes per member and course.
+- **TAs:** the instructor adds students and TAs by email; TAs grade, release marks and manage announcements, and see only the tabs they can use.
+- **Deadlines:** a `/dashboard` with everything due in the next 14 days across your courses (plus overdue work from the last week), and each course's next deadlines beside its pages.
+- **Accounts:** email and password sign-up, profiles with a picture, and "Continue with Google" when the server is configured for it.
 
-# @UTSC-CSCC01-Software-Engineering/LMS
-A learning management system like Quercus, but better.
-
-## Motivation
-- **Current systems like Quercus have usability issues to both the educators and students, such as poor grade tracking, limited engagement tools, and complicated managing of assignments. Often this leads to an improper use of functions and more frustrations.**
-- **Our project aims to deliver an intuitive and comprehensive system for efficient course management, student collaboration, and seamless communication.** 
-- **Core functionalities include course creation and management, assignment submissions with deadline tracking, accurate grade tracking, personal study notes for students, and tools to assist educators and teaching assistants in their administrative tasks.** 
+Stack: Next.js 15, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
 
 ## Running locally
 
@@ -38,7 +46,7 @@ Create a "Web application" OAuth client in Google Cloud Console, add `http://loc
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The OAuth client's credentials |
 | `SERVER_PUBLIC_URL` | Public URL of the API for the callback (default `http://localhost:<SERVER_PORT>`) |
 
-Put them in `server/.env`, or export them before `docker compose up` (the compose file passes them through).
+Put them in `server/.env`, or export `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` before `docker compose up` (the compose file passes those two through).
 A verified Google email that matches an existing account signs in to that account. Signup does not verify emails, so linking also signs that account out everywhere else; whoever registered the address may still know its password, which the owner can change in their profile. New users get a username from their email, which they can change in their profile, and can set a password there later.
 
 ### Upgrading an existing database
@@ -55,35 +63,15 @@ docker compose exec backend npm run migrate:documents # with Docker
 
 ### Tests
 ```sh
-cd server && npm test                # Mocha; needs MongoDB and MONGO_URI_TEST in server/.env
+cd server && npm test                # Mocha; needs MongoDB and server/.env (the MONGO_URI_TEST database is dropped)
 cd server && npm run test:security   # access-control and hardening regression suite
 cd client && npm run lint && npm run typecheck && npm test
 ```
 CI (`.github/workflows/ci.yml`) runs all of these, the client production build and the Docker image builds on every pull request and on `main`.
 
-## Contribution
-The project follows the Git Flow model designs.
-
-- **<u>main</u>** branch contains the production-ready codes, containing the latest stable release. All the well-tested **<u>release</u>** branches should be merged into the **<u>main</u>** branch.
-- **<u>develop</u>** branch is a staging area for the next release, containing all the feature branches that are going to be merged. All the well-tested **<u>Feature #i</u>** branches should be merged into the **<u>develop</u>** branch.
-- **<u>feature #i</u>** branch is for adding individual new features. After individual testing of new features, they should be merged into **<u>develop</u>** branch for further testing. For tracking purposes, we will not delete the branches after merging.
-- **<u>release</u>** branch is created after the **<u>develop</u>** branch is ready for a new release. It allows final adjustments and bug fixes before merging into the **<u>main</u>** branch.
-- **<u>hotifx</u>** branch is created to address a critical bug in the **<u>main</u>** branch. It should be merged back into both **<u>main</u>** and **<u>develop</u>**.
-
-New issues in the tab **<u>Issues</u>** on GitHub can be used to report any bugs in the releases.
-
-Pull Requests can be created in the tab **<u>Pull requests</u>** on GitHub. All the merges must be done through pull requests.
-
-Feel free to do pull requests and contribute to the project!
-
-## Built with
-[![TypeScript](https://img.shields.io/badge/typescript-3178c6?style=for-the-badge&logo=typescript&logoColor=ffffff)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/react-23272f?style=for-the-badge&logo=react)](https://reactjs.org/)
-[![Tailwind CSS](https://shields.io/badge/tailwind%20css-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=ffffff)](https://tailwindcss.com/)
-[![ESLint](https://shields.io/badge/eslint-4b32c3?style=for-the-badge&logo=eslint&logoColor=ffffff)](https://eslint.org/)
+## Contributing
+`main` is the only long-lived branch. Changes go through a pull request from a short-lived branch; CI must pass before merging.
 
 ## License
 This is a course project, code is not for commercial use.
 
-[git-link]:       https://git-scm.com/downloads
-[nodejs-link]:       https://nodejs.org/en/download/

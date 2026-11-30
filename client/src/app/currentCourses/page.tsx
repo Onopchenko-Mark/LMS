@@ -30,7 +30,7 @@ export default function CoursesPage() {
           In Progress {courses.length ? `(${courses.length})` : ""}
         </h3>
 
-        <div className="w-full h-fit grid lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-6">
+        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.isArray(courses) && courses.length ? (
             courses.map((course, index) => (
               <div key={index}>

@@ -170,7 +170,6 @@ const TextEditorPage = () => {
 
       const selectionHandler = (range: QuillRange | null) => {
         const index = range?.index ?? 0;
-        console.log("Your Cursor position:", index);
         setCurrentUserCursorIndex(index); // Update your own cursor index
         emitCursorUpdate(index); // Still emit for others
       };

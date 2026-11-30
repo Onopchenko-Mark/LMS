@@ -63,7 +63,7 @@ export default function LoginPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col items-center justify-center h-full gap-12 w-[20vw]"
+        className="flex flex-col items-center justify-center h-full gap-12 w-[80vw] sm:w-80 lg:w-[20vw]"
         data-testid="login-form"
       >
         <h3 className="w-full text-left">Welcome Back!</h3>

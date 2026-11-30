@@ -1,7 +1,7 @@
 import type { CellStatus, GradedItem } from "@/schema/gradebook.types";
 
 const STAFF: Record<CellStatus, string> = { graded: "Graded", submitted: "Ungraded", missing: "Missing", open: "-" };
-const STUDENT: Record<CellStatus, string> = { graded: "Graded", submitted: "Submitted", missing: "Missing", open: "Not submitted" };
+const STUDENT: Record<CellStatus, string> = { graded: "Graded", submitted: "Submitted", missing: "Missing", open: "Open" };
 
 // Staff read "submitted" as work to grade; a student reads it as handed in (marks not released yet).
 export const statusLabel = (status: CellStatus, staff = false) => (staff ? STAFF : STUDENT)[status];

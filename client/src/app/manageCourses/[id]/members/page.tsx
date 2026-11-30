@@ -94,7 +94,7 @@ const MembersPage = () => {
       {([["Students", course.students], ["TAs", course.tas]] as const).map(([title, users]) => (
         <MemberSection key={title} title={title}>
           <Table columns={columns} rows={matching(users)} rowKey={(user) => user._id}
-            empty={search ? "No one matches your search" : `No ${title.toLowerCase()} yet`} />
+            empty={search ? "No one matches your search" : `No ${title === "TAs" ? title : "students"} yet`} />
         </MemberSection>
       ))}
     </div>

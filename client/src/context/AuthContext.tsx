@@ -87,8 +87,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (["/", "/login", "/signup"].includes(pathname)) setUser(null);
       // If session fails then send back to login page
       else if (error.response && error.response.status === 401) {
-        // toast.error("Your login status expired. Please log in again.");
-        console.log("401 error during session check, redirecting to /login");
         router.push("/login");
       } else handleAxiosError(error); // For other errors
 

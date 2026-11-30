@@ -14,7 +14,7 @@ const CourseNav = ({ selected }: { selected?: string }) => {
   );
 
   return (
-    <div className="flex flex-col gap-6 items-start w-full">
+    <div className="flex gap-3 w-full overflow-x-auto pb-2 max-lg:[&>*]:shrink-0 max-lg:[&>*]:w-auto lg:flex-col lg:gap-6 lg:items-start lg:pb-0">
       {pages.map(([name, info]) => (
         <NavElement
           key={name}

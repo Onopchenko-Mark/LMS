@@ -2,8 +2,9 @@ import { screen, render } from "@testing-library/react";
 import Card from "../Card";
 import { Course } from "@/schema/course.types";
 import { User } from "@/schema/user.types";
+import { formatDateTime } from "@/utils/dueDate";
 
-const updatedAt = Date.now().toString();
+const updatedAt = new Date().toISOString();
 
 const mockCourse: Course = {
   _id: "1",
@@ -39,7 +40,7 @@ describe("ManageCard", () => {
     expect(title).toBeInTheDocument();
     expect(price).toBeInTheDocument();
     expect(students).toBeInTheDocument();
-    expect(updatedAtElement).toHaveTextContent(`Updated: ${updatedAt}`);
+    expect(updatedAtElement).toHaveTextContent(`Updated: ${formatDateTime(updatedAt)}`);
   });
 
   it("should render a manage card for a course with students", () => {

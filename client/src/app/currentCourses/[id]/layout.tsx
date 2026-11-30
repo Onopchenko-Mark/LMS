@@ -59,11 +59,11 @@ const CourseStudentViewContent = ({
         <h3 className="text-lms-purple-600">{pageToInfo[selected]?.title}</h3>
         <div className="label-sm">{pageToInfo[selected]?.description}</div>
       </div>
-      <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
+      <main className="w-full flex flex-col gap-8 lg:grid lg:grid-cols-[1fr_3fr_1fr]">
         {/* Course Nav */}
         <CourseNav selected={selected} />
         {/* Page Content */}
-        <div className="flex w-full flex-col gap-4 items-start">{children}</div>
+        <div className="flex w-full min-w-0 flex-col gap-4 items-start">{children}</div>
         {course && role === "student" && <CourseDeadlines courseId={course._id} />}
       </main>
     </div>

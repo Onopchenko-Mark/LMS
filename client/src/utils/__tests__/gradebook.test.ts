@@ -5,7 +5,7 @@ describe("statusLabel", () => {
     ["graded", "Graded", "Graded"],
     ["submitted", "Ungraded", "Submitted"],
     ["missing", "Missing", "Missing"],
-    ["open", "-", "Not submitted"],
+    ["open", "-", "Open"],
   ] as const)("%s -> staff %p, student %p", (status, staff, student) => {
     expect(statusLabel(status, true)).toBe(staff);
     expect(statusLabel(status)).toBe(student);
