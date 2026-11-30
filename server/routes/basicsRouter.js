@@ -8,7 +8,7 @@ const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'i
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { createSession } from "../src/config/session.js";
+import { createSession, SESSION_COOKIE } from "../src/config/session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,7 +50,7 @@ router.post("/signup/", async function (req, res, next) {
     });
     await newUser.save();
 
-    createSession(req, newUser); // Create a session
+    await createSession(req, newUser); // Create a session
 
     return res.status(201).json({ username }); // 201 Created status code
   } catch (error) {
@@ -72,7 +72,7 @@ router.post("/signin", async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    createSession(req, user); // Create a session
+    await createSession(req, user); // Create a session
 
     return res.json({
       username: user.username,
@@ -91,6 +91,7 @@ router.get("/signout", (req, res) => {
       console.error("Error during signout:", err);
       return res.status(500).json({ message: "Error signing out" });
     }
+    res.clearCookie(SESSION_COOKIE);
     res.status(200).json({ message: "Successfully signed out." });
   });
 });

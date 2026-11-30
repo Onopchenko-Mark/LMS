@@ -4,11 +4,12 @@ import "chromedriver";
 /**
  * start the test:
  * need latest chrome version installed (as of current testing, version 134)
- * 1. run server "npm run integration"        (in server dir)                             (remember npm install before)
- * 2. run client "npm run dev"                (in client dir)                             (remember npm install before)
- * 3. run integration "npm run integration"   (in the server/tests/integration directory) (remember npm install before)
- * 4. terminate server and client
- * //TODO:combine 4 steps into 1 script in the future?
+ * 1. reset the test database "npm run db:reset:test" (in server dir; drops MONGO_URI_TEST)
+ * 2. run server "npm run integration"        (in server dir)                             (remember npm install before)
+ * 3. run client "npm run dev"                (in client dir)                             (remember npm install before)
+ * 4. run integration "npm run integration"   (in the tests/integration directory)        (remember npm install before)
+ * 5. terminate server and client
+ * Whether this script is kept is decided in Phase 2.
  *
  * IMPORTANT NOTE: due to caching issues(?), if the test hangs initially, you have to manually click some elements to refresh. (ANNOUNCEMENTS)
  */
@@ -16,7 +17,6 @@ import "chromedriver";
 // initalize
 let driver = await new Builder().forBrowser("chrome").build(); // initialize chrome driver
 await driver.manage().window().maximize(); // maximize the browser window for consistency
-await driver.get("http://localhost:8080/integration"); // erase database
 // run simple tests
 await signupTest("simple", "simple@integrationtest.com", "simple@integrationtest.com");
 await createCourseTest(

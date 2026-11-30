@@ -1,6 +1,5 @@
 import express from "express";
 import cors from "cors";
-import { dropDatabase } from "./config/db.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import basicsRouter from "../routes/basicsRouter.js";
 import courseRouter from "../routes/courseRouter.js";
@@ -14,6 +13,8 @@ import assignmentRouter from "../routes/assignmentRouter.js";
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
   const app = express();
+  // Behind the nginx proxy in production: trust its X-Forwarded-Proto so secure cookies are set.
+  if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
   app.use(session);
   app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
   app.use(express.json());
@@ -32,12 +33,6 @@ export function createApp({ session }) {
   app.use("/api/modules", moduleRouter);
   app.use(exerciseRoutes);
   app.use("/api/assignments", assignmentRouter);
-
-  // Selenium reset hook; deleted in step 3.
-  app.get("/integration/", async (req, res) => {
-    if (process.env.NODE_ENV == "test") await dropDatabase();
-    res.json();
-  });
 
   app.use(notFound, errorHandler);
   return app;

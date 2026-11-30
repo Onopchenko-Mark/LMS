@@ -8,10 +8,10 @@ import { createApp } from "./app.js";
 import setupSocket from "../Sockets/documentSockets.js";
 
 checkEnv();
-await connectToDatabase();
+const client = await connectToDatabase();
 console.log("MongoDB connected");
 
-const session = createSessionMiddleware();
+const session = createSessionMiddleware(client);
 const http = createServer(createApp({ session }));
 const cors = { origin: process.env.FRONTEND_URL, methods: ["GET", "POST"], credentials: true };
 setupSocket(new Server(http, { cors }), session);

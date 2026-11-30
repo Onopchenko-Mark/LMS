@@ -4,18 +4,17 @@
 // ObjectId -> 400, well-formed but missing -> 404, no request may crash the process.
 // The "G" block holds already-secure guards: they pass today and must keep passing.
 // Every "did not receive X" assertion has a positive control ("control: ...").
-//
-// TODO (needs the Phase 1 code shape):
-// - Step 3 (sessions): /integration -> 404 unless enabled; session cookie is
-//   `secure` when NODE_ENV=production (unit-test the session config); a session
-//   survives an app/store restart with Mongo-backed sessions (audit P14).
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
 import mongoose from "mongoose";
+import { once } from "events";
+import { createServer } from "http";
 import { Server } from "socket.io";
 import { io } from "socket.io-client";
-import { server, session } from "./setup.js";
+import { client, server, session } from "./setup.js";
+import { createApp } from "../src/app.js";
+import { createSessionMiddleware } from "../src/config/session.js";
 import setupSocket from "../Sockets/documentSockets.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../models/courseSchemas/exerciseSchema.js";
@@ -105,6 +104,14 @@ const setFileUrls = (key, file, area) => {
   for (const kind of ["view", "download"]) f[`${key}_${kind}`] = file.url ?? `/api/${area}/files/${kind}/${file.fileId}`;
 };
 const statuses = (s) => [s].flat().join("/");
+// Another app instance on the same database, built as NODE_ENV=env would build it.
+async function freshServer(env = "test") {
+  process.env.NODE_ENV = env;
+  const fresh = createServer(createApp({ session: createSessionMiddleware(client) })).listen(0, "127.0.0.1");
+  process.env.NODE_ENV = "test";
+  await once(fresh, "listening");
+  return fresh;
+}
 
 // One HTTP expectation: `who` sends `method path` and must get `status`.
 function rule(id, who, method, path, status, { body, check, note = "" } = {}) {
@@ -446,5 +453,27 @@ describe("security regression (DEFECTS.md)", function () {
       check: async () =>
         expect((await GradeModel.findById(f.submissionId)).submissionComments).to.equal(f.submissionMarker),
     });
+  });
+
+  // After G: a regressed /integration drops the test database.
+  describe("P14 in-memory sessions, insecure cookie, /integration drops the database", () => {
+    spec("P14: a session survives a fresh app instance (Mongo-backed store)", async () => {
+      const fresh = await freshServer();
+      const res = await request.execute(fresh).get("/api/session").set("Cookie", f.student.cookie);
+      fresh.close();
+      expect([res.status, res.body.user?._id]).to.deep.equal([200, f.student.id]);
+    });
+    spec("P14: production session cookie is Secure behind an https proxy", async () => {
+      const fresh = await freshServer("production");
+      const name = uniq();
+      const res = await request
+        .execute(fresh)
+        .post("/api/signup")
+        .set("X-Forwarded-Proto", "https")
+        .send({ username: name, email: `${name}@test.com`, password: "pw123456" });
+      fresh.close();
+      expect(res.headers["set-cookie"]?.[0], "control: a session cookie is set").to.match(/^lms\.sid=.*; Secure/);
+    });
+    rule("P14", "anon", "GET", "/integration", 404);
   });
 });

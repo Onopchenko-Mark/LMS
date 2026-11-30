@@ -1,6 +1,6 @@
 // Mocha root setup (loaded via .mocharc.json `require`). Spec files build agents at
 // import time, so this runs at load time: connect, drop leftovers of a killed run,
-// createApp, listen. The root afterAll hook cleans up.
+// build the Mongo-backed session, createApp, listen. The root afterAll hook cleans up.
 import "dotenv/config";
 import { once } from "events";
 import { createServer } from "http";
@@ -9,10 +9,10 @@ import { createSessionMiddleware } from "../src/config/session.js";
 import { createApp } from "../src/app.js";
 
 if (process.env.NODE_ENV !== "test") throw new Error("tests need NODE_ENV=test (they drop the database)");
-await connectToDatabase();
+export const client = await connectToDatabase();
 await dropDatabase();
 
-export const session = createSessionMiddleware();
+export const session = createSessionMiddleware(client);
 // Pass this server (not the bare app) to chai-http: given an app it listens on "::" per
 // agent but connects to 127.0.0.1, which can hit another local process on that port.
 export const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
