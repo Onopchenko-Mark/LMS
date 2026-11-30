@@ -83,7 +83,7 @@ const NotesList = () => {
       {renaming && (
         <Modal title="Rename note" closeModal={() => setRenaming(null)}>
           <form onSubmit={rename} className="flex flex-col items-center gap-6">
-            <Input type="text" name="title" label="Title" value={renaming.title} maxLength={200} required
+            <Input type="text" name="renameTitle" label="Title" value={renaming.title} maxLength={200} required
               onChange={(e) => setRenaming({ ...renaming, title: e.target.value })} />
             <Button type="submit" text="Save" />
           </form>
@@ -97,7 +97,7 @@ const NotesList = () => {
         </Modal>
       )}
       <form onSubmit={create} className="flex gap-4 items-end">
-        <Input type="text" name="title" label="New note" placeholder="Untitled note" value={title} maxLength={200}
+        <Input type="text" name="newTitle" label="New note" placeholder="Untitled note" value={title} maxLength={200}
           onChange={(e) => setTitle(e.target.value)} />
         <Button type="submit" text="Create" />
       </form>
