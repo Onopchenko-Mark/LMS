@@ -8,6 +8,7 @@ import fileRouter from "./features/files/files.routes.js";
 import moduleRouter from "./features/modules/modules.routes.js";
 import exerciseRouter from "./features/exercises/exercises.routes.js";
 import assignmentRouter from "./features/assignments/assignments.routes.js";
+import submissionRouter from "./features/assignments/submissions.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import documentRouter from "../routes/documentRouter.js";
 import legacyAssignmentRouter from "../routes/assignmentRouter.js";
@@ -34,7 +35,7 @@ export function createApp({ session }) {
   app.use("/api/files", fileRouter);
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
-  app.use("/api/assignments", assignmentRouter, legacyAssignmentRouter);
+  app.use("/api/assignments", assignmentRouter, submissionRouter, legacyAssignmentRouter);
 
   app.use(notFound, errorHandler);
   return app;

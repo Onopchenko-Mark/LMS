@@ -1,7 +1,9 @@
 // Step 11a (assignments CRUD): members read, the instructor writes, students never see
 // submission ids (C6), the weight cap leaves out the edited assignment and answers once (H8),
 // weight 0 and empty fields are saved (RC7), and deletes leave no submission, File doc or
-// GridFS blob. Own server: test.js closes the shared one.
+// GridFS blob. Step 11b (submissions): only enrolled students submit (C8), each one reaches only
+// their own submission (C6), late work is accepted and flagged, files are replaced and removed
+// without orphans. Own server: test.js closes the shared one.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -46,7 +48,7 @@ async function leftovers(ids) {
     chunks: await db.collection("fs.chunks").countDocuments({ files_id: { $in: f.blobs } }),
   };
 }
-// A submission with one file through the (legacy) submit route; its blobs are tracked.
+// A submission with one file through the submit route; its blobs are tracked.
 async function submitTo(assignmentId) {
   await ok(call("student", "POST", `${A}/submit/:courseId/${assignmentId}`).attach("files", Buffer.from("mine"), "s.txt"), 201);
   const grade = await GradeModel.findOne({ assignment: assignmentId, student: f.student.id });
@@ -162,5 +164,82 @@ describe("assignments feature", () => {
       expect((await CourseModel.findById(f.courseId)).assignments).to.have.length(0);
       await ok(call("instructor", "DELETE", `${A}/:courseId`), 404);
     });
+  });
+});
+
+describe("submissions", () => {
+  const S = `${A}/submit/:courseId`;
+  const today = new Date().toISOString().slice(0, 10);
+  const newAssignment = async (title, dueDate) => (await create({ title, dueDate }))._id;
+  const submit = (who, assignmentId, status = 201) =>
+    ok(call(who, "POST", `${S}/${assignmentId}`).field("submissionComments", `by ${who}`).attach("files", Buffer.from(who), "work.txt"), status);
+  const blobsOf = async (grade) => FileModel.find({ _id: { $in: grade.submissionFiles } }).distinct("fileId");
+
+  before(async () => {
+    for (const who of ["classmate", "other"]) f[who] = await newUser(who);
+    await ok(call("classmate", "POST", "/api/courses/:courseId/join"));
+    f.otherCourse = (await ok(call("other", "POST", "/api/courses").send({ title: "asg_other", visibility: "Public", status: "Published" }), 201))._id;
+    f.otherAsg = (await ok(call("other", "POST", `${A}/${f.otherCourse}`).send({ title: "asg_o", total: 1 }), 201))._id;
+    f.subAsg = await newAssignment("asg_sub", today);
+    f.sub = await submit("student", f.subAsg);
+  });
+
+  it("C8: only enrolled students submit; staff, outsiders and other courses' assignments are refused", async () => {
+    expect((await request.agent(server).post(fill(`${S}/${f.subAsg}`))).status).to.equal(401);
+    for (const who of ["outsider", "instructor", "ta"]) await submit(who, f.subAsg, 403);
+    await submit("student", f.otherAsg, 404);
+    await ok(call("student", "GET", `${S}/${VALID}`), 404);
+    expect(await GradeModel.countDocuments({ assignment: f.subAsg })).to.equal(1);
+    expect((await AssignmentModel.findById(f.subAsg)).grades.map(String)).to.deep.equal([f.sub._id]);
+  });
+
+  it("create returns file DTOs, is not late before the due day ends, and a second one -> 409", async () => {
+    expect(f.sub).to.include({ submissionComments: "by student", late: false, student: f.student.id });
+    expect(f.sub.submissionFiles.map((x) => [x.filename, x.url])).to.deep.equal([["work.txt", `/api/files/${f.sub.submissionFiles[0]._id}`]]);
+    await submit("student", f.subAsg, 409);
+    expect((await ok(call("student", "GET", `${S}/${f.subAsg}`)))._id).to.equal(f.sub._id);
+  });
+
+  it("C6: a classmate gets only their own submission and cannot touch another's", async () => {
+    await ok(call("classmate", "GET", `${S}/${f.subAsg}`), 404);
+    const mine = await submit("classmate", f.subAsg);
+    expect((await ok(call("classmate", "GET", `${S}/${f.subAsg}`)))._id).to.equal(mine._id);
+    const theirs = `${S}/${f.subAsg}/${f.sub._id}`;
+    await ok(call("classmate", "PATCH", theirs).send({ submissionComments: "asg_tampered" }), 404);
+    await ok(call("classmate", "DELETE", `${theirs}/${f.sub.submissionFiles[0]._id}`), 404);
+    expect((await GradeModel.findById(f.sub._id)).submissionComments).to.equal("by student");
+  });
+
+  it("submission files: the owner and staff read them, a classmate or outsider does not", async () => {
+    const { url } = f.sub.submissionFiles[0];
+    for (const [who, status] of [["student", 200], ["instructor", 200], ["ta", 200], ["classmate", 403], ["outsider", 403]])
+      expect((await call(who, "GET", url)).status, who).to.equal(status);
+  });
+
+  it("late work is accepted and flagged; with no due date it never is", async () => {
+    expect((await submit("student", await newAssignment("asg_past", "2020-01-01"))).late).to.equal(true);
+    expect((await submit("student", await newAssignment("asg_none", ""))).late).to.equal(false);
+  });
+
+  it("resubmit: same-name files replace, comments can be cleared, and the stamp and late flag are renewed", async () => {
+    const path = `${S}/${f.subAsg}/${f.sub._id}`;
+    const oldBlobs = await blobsOf(await GradeModel.findById(f.sub._id));
+    await ok(call("instructor", "PATCH", `${A}/:courseId/${f.subAsg}`).send({ dueDate: "2020-01-01" }));
+    const res = await ok(call("student", "PATCH", path).field("submissionComments", "").attach("files", Buffer.from("v2"), "work.txt").attach("files", Buffer.from("b"), "b.txt"));
+    expect(res).to.include({ submissionComments: "", late: true });
+    expect(new Date(res.submissionDate)).to.be.above(new Date(f.sub.submissionDate));
+    const files = Object.fromEntries(res.submissionFiles.map((x) => [x.filename, x]));
+    expect(Object.keys(files)).to.have.members(["work.txt", "b.txt"]);
+    expect((await call("student", "GET", files["work.txt"].url).buffer(true)).text).to.equal("v2");
+    expect(await mongoose.connection.db.collection("fs.files").countDocuments({ _id: { $in: oldBlobs } })).to.equal(0);
+    expect((await ok(call("student", "PATCH", path).send({}))).submissionComments).to.equal("");
+    await ok(call("student", "PATCH", path).send({ submissionComments: 5 }), 400);
+
+    f.blobs = await blobsOf(await GradeModel.findById(f.sub._id));
+    await ok(call("student", "DELETE", `${path}/${files["b.txt"]._id}`));
+    await ok(call("student", "DELETE", `${path}/${files["b.txt"]._id}`), 404);
+    const left = await leftovers([]);
+    expect([left.docs, left.blobs]).to.deep.equal([1, 1]);
+    expect((await ok(call("student", "GET", `${S}/${f.subAsg}`))).submissionFiles.map((x) => x.filename)).to.deep.equal(["work.txt"]);
   });
 });

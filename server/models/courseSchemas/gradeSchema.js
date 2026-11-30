@@ -43,6 +43,7 @@ const gradeSchema = new Schema({
   ],
 
   submissionDate: { type: Date, required: true },
+  late: { type: Boolean, default: false }, // submissionDate was after the assignment's dueDate
   feedbackDate: { type: Date, required: true },
 });
 

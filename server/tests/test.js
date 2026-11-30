@@ -1052,9 +1052,8 @@ describe("test announcement", async () => {
 /**
  * assignment router
  */
-// Assignment CRUD: tests/assignments.test.js. Submissions and grades: steps 11b and 11c.
+// Assignment CRUD and submissions: tests/assignments.test.js. Grades: step 11c.
 describe("test assignment", async () => {
-  it("user2 submit for assignment1 ", async () => {});
   it("user1 get all submissions for assignment1", async () => {});
   it("user1 give feedback to a submission for assignment1", async () => {});
   it("user1 delete submissions for assignment1", async () => {});
