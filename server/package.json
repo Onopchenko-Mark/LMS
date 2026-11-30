@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "test": "cross-env NODE_ENV=test mocha tests/test.js tests/boot.test.js tests/errors.test.js tests/sessions.test.js tests/auth.test.js tests/courses.test.js",
+    "test": "cross-env NODE_ENV=test mocha tests/test.js tests/boot.test.js tests/errors.test.js tests/sessions.test.js tests/auth.test.js tests/courses.test.js tests/announcements.test.js",
     "test:security": "cross-env NODE_ENV=test mocha tests/security.test.js",
     "integration": "cross-env NODE_ENV=test node src/index.js",
     "db:reset:test": "cross-env NODE_ENV=test node scripts/reset-test-db.js"
