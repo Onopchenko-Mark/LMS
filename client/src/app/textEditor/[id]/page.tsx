@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import "quill/dist/quill.snow.css";
 import Quill, { Range as QuillRange, Delta } from "quill"; // Import Range as QuillRange and Delta
 import "./TextEditorStyling.css";
+import { CourseRole } from "@/schema/course.types";
+import { documentBackUrl } from "@/utils/courseRole";
 
 const SAVE_INTERVAL = 1000;
 const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
@@ -54,6 +57,8 @@ const TextEditorPage = () => {
   const { id: docId } = useParams<{ id: string }>();
   const [socketConnection, setSocketConnection] = useState<Socket | null>(null);
   const [title, setTitle] = useState<string>("");
+  // From load-document: whether this is the course document or a private note, and where it belongs
+  const [meta, setMeta] = useState<{ kind: "course" | "note"; course: string; role: CourseRole } | null>(null);
 
   const editorRef = useRef<HTMLDivElement | null>(null);
   const quillInstanceRef = useRef<Quill | null>(null);
@@ -112,11 +117,6 @@ const TextEditorPage = () => {
     });
     socket.on("disconnect", (reason) => {
       if (reason === "io server disconnect") window.location.href = "/login";
-    });
-
-    socket.on("document-not-found", () => {
-      alert("Document not found!");
-      window.location.href = "/";
     });
 
     setSocketConnection(socket);
@@ -187,8 +187,12 @@ const TextEditorPage = () => {
       quill.on("selection-change", selectionHandler);
       quill.on("text-change", textHandler);
 
+      // Saved only after an edit (local or received), so a note's "last edited" time means what it says
+      // and a peer still saves edits whose author closed the tab before the next save tick
+      let dirty = false;
       quill.on("text-change", (delta, _, source) => {
         if (source === "user") {
+          dirty = true;
           socketConnection.emit("send-changes", delta);
 
           // sync cursor position on text changes
@@ -218,6 +222,7 @@ const TextEditorPage = () => {
       });
 
       socketConnection.on("receive-changes", (delta) => {
+        dirty = true;
         quill.updateContents(delta);
       });
 
@@ -226,6 +231,7 @@ const TextEditorPage = () => {
         quill.setContents(document.data);
         quill.enable();
         setTitle(document.title);
+        setMeta({ kind: document.kind, course: document.course, role: document.role });
 
         // Send initial cursor position
         const initialRange = quill.getSelection();
@@ -233,8 +239,9 @@ const TextEditorPage = () => {
 
         // Setup auto-save
         saveIntervalRef.current = setInterval(() => {
-          const contents = quill.getContents();
-          socketConnection.emit("save-document", contents);
+          if (!dirty) return;
+          dirty = false;
+          socketConnection.emit("save-document", quill.getContents());
         }, SAVE_INTERVAL);
       });
 
@@ -471,6 +478,11 @@ const TextEditorPage = () => {
   return (
     <div className="max-w-full container documentEditor">
       <div className="documentHeader">
+        {meta && (
+          <Link href={documentBackUrl(meta.course, meta.kind, meta.role)} className="label-sm text-lms-purple-600 hover:underline">
+            {meta.kind === "note" ? "Back to my notes" : "Back to the course"}
+          </Link>
+        )}
         <input
           type="text"
           value={title}

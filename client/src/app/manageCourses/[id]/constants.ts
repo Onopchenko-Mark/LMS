@@ -8,6 +8,7 @@ import {
   GraduationCap as GradesIcon,
   // FlaskConical as ExercisesIcon,
   PersonStanding as MemberIcon,
+  NotebookPen as NotesIcon,
 } from "lucide-react";
 
 export const INSTRUCTOR_COURSE_PAGES: Record<
@@ -64,5 +65,13 @@ export const INSTRUCTOR_COURSE_PAGES: Record<
     url: "/members",
     title: "Course Members",
     description: "Manage the members of your course",
+  },
+  notes: {
+    label: "Notes",
+    Icon: NotesIcon,
+    active: false,
+    url: "/notes",
+    title: "Your Notes",
+    description: "Private study notes for this course",
   },
 } as const;
