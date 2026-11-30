@@ -97,7 +97,7 @@ const CourseInstructorViewContent = ({
     newStatus: "Published" | "Draft" | "Archived"
   ) => {
     if (!courseId) {
-      console.error("Course ID not found.");
+      setStatusUpdateError("Course not loaded yet. Try again.");
       return;
     }
 

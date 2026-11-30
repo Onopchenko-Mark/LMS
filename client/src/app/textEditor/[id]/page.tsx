@@ -342,10 +342,7 @@ const TextEditorPage = () => {
     userCursors?.forEach(({ username, cursorIndex, color }) => {
       try {
         const bounds = quill.getBounds(cursorIndex);
-        if (!bounds) {
-          console.warn("No bounds for cursor index:", cursorIndex);
-          return;
-        }
+        if (!bounds) return;
 
         // Calculate final position with scroll offset
         const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
@@ -381,8 +378,8 @@ const TextEditorPage = () => {
 
         cursorEl.appendChild(label);
         cursorsLayer.appendChild(cursorEl);
-      } catch (error) {
-        console.error("Error rendering cursor:", error);
+      } catch {
+        // Drawing cursors is best effort: skip one Quill cannot place.
       }
     });
   }, [userCursors]);
@@ -468,8 +465,8 @@ const TextEditorPage = () => {
           cursorsLayer.appendChild(cursorEl);
         }
       }
-    } catch (error) {
-      console.error("Error rendering your cursor:", error);
+    } catch {
+      // Drawing cursors is best effort: skip one Quill cannot place.
     }
   }, [
     currentUserCursorIndex,

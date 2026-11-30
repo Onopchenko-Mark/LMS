@@ -164,9 +164,8 @@ export const EditorContextProvider = ({
         const output = data.run.output;
         setOutput(output.trim());
       }
-    } catch (error) {
+    } catch {
       setError("An error occurred while running the code");
-      console.error(error);
     }
     setIsRunning(false);
   };
