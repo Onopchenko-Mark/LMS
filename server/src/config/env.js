@@ -26,4 +26,5 @@ export default function checkEnv() {
     );
     process.exit(1);
   }
+  if (!process.env.PISTON_URL) logger.warn("PISTON_URL is not set: running exercise code is disabled");
 }

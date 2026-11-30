@@ -2,6 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../../../models/courseSchemas/exerciseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
+import { buildProgram, runProgram } from "./runner.service.js";
 
 const EXTENSIONS = { python: ["py"], javascript: ["js", "mjs"], java: ["java"] };
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -28,10 +29,19 @@ export async function list(req, res) {
   res.json(await ExerciseModel.find({ course: req.course._id }, "title description language"));
 }
 
+const isStaff = (req) => req.courseRole === "instructor" || req.courseRole === "ta";
+
 // The hidden tests are for staff only.
 export function get(req, res) {
-  const staff = req.courseRole === "instructor" || req.courseRole === "ta";
-  res.json({ ...req.exercise.toObject(), testingCode: staff ? req.exercise.testingCode : undefined });
+  res.json({ ...req.exercise.toObject(), testingCode: isStaff(req) ? req.exercise.testingCode : undefined });
+}
+
+// Runs the edited file with the stored other one: students their code against the hidden
+// tests, staff also edited tests against the stored starter code.
+export async function run(req, res) {
+  const { code, file } = req.valid.body;
+  if (file === "testingCode" && !isStaff(req)) throw new HttpError(403, "Only staff can run the testing code");
+  res.json(await runProgram(req.exercise.language, buildProgram(req.exercise, file, code)));
 }
 
 // Everything is checked before anything is written, so a failed request creates nothing.
