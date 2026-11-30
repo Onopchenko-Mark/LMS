@@ -14,12 +14,20 @@ export async function assertWeightWithinLimit(course, weight, excludeId = null) 
     throw new HttpError(400, "Total assignment weight cannot exceed 100.");
 }
 
-// Deletes assignments with their submissions (Grade docs), the File records and GridFS blobs of
-// both, and unlinks them from the course.
+// Deletes submissions (Grade docs) matching filter, their File records and GridFS blobs, and
+// unlinks them from their assignments. Returns how many were deleted.
+export async function deleteGrades(filter) {
+  const ids = await GradeModel.find(filter).distinct("_id");
+  await removeFiles(await FileModel.find({ "location.refId": { $in: ids } }, "fileId"));
+  await GradeModel.deleteMany({ _id: { $in: ids } });
+  await AssignmentModel.updateMany({ grades: { $in: ids } }, { $pull: { grades: { $in: ids } } });
+  return ids.length;
+}
+
+// Deletes assignments with their submissions and files, and unlinks them from the course.
 export async function deleteAssignments(course, ids) {
-  const grades = await GradeModel.find({ course, assignment: { $in: ids } }).distinct("_id");
-  await removeFiles(await FileModel.find({ "location.refId": { $in: [...ids, ...grades] } }, "fileId"));
-  await GradeModel.deleteMany({ _id: { $in: grades } });
+  await deleteGrades({ course, assignment: { $in: ids } });
+  await removeFiles(await FileModel.find({ "location.refId": { $in: ids } }, "fileId"));
   await AssignmentModel.deleteMany({ _id: { $in: ids } });
   await CourseModel.updateOne({ _id: course }, { $pull: { assignments: { $in: ids } } });
 }

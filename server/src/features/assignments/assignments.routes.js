@@ -5,7 +5,7 @@ import { upload } from "../../middleware/upload.js";
 import * as assignments from "./assignments.controller.js";
 import { createBody, updateBody } from "./assignments.schemas.js";
 
-// Mounted at /api/assignments before the submit and legacy grades routers; those paths never match these.
+// Mounted at /api/assignments before the submit and grades routers; those paths never match these.
 const router = Router();
 ["courseId", "assignmentId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const multipart = upload({ maxSize: 16 * 1024 * 1024 });

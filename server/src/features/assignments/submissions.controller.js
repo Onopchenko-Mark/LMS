@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
-import { uploadFile, removeFiles, toFileDto } from "../files/files.service.js";
+import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 
 // A submission is a Grade doc. A date-only due date (the UI's <input type="date">) ends at the
 // end of that day anywhere on earth (UTC-12), so nobody is flagged before their local midnight.
@@ -11,10 +11,10 @@ function stamp(grade, { dueDate }) {
   grade.submissionDate = new Date();
   grade.late = grade.submissionDate > Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? `${dueDate}T23:59:59.999-12:00` : dueDate);
 }
-const storeFiles = (req, grade) =>
+export const storeFiles = (req, grade) =>
   Promise.all((req.files ?? []).map((file) => uploadFile(req.user._id, file, { type: "grade", refId: grade._id })));
 
-async function toSubmissionDto(grade) {
+export async function toSubmissionDto(grade) {
   await grade.populate("submissionFiles feedbackFiles");
   return { ...grade.toObject(), submissionFiles: grade.submissionFiles.map(toFileDto), feedbackFiles: grade.feedbackFiles.map(toFileDto) };
 }
@@ -50,12 +50,8 @@ export async function create(req, res) {
 // an existing one replaces it, and the old one is removed only after the save. Stamped again.
 export async function update(req, res) {
   const { submission } = req;
-  const added = await storeFiles(req, submission);
-  const names = added.map((file) => file.filename);
-  const replaced = await FileModel.find({ _id: { $in: submission.submissionFiles }, filename: { $in: names } }, "fileId");
+  const replaced = await mergeFiles(submission.submissionFiles, await storeFiles(req, submission));
   submission.set(req.body);
-  submission.submissionFiles.pull(...replaced.map((file) => file._id));
-  submission.submissionFiles.push(...added.map((file) => file._id));
   stamp(submission, req.assignment);
   await submission.save();
   await removeFiles(replaced);

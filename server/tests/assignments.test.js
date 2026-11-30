@@ -3,7 +3,9 @@
 // weight 0 and empty fields are saved (RC7), and deletes leave no submission, File doc or
 // GridFS blob. Step 11b (submissions): only enrolled students submit (C8), each one reaches only
 // their own submission (C6), late work is accepted and flagged, files are replaced and removed
-// without orphans. Own server: test.js closes the shared one.
+// without orphans. Step 11c (grades): staff list submissions (H8), only the instructor grades,
+// also as multipart and for a student with no submission, and deletes only a former student's
+// submissions in this course (C7) with their files. Own server: test.js closes the shared one.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -241,5 +243,85 @@ describe("submissions", () => {
     const left = await leftovers([]);
     expect([left.docs, left.blobs]).to.deep.equal([1, 1]);
     expect((await ok(call("student", "GET", `${S}/${f.subAsg}`))).submissionFiles.map((x) => x.filename)).to.deep.equal(["work.txt"]);
+  });
+});
+
+describe("grades", () => {
+  const G = `${A}/grades/:courseId`;
+  const grade = (who, submissionId, studentId) => call(who, "PATCH", `${G}/${f.gAsg}/${submissionId}/${studentId}`);
+  const del = (path, status) => ok(call("instructor", "DELETE", A + path), status);
+  const blobsOf = async (filter) => FileModel.find({ "location.refId": { $in: await GradeModel.find(filter).distinct("_id") } }).distinct("fileId");
+
+  before(async () => {
+    f.gAsg = (await create({ title: "asg_g" }))._id; // total 10
+    f.gSub = await ok(call("student", "POST", `${A}/submit/:courseId/${f.gAsg}`).attach("files", Buffer.from("x"), "work.txt"), 201);
+  });
+
+  it("only staff list and only the instructor grades; other courses' assignments -> 404", async () => {
+    expect((await request.agent(server).get(fill(`${G}/${f.gAsg}`))).status).to.equal(401);
+    for (const who of ["student", "outsider"]) await ok(call(who, "GET", `${G}/${f.gAsg}`), 403);
+    for (const who of ["student", "ta", "outsider"]) await ok(grade(who, f.gSub._id, f.student.id).send({ mark: 1 }), 403);
+    await ok(call("ta", "DELETE", `${A}/gradesAll/:courseId/${f.gAsg}`), 403);
+    await ok(call("other", "GET", `${A}/grades/${f.otherCourse}/${f.gAsg}`), 404);
+    await ok(call("other", "DELETE", `${A}/gradesAll/${f.otherCourse}/${f.gAsg}`), 404);
+    expect(await GradeModel.findById(f.gSub._id)).to.include({ mark: -1 });
+  });
+
+  it("H8: staff get every submission with its student and file DTOs", async () => {
+    for (const who of ["instructor", "ta"]) {
+      const list = await ok(call(who, "GET", `${G}/${f.gAsg}`));
+      expect(list.map((s) => [s._id, s.student, s.submissionFiles])).to.deep.equal([
+        [f.gSub._id, { _id: f.student.id, username: "asg_student", email: "asg_student@test.com" }, f.gSub.submissionFiles],
+      ]);
+    }
+  });
+
+  it("feedback as JSON or as multipart with files; the mark is capped by the total", async () => {
+    const mine = () => grade("instructor", f.gSub._id, f.student.id);
+    expect(await ok(mine().send({ feedbackComments: [{ comment: "Nice" }], mark: 8 }))).to.include({ mark: 8 });
+    expect((await ok(mine().send({ mark: 11 }), 400)).message).to.equal("The mark cannot exceed the assignment's total.");
+    await ok(mine().send({ feedbackComments: [{ comment: " " }] }), 400);
+    await ok(mine().field("feedbackComments", "See file").attach("files", Buffer.from("v1"), "fb.txt"));
+    const res = await ok(mine().attach("files", Buffer.from("v2"), "fb.txt"));
+    const seen = await ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`));
+    expect([seen.mark, seen.feedbackComments.map((c) => c.comment)]).to.deep.equal([8, ["See file"]]);
+    expect(seen.feedbackFiles).to.have.length(1).and.deep.equal(res.feedbackFiles);
+    expect((await call("student", "GET", seen.feedbackFiles[0].url).buffer(true)).text).to.equal("v2");
+    expect((await call("classmate", "GET", seen.feedbackFiles[0].url)).status).to.equal(403);
+    expect(await FileModel.countDocuments({ "location.refId": f.gSub._id })).to.equal(2);
+  });
+
+  it("grading a student with no submission creates and links it; a non-student -> 404", async () => {
+    const made = await ok(grade("instructor", VALID, f.classmate.id).field("mark", "5").attach("files", Buffer.from("fb"), "fb.txt"));
+    expect(made).to.include({ mark: 5, student: f.classmate.id, submissionComments: "" });
+    expect((await AssignmentModel.findById(f.gAsg)).grades.map(String)).to.deep.equal([f.gSub._id, made._id]);
+    await ok(call("classmate", "POST", `${A}/submit/:courseId/${f.gAsg}`), 409);
+    await ok(grade("instructor", VALID, f.classmate.id).send({ mark: 1 }), 409);
+    for (const who of ["outsider", "ta"]) await ok(grade("instructor", VALID, f[who].id).send({ mark: 1 }), 404);
+    expect(await GradeModel.countDocuments({ assignment: f.gAsg })).to.equal(2);
+  });
+
+  it("C7: deletes only a former student's submissions in this course, with their files", async () => {
+    await del(`/grades/:courseId/${f.gAsg}/${f.gSub._id}`, 403);
+    await del(`/grades/:courseId/${f.student.id}`, 403);
+    await ok(call("student", "POST", `/api/courses/${f.otherCourse}/join`));
+    await ok(call("student", "POST", `${A}/submit/${f.otherCourse}/${f.otherAsg}`), 201);
+    await ok(call("instructor", "DELETE", "/api/courses/:courseId/students").send({ studentId: f.student.id }));
+    f.blobs = await blobsOf({ course: f.courseId, student: f.student.id });
+    await del(`/grades/:courseId/${f.gAsg}/${f.gSub._id}`);
+    expect((await AssignmentModel.findById(f.gAsg)).grades.map(String)).to.not.include(f.gSub._id);
+    await del(`/grades/:courseId/${f.student.id}`);
+    await del(`/grades/:courseId/${f.student.id}`, 404);
+    const count = (course) => GradeModel.countDocuments({ student: f.student.id, course });
+    expect([await count(f.courseId), await count(f.otherCourse)]).to.deep.equal([0, 1]);
+    expect(await leftovers([])).to.deep.equal({ grades: 0, docs: 0, blobs: 0, chunks: 0 });
+  });
+
+  it("DELETE all of an assignment's submissions leaves nothing", async () => {
+    f.blobs = await blobsOf({ assignment: f.gAsg });
+    expect(f.blobs).to.have.length(1);
+    await del(`/gradesAll/:courseId/${f.gAsg}`);
+    expect(await leftovers([f.gAsg])).to.deep.equal({ grades: 0, docs: 0, blobs: 0, chunks: 0 });
+    expect((await AssignmentModel.findById(f.gAsg)).grades).to.have.length(0);
   });
 });

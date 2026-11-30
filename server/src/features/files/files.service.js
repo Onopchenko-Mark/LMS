@@ -31,6 +31,15 @@ export async function uploadFile(uploadedBy, file, location) {
   return FileModel.create({ filename: file.originalname, uploadedBy, location, fileId: stream.id });
 }
 
+// Adds new File docs to a parent's File id array; one with the name of a listed file replaces it.
+// Returns the replaced files, which the caller removes once the parent is saved.
+export async function mergeFiles(ids, added) {
+  const replaced = await FileModel.find({ _id: { $in: ids }, filename: { $in: added.map((f) => f.filename) } }, "fileId");
+  ids.pull(...replaced.map((f) => f._id));
+  ids.push(...added.map((f) => f._id));
+  return replaced;
+}
+
 // Deletes File documents and their GridFS blobs; a blob that is already gone is fine.
 export async function removeFiles(files) {
   const blobIds = files.map((f) => f.fileId);
