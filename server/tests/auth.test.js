@@ -313,7 +313,7 @@ describe("auth middleware and user secrets", () => {
     for (const n of [1, 2])
       it(`signout user${n}`, async () => {
         await signout(agents[n - 1]);
-        expect((await agents[n - 1].get("/api/session")).body.error).to.equal("User in not authenticated");
+        expect((await agents[n - 1].get("/api/session")).body.message).to.equal("Not signed in");
       });
     it("close agents", () => agents.forEach((agent) => agent.close()));
   });

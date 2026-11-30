@@ -21,7 +21,8 @@ function classify(err) {
 export function errorHandler(err, req, res, next) {
   const [status, message] = classify(err);
   // Never the body, cookies or headers: they can hold passwords and session ids.
-  if (status >= 500) logger.error({ err, method: req.method, path: req.path }, "Unhandled error");
+  // HttpErrors are deliberate (e.g. a 503 the code runner already logged), so only surprises are logged.
+  if (status >= 500 && !(err instanceof HttpError)) logger.error({ err, method: req.method, path: req.path }, "Unhandled error");
   if (res.headersSent) {
     // A legacy double send: the first response is complete, only its end may be held
     // back by express-session's store.touch. Anything else (e.g. a failed file stream)

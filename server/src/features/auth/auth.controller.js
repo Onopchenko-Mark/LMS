@@ -62,7 +62,7 @@ export const getStatus = (req, res) => res.json({ authenticated: Boolean(req.ses
 // from the stored bytes, so older pictures get the right one whatever their file name.
 export async function getSession(req, res) {
   const user = req.session.user && (await UserModel.findById(req.session.user._id).select("+hash"));
-  if (!user) return res.status(401).json({ error: "User in not authenticated" });
+  if (!user) return res.status(401).json({ message: "Not signed in" });
   const picture = await readFile(new URL(user.profilePicture, PROFILES)).catch(() => null);
   const { _id, username, email, about } = user;
   const mime = picture && (await fileTypeFromBuffer(picture))?.mime;
