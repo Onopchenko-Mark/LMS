@@ -33,7 +33,8 @@ const Total = ({ row, format, pick }: { row: GradebookRow; format: (value: numbe
   );
 };
 
-// Staff (instructor and TAs): every enrolled student's marks per graded item, with both totals.
+// Staff (instructor and TAs): every enrolled student's marks per graded item, with both totals;
+// former students with work follow, marked withdrawn.
 const GradebookPage = () => {
   const courseId = useCourseContext().course?._id;
   const [book, setBook] = useState<Gradebook | null>(null);
@@ -53,7 +54,16 @@ const GradebookPage = () => {
     return <LoadingSpinner text="Loading gradebook..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
   const columns: Column<GradebookRow>[] = [
-    { header: "Student", className: "sticky left-0 z-10 bg-lms-white", cell: (row) => <span title={row.email}>{row.username}</span> },
+    {
+      header: "Student",
+      className: "sticky left-0 z-10 bg-lms-white",
+      cell: (row) => (
+        <span title={row.email} className="whitespace-nowrap">
+          {row.username}
+          {row.withdrawn && <span className="label-sm text-lms-black-100"> (withdrawn)</span>}
+        </span>
+      ),
+    },
     ...book.items.map((item, k) => ({
       header: `${item.kind === "quiz" ? "Quiz: " : ""}${item.title} (${item.weight}%)${item.released ? "" : ", not released"}`,
       cell: (row: GradebookRow) => <Mark cell={row.cells[k]} total={item.total} />,

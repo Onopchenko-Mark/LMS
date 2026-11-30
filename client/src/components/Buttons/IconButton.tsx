@@ -52,6 +52,7 @@ type IconButtonProps = {
   onClick?: () => void;
   className?: string;
   ariaLabel?: string; // Accessibility support
+  disabled?: boolean;
 };
 
 const IconButton: React.FC<IconButtonProps> = ({
@@ -59,13 +60,15 @@ const IconButton: React.FC<IconButtonProps> = ({
   onClick,
   className = "",
   ariaLabel,
+  disabled,
 }) => {
   const Icon = iconMap[icon];
 
   return (
     <button
       onClick={onClick}
-      className={`h-fit w-fit p-1.5 bg-white/60 rounded shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:bg-white/80 active:scale-95 button-hover-effect ${className}`}
+      disabled={disabled}
+      className={`h-fit w-fit p-1.5 bg-white/60 rounded shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:bg-white/80 active:scale-95 button-hover-effect disabled:opacity-40 disabled:pointer-events-none ${className}`}
       aria-label={ariaLabel || icon}
     >
       <Icon color="var(--purple-600)" />

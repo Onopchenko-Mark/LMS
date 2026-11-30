@@ -16,7 +16,16 @@ export type GradedItem = {
 export type GradeCell = { mark: number | null; late: boolean; submitted: boolean; status: CellStatus };
 
 // cells follow items; studentTotals counts released marks only, as the student sees them.
-export type GradebookRow = { _id: string; username: string; email: string; cells: GradeCell[]; totals: GradeTotals; studentTotals: GradeTotals };
+// withdrawn: a former student with work in the course (listed after the enrolled ones).
+export type GradebookRow = {
+  _id: string;
+  username: string;
+  email: string;
+  withdrawn: boolean;
+  cells: GradeCell[];
+  totals: GradeTotals;
+  studentTotals: GradeTotals;
+};
 export type Gradebook = { items: GradedItem[]; students: GradebookRow[] };
 
 export type MyGrade = GradedItem & GradeCell & { feedback: boolean };

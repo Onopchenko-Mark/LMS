@@ -20,9 +20,12 @@ import ModuleActivity from "../material/ModuleActivity";
 type ModuleProps = {
   index: number;
   module: Module;
+  // Instructor reordering; undefined disables the button (an end of the list, or a save running)
+  moveUp?: () => void;
+  moveDown?: () => void;
 };
 
-const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
+const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }) => {
   const {
     course,
     role,
@@ -133,6 +136,8 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
           <div className="flex gap-4 items-center ">
             {canEdit && (
               <>
+                <IconButton icon="up" ariaLabel="Move module up" onClick={moveUp} disabled={!moveUp} />
+                <IconButton icon="down" ariaLabel="Move module down" onClick={moveDown} disabled={!moveDown} />
                 <IconButton icon={editMode ? "check" : "edit"} onClick={toggleEditMode} />
                 <IconButton icon={"trash"} onClick={() => setDeletingModule(true)} />
               </>
