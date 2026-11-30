@@ -11,6 +11,7 @@ const mockCourse: Course = {
   description: "This is a test course",
   image: "test.png",
   instructor: {
+    _id: "u0",
     username: "testUser",
     email: "",
     about: "about me section",
@@ -44,11 +45,13 @@ describe("ManageCard", () => {
   it("should render a manage card for a course with students", () => {
     const studentArr: User[] = [
       {
+        _id: "u1",
         username: "testUser1",
         email: "",
         about: "about me section",
       },
       {
+        _id: "u2",
         username: "testUser2",
         email: "",
         about: "about me section",
