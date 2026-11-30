@@ -19,7 +19,7 @@ export async function toSubmissionDto(grade) {
   return { ...grade.toObject(), submissionFiles: grade.submissionFiles.map(toFileDto), feedbackFiles: grade.feedbackFiles.map(toFileDto) };
 }
 
-// Sets req.submission to the caller's own submission to req.assignment; anyone else's is a 404 (C6).
+// Sets req.submission to the caller's own submission to req.assignment; anyone else's is a 404.
 export async function loadOwn(req, res, next) {
   req.submission = await GradeModel.findOne({ _id: req.params.submissionId, assignment: req.assignment._id, student: req.user._id });
   if (!req.submission) throw new HttpError(404, "Submission not found");

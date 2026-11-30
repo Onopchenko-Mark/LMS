@@ -14,7 +14,7 @@ const password = z.string(required).min(8, "Password must be at least 8 characte
 const newEmail = email(missingOr("Invalid email format."));
 
 export const signupBody = z.object({ username, email: newEmail, password });
-// Non-strings such as {$ne: null} are a 400 before any query (RC6).
+// Non-strings such as {$ne: null} are a 400 before any query.
 export const signinBody = z.object({ email: email(CREDENTIALS), password: z.string(CREDENTIALS).min(1, CREDENTIALS) });
 export const profileBody = z.object({
   name: blank(username),

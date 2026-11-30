@@ -17,7 +17,7 @@ function readCode(file, language, label) {
   }
 }
 
-// Sets req.exercise; scoped by the course in the URL (H5).
+// Sets req.exercise; scoped by the course in the URL.
 export async function loadExercise(req, res, next) {
   req.exercise = await ExerciseModel.findOne({ _id: req.params.exerciseId, course: req.course._id });
   if (!req.exercise) throw new HttpError(404, "Exercise not found");

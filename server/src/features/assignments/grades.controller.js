@@ -6,7 +6,7 @@ import { mergeFiles, removeFiles } from "../files/files.service.js";
 import { storeFiles, toSubmissionDto } from "./submissions.controller.js";
 import { deleteGrades } from "./assignments.service.js";
 
-// Every query is scoped by the course in the URL (C7) and, below it, by req.assignment.
+// Every query is scoped by the course in the URL and, below it, by req.assignment.
 const scope = (req) => ({ course: req.course._id, assignment: req.assignment._id });
 
 // A student who left the course may have their submissions deleted; an enrolled one may not.
@@ -15,7 +15,7 @@ function assertLeft(course, student) {
     throw new HttpError(403, "The student is still in this course; their submissions cannot be deleted.");
 }
 
-// Every submission to the assignment, with its student's name and email (staff only) (H8).
+// Every submission to the assignment, with its student's name and email (staff only).
 export async function list(req, res) {
   const grades = await GradeModel.find(scope(req)).populate("student", "username email");
   res.json(await Promise.all(grades.map(toSubmissionDto)));
@@ -49,7 +49,7 @@ export async function remove(req, res) {
   res.json({ message: "Delete submission: success" });
 }
 
-// All of a former student's submissions in this course only (C7).
+// All of a former student's submissions in this course only.
 export async function removeStudent(req, res) {
   assertLeft(req.course, req.params.studentId);
   if (!(await deleteGrades({ course: req.course._id, student: req.params.studentId })))

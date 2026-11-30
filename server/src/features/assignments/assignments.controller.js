@@ -5,7 +5,7 @@ import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 import { assertWeightWithinLimit, deleteAssignments } from "./assignments.service.js";
 
-// `grades` (submission ids) is never populated and goes to staff only (C6).
+// `grades` (submission ids) is never populated and goes to staff only.
 function toAssignmentDto(assignment, role) {
   const { grades, ...dto } = assignment.toObject();
   return { ...dto, files: assignment.files.map(toFileDto), ...(role !== "student" && { grades }) };
@@ -34,7 +34,7 @@ export async function get(req, res) {
   res.json(toAssignmentDto(await req.assignment.populate("files"), req.courseRole));
 }
 
-// Title and weight are checked before anything is written (one response, H8).
+// Title and weight are checked before anything is written (one response).
 export async function create(req, res) {
   const course = req.course._id;
   await assertTitleFree(course, req.body.title);

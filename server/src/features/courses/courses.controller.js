@@ -18,7 +18,7 @@ export function toCourseDto(course, role) {
   return Object.fromEntries(SUMMARY.map((key) => [key, course[key]]));
 }
 
-// Loads the course populated for `role` (named user selects only, C2) and shapes it.
+// Loads the course populated for `role` (named user selects only) and shapes it.
 async function courseView(courseId, role) {
   const users = isStaff(role) ? USER_STAFF : USER_PUBLIC;
   const query = CourseModel.findById(courseId).populate("instructor", users);

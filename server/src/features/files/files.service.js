@@ -5,7 +5,7 @@ import { getGridFSBucket } from "../../config/db.js";
 import { HttpError } from "../../lib/http-error.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 
-// Only these types are shown in the browser; everything else is downloaded (H3).
+// Only these types are shown in the browser; everything else is downloaded.
 const INLINE = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain"]);
 // Source and data files display as plain text; HTML, SVG and XML are downloaded, never rendered.
 const TEXT = /^text\/(?!html)|^application\/(json|javascript|node|toml|vnd\.dart|x-(sh|sql|httpd-php|perl|tex))$/;

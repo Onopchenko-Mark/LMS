@@ -17,7 +17,7 @@ export const createBody = z.object({
   dueDate: fields.dueDate.default(""),
   weight: fields.weight.default(0),
 });
-// Only the keys sent are changed; weight 0 and an empty description or due date are saved (RC7).
+// Only the keys sent are changed; weight 0 and an empty description or due date are saved.
 export const updateBody = z.object(fields).partial();
 
 // Submission create and resubmit: only the comments come from the body; absent = unchanged.

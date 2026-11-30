@@ -65,7 +65,7 @@ export const EditorContextProvider = ({
   }, [originalExercise, exercise, selectedFile]);
 
   // FUNCTIONS
-  // Stable, so the page effect that calls it runs once per exercise (it looped, H7).
+  // Stable, so the page effect that calls it runs once per exercise (it looped).
   const fetchExercise = useCallback(
     async (courseId: string, exerciseId: string) => {
       try {

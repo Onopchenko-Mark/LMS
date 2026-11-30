@@ -6,7 +6,7 @@ const blankTo = (value, schema) => z.preprocess((v) => (v === "" ? value : v), s
 const date = blankTo(null, z.coerce.date().nullable());
 const status = z.enum(["Published", "Draft", "Archived"]);
 
-// The editable fields. Never instructor, students, tas or content arrays (C1, H9).
+// The editable fields. Never instructor, students, tas or content arrays.
 const fields = z.object({
   title: z.string().trim().min(1),
   description: z.string().trim().nullish().transform((v) => v ?? ""),

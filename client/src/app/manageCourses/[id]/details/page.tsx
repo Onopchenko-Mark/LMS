@@ -34,7 +34,7 @@ const EditInfoPage = () => {
 
   const handleFormSubmit = async () => {
     try {
-      // Only the form's fields: a stale copy of the member lists must never be sent back (H9).
+      // Only the form's fields: a stale copy of the member lists must never be sent back.
       const { title, description, price, visibility, difficulty, startDate, endDate } = tempCourse;
       const response = await api.put(`/courses/${tempCourse._id}`, {
         title, description, price, visibility, difficulty, startDate, endDate,
