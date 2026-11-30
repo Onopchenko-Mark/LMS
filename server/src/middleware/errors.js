@@ -1,4 +1,5 @@
 import { HttpError } from "../lib/http-error.js";
+import { logger } from "../lib/logger.js";
 
 export function notFound(req, res) {
   res.status(404).json({ message: "Not found" });
@@ -19,7 +20,8 @@ function classify(err) {
 // Express 5 forwards thrown errors and rejected promises here (it needs all 4 arguments).
 export function errorHandler(err, req, res, next) {
   const [status, message] = classify(err);
-  if (status === 500) console.error(err);
+  // Never the body, cookies or headers: they can hold passwords and session ids.
+  if (status >= 500) logger.error({ err, method: req.method, path: req.path }, "Unhandled error");
   if (res.headersSent) {
     // A legacy double send: the first response is complete, only its end may be held
     // back by express-session's store.touch. Anything else (e.g. a failed file stream)

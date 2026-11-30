@@ -7,7 +7,10 @@ import { expect } from "chai";
 import { request } from "chai-http";
 import { once } from "events";
 import { createServer } from "http";
+import pino from "pino";
 import { createApp } from "../src/app.js";
+import { logger } from "../src/lib/logger.js";
+import { errorHandler } from "../src/middleware/errors.js";
 import { session } from "./setup.js";
 
 const C = "/api/courses/:courseId";
@@ -88,5 +91,19 @@ describe("Express 5 error handling", () => {
   it("unknown /api path -> JSON 404", async () => {
     const res = await agent.get("/api/does-not-exist");
     expect([res.status, res.type, res.body.message]).to.deep.equal([404, "application/json", "Not found"]);
+  });
+
+  it("a 500 logs the error with method and path only; the error keeps name, message, code and stack", () => {
+    const [logged, real] = [[], logger.error];
+    logger.error = (...args) => logged.push(args);
+    const req = { method: "POST", path: "/api/signin", body: { password: "pw" }, headers: { cookie: "sid" } };
+    const err = Object.assign(new Error("boom"), { body: "secret" });
+    try {
+      errorHandler(err, req, { status: () => ({ json() {} }) });
+    } finally {
+      logger.error = real;
+    }
+    expect(logged).to.deep.equal([[{ err, method: "POST", path: "/api/signin" }, "Unhandled error"]]);
+    expect(logger[pino.symbols.serializersSym].err(err)).to.have.all.keys("name", "message", "code", "stack");
   });
 });

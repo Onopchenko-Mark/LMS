@@ -1,3 +1,5 @@
+import { logger } from "../lib/logger.js";
+
 // Fail fast with a clear message when required environment variables are missing.
 export const MONGO_URI_VARS = {
   development: "MONGO_URI_DEV",
@@ -9,7 +11,7 @@ export default function checkEnv() {
   const env = process.env.NODE_ENV || "development";
   const mongoVar = MONGO_URI_VARS[env];
   if (!mongoVar) {
-    console.error(
+    logger.fatal(
       `Invalid NODE_ENV "${env}". Use one of: ${Object.keys(MONGO_URI_VARS).join(", ")}.`
     );
     process.exit(1);
@@ -18,8 +20,8 @@ export default function checkEnv() {
   const required = ["SERVER_PORT", "FRONTEND_URL", "SESSION_SECRET", mongoVar];
   const missing = required.filter((name) => !process.env[name]);
   if (missing.length > 0) {
-    console.error(
-      `Missing required environment variables: ${missing.join(", ")}.\n` +
+    logger.fatal(
+      `Missing required environment variables: ${missing.join(", ")}. ` +
         "Copy server/.env.example to server/.env and fill them in."
     );
     process.exit(1);

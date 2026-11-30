@@ -7,7 +7,7 @@ import { spawn } from "child_process";
 
 const uri = new URL(process.env.MONGO_URI_TEST);
 uri.pathname += "_boot";
-const env = { ...process.env, MONGO_URI_TEST: uri.href, SERVER_PORT: "0" };
+const env = { ...process.env, MONGO_URI_TEST: uri.href, SERVER_PORT: "0", LOG_LEVEL: "info" }; // logs are silent in tests by default
 
 // Runs `node ...args` in server/; `until(out, child)` may stop it early.
 function node(args, { extraEnv, until } = {}) {

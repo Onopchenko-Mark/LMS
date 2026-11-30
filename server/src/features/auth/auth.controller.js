@@ -4,6 +4,7 @@ import { readFile, unlink, writeFile } from "fs/promises";
 import { fileTypeFromBuffer } from "file-type";
 import { UserModel } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
+import { logger } from "../../lib/logger.js";
 import { createSession, destroyOtherSessions, SESSION_COOKIE } from "../../config/session.js";
 import { disconnectSession } from "../documents/documents.socket.js";
 import { google, googleEnabled, googleUser } from "./google.service.js";
@@ -115,7 +116,7 @@ export async function googleCallback(req, res) {
     if (linked) await destroyOtherSessions(req);
     res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     fail();
   }
 }

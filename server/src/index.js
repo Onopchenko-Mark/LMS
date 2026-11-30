@@ -6,13 +6,14 @@ import { connectToDatabase } from "./config/db.js";
 import { createSessionMiddleware } from "./config/session.js";
 import { createApp } from "./app.js";
 import { attachSockets } from "./features/documents/documents.socket.js";
+import { logger } from "./lib/logger.js";
 
 checkEnv();
 const client = await connectToDatabase();
-console.log("MongoDB connected");
+logger.info("MongoDB connected");
 
 const session = createSessionMiddleware(client);
 const http = createServer(createApp({ session }));
 const cors = { origin: process.env.FRONTEND_URL, methods: ["GET", "POST"], credentials: true };
 attachSockets(new Server(http, { cors }), session);
-http.listen(process.env.SERVER_PORT, () => console.log("HTTP server on port %s", http.address().port));
+http.listen(process.env.SERVER_PORT, () => logger.info("HTTP server on port %d", http.address().port));

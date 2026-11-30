@@ -10,6 +10,7 @@ import { createServer } from "http";
 import { createApp } from "../src/app.js";
 import { google } from "../src/features/auth/google.service.js";
 import { UserModel } from "../models/userSchema.js";
+import { logger } from "../src/lib/logger.js";
 import { session } from "./setup.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
@@ -22,14 +23,14 @@ const me = async (agent) => (await agent.get("/api/session")).body.user;
 const ENV = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SERVER_PUBLIC_URL"];
 const savedEnv = Object.fromEntries(ENV.map((key) => [key, process.env[key]]));
 
-// Runs fn with console.error captured; returns fn's result and what it logged.
+// Runs fn with logger.error captured; returns fn's result and what it logged.
 async function captureErrors(fn) {
-  const [logged, real] = [[], console.error];
-  console.error = (err) => logged.push(err);
+  const [logged, real] = [[], logger.error];
+  logger.error = (err) => logged.push(err);
   try {
     return { result: await fn(), logged };
   } finally {
-    console.error = real;
+    logger.error = real;
   }
 }
 

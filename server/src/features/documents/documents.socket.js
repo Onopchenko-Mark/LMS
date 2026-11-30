@@ -2,6 +2,7 @@ import { z, ZodError } from "zod";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { DocumentModel } from "../../../models/documentSchema.js";
 import { getCourseRole } from "../../lib/courseRole.js";
+import { logger } from "../../lib/logger.js";
 import { objectId } from "../../lib/schemas.js";
 import { requireSocketAuth } from "../../middleware/auth.js";
 import * as presence from "./presence.js";
@@ -27,7 +28,7 @@ export function attachSockets(io, session) {
       try {
         await fn(...args);
       } catch (err) {
-        if (!(err instanceof ZodError)) console.error(err);
+        if (!(err instanceof ZodError)) logger.error(err);
         socket.emit("document-error", err instanceof ZodError ? "Invalid request" : "Something went wrong");
       }
     };
