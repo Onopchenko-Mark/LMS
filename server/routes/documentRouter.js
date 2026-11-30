@@ -1,8 +1,10 @@
 import { Router } from "express";
+import { checkObjectId } from "../src/middleware/validate.js";
 import { DocumentModel } from "../models/documentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
 //import { UserModel } from "../models/userSchema.js"; // Import User model
 const router = Router();
+router.param("id", checkObjectId);
 import { v4 as uuidv4 } from "uuid"; // generate unique id
 import isAuthenticated from "./authenticationRouter.js";
 

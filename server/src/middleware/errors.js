@@ -1,0 +1,31 @@
+import { HttpError } from "../lib/http-error.js";
+
+export function notFound(req, res) {
+  res.status(404).json({ message: "Not found" });
+}
+
+// [status, message] for expected errors; a null message keeps err.message.
+function classify(err) {
+  if (err instanceof HttpError) return [err.status, null];
+  if (err.name === "ZodError") return [400, "Invalid input"];
+  if (err.name === "CastError" || err.name === "ValidationError") return [400, null];
+  if (err.code === 11000) return [409, "Already exists"];
+  if (err.code === "LIMIT_FILE_SIZE") return [413, "File too large"];
+  if (err.type === "entity.parse.failed") return [400, "Malformed JSON"];
+  if (err.expose) return [err.status, null]; // other http-errors 4xx: 413 body, 415 charset
+  return [500, "Internal server error"];
+}
+
+// Express 5 forwards thrown errors and rejected promises here (it needs all 4 arguments).
+export function errorHandler(err, req, res, next) {
+  const [status, message] = classify(err);
+  if (status === 500) console.error(err);
+  if (res.headersSent) {
+    // A legacy double send: the first response is complete, only its end may be held
+    // back by express-session's store.touch. Anything else (e.g. a failed file stream)
+    // is a truncated response, so drop the socket.
+    if (err.code !== "ERR_HTTP_HEADERS_SENT" && !res.writableEnded) res.destroy();
+    return;
+  }
+  res.status(status).json({ message: message ?? err.message, issues: err.issues });
+}

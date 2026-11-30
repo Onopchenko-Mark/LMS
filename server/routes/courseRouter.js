@@ -1,10 +1,12 @@
 import { Router } from "express";
+import { checkObjectId } from "../src/middleware/validate.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import Course model
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js"; // Import assignment model
 import { UserModel } from "../models/userSchema.js"; // Import user model
 import { DocumentModel } from "../models/documentSchema.js"; // Import Document model
 
 const router = Router();
+router.param("id", checkObjectId);
 
 // Create a course document (text editor) when a new course is created
 async function createDocumentForCourse(username, courseId) {

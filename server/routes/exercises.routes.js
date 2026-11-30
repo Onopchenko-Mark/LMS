@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { checkObjectId } from "../src/middleware/validate.js";
 import isAuthenticated from "../Middlewares/isAuthenticated.js";
 import multer from "multer";
 import isInstructor from "../Middlewares/isInstructor.js";
@@ -13,6 +14,7 @@ import {
 
 // Router for managing exercises in a course
 const router = Router({ mergeParams: true });
+["courseId", "exerciseId"].forEach((p) => router.param(p, checkObjectId));
 
 const multerUpload = multer({
   storage: multer.memoryStorage(),

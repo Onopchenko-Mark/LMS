@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { checkObjectId } from "../src/middleware/validate.js";
 import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
@@ -10,6 +11,7 @@ import multer from "multer";
 import mongoose from "mongoose";
 
 const router = Router();
+["courseId", "moduleId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
 const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time

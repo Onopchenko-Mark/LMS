@@ -1,9 +1,11 @@
 import { Router } from "express";
+import { checkObjectId } from "../src/middleware/validate.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
 import isAuthenticated from "./authenticationRouter.js";
 
 const router = Router();
+["courseId", "announcementId"].forEach((p) => router.param(p, checkObjectId));
 
 // Check if course exists in db, given that courseId is given
 async function courseExists(req, res, next) {
