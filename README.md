@@ -28,7 +28,7 @@ docker compose up --build
 Open http://localhost:3000. The API runs on http://localhost:8080 and MongoDB on localhost:27017 (data is kept in the `mongo-data` volume).
 
 ### Without Docker
-Requires Node.js 20+ and a MongoDB instance (for example `docker compose up -d mongo`).
+Requires Node.js 22+ (CI and the Docker images use 24) and a MongoDB instance (for example `docker compose up -d mongo`).
 ```sh
 cp server/.env.example server/.env   # set SESSION_SECRET
 cp client/.env.example client/.env
