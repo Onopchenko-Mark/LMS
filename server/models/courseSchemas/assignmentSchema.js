@@ -15,6 +15,7 @@ const assignmentSchema = new Schema({
 
   total: { type: Number, required: true },
   weight: { type: Number, max: 100, min: 0, default: 0 },
+  released: { type: Boolean, default: false }, // students see marks and feedback only once released
   files: [
     {
       type: Schema.Types.ObjectId,

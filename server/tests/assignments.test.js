@@ -8,6 +8,8 @@
 // submissions in this course (C7) with their files. Phase 3 step 1b: due dates are Dates (a
 // date-only one ends at 23:59:59.999 UTC-12), late flags follow due date changes, a graded
 // submission is locked, one submission per student (unique index), and the migration script.
+// Phase 3 step 2: staff release grades per assignment; until then the student sees no mark or
+// feedback and cannot fetch feedback files.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -342,6 +344,7 @@ describe("migrate-due-dates script", function () {
 
 describe("grades", () => {
   const G = `${A}/grades/:courseId`;
+  const FEEDBACK = ["mark", "feedbackComments", "feedbackFiles", "feedbackDate"];
   const grade = (who, submissionId, studentId) => call(who, "PATCH", `${G}/${f.gAsg}/${submissionId}/${studentId}`);
   const del = (path, status) => ok(call("instructor", "DELETE", A + path), status);
   const blobsOf = async (filter) => FileModel.find({ "location.refId": { $in: await GradeModel.find(filter).distinct("_id") } }).distinct("fileId");
@@ -393,12 +396,36 @@ describe("grades", () => {
     await ok(mine().send({ feedbackComments: [{ comment: " " }] }), 400);
     await ok(mine().field("feedbackComments", "See file").attach("files", Buffer.from("v1"), "fb.txt"));
     const res = await ok(mine().attach("files", Buffer.from("v2"), "fb.txt"));
-    const seen = await ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`));
+    f.fbUrl = res.feedbackFiles[0].url;
+    const own = () => ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`));
+    expect((await ok(call("student", "GET", `${A}/:courseId/${f.gAsg}`))).released).to.equal(false);
+    expect(await own()).to.include({ _id: f.gSub._id, locked: true }).and.not.have.any.keys(...FEEDBACK);
+    expect((await call("student", "GET", f.fbUrl)).status).to.equal(404);
+    expect((await call("student", "GET", f.gSub.submissionFiles[0].url)).status).to.equal(200);
+    await ok(call("instructor", "PATCH", `${A}/:courseId/${f.gAsg}/release`).send({ released: true }));
+    const seen = await own();
     expect([seen.mark, seen.feedbackComments.map((c) => c.comment)]).to.deep.equal([8, ["See file"]]);
     expect(seen.feedbackFiles).to.have.length(1).and.deep.equal(res.feedbackFiles);
     expect((await call("student", "GET", seen.feedbackFiles[0].url).buffer(true)).text).to.equal("v2");
     expect((await call("classmate", "GET", seen.feedbackFiles[0].url)).status).to.equal(403);
     expect(await FileModel.countDocuments({ "location.refId": f.gSub._id })).to.equal(2);
+  });
+
+  it("grade release: only staff toggle it; unreleasing hides the mark and feedback again", async () => {
+    const path = `${A}/:courseId/${f.gAsg}/release`;
+    expect((await request.agent(server).patch(fill(path)).send({ released: false })).status).to.equal(401);
+    for (const who of ["student", "outsider"]) await ok(call(who, "PATCH", path).send({ released: false }), 403);
+    await ok(call("other", "PATCH", `${A}/${f.otherCourse}/${f.gAsg}/release`).send({ released: false }), 404);
+    expect((await ok(call("ta", "PATCH", path).send({ released: "no" }), 400)).message).to.equal("Send released as true or false.");
+    expect((await ok(call("student", "GET", `${A}/:courseId/${f.gAsg}`))).released).to.equal(true);
+    expect((await ok(call("ta", "PATCH", path).send({ released: false }))).released).to.equal(false);
+    const own = await ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`));
+    expect(own).to.include({ locked: true, late: false }).and.not.have.any.keys(...FEEDBACK);
+    expect((await call("student", "GET", f.fbUrl)).status).to.equal(404);
+    expect((await ok(call("ta", "GET", `${G}/${f.gAsg}`)))[0]).to.include({ mark: 8 });
+    expect((await ok(call("instructor", "PATCH", path).send({ released: true }))).released).to.equal(true);
+    expect((await ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`))).mark).to.equal(8);
+    expect((await call("student", "GET", f.fbUrl)).status).to.equal(200);
   });
 
   it("grading a student with no submission creates and links it; a non-student -> 404", async () => {

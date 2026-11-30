@@ -56,6 +56,13 @@ export async function update(req, res) {
   res.json(req.assignment);
 }
 
+// Releases (or withdraws) the assignment's marks and feedback to its students.
+export async function release(req, res) {
+  req.assignment.released = req.body.released;
+  await req.assignment.save();
+  res.json(toAssignmentDto(await req.assignment.populate("files"), req.courseRole));
+}
+
 // Adds files; one with the name of an existing assignment file replaces it. The new files are
 // stored and linked before the old ones are removed, so a failed upload keeps the old versions.
 export async function addFiles(req, res) {

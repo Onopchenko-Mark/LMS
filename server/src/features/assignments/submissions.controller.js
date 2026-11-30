@@ -18,6 +18,15 @@ export async function toSubmissionDto(grade) {
   return { ...grade.toObject(), submissionFiles: grade.submissionFiles.map(toFileDto), feedbackFiles: grade.feedbackFiles.map(toFileDto) };
 }
 
+// The student's own submission: `locked` once graded (loadOwn refuses changes). Until the
+// assignment is released it has no mark or feedback, so it reads as submitted.
+const FEEDBACK = ["mark", "feedbackComments", "feedbackFiles", "feedbackDate"];
+async function toOwnDto(grade, { released }) {
+  const dto = { ...(await toSubmissionDto(grade)), locked: grade.mark !== -1 };
+  if (!released) FEEDBACK.forEach((key) => delete dto[key]);
+  return dto;
+}
+
 // Sets req.submission to the caller's own submission to req.assignment; anyone else's is a 404.
 // A graded submission (mark set) is locked: 409.
 export async function loadOwn(req, res, next) {
@@ -30,7 +39,7 @@ export async function loadOwn(req, res, next) {
 export async function get(req, res) {
   const grade = await GradeModel.findOne({ assignment: req.assignment._id, student: req.user._id });
   if (!grade) throw new HttpError(404, "No submission for this assignment");
-  res.json(await toSubmissionDto(grade));
+  res.json(await toOwnDto(grade, req.assignment));
 }
 
 // One submission per student and assignment; later changes go through PATCH.
@@ -44,7 +53,7 @@ export async function create(req, res) {
   grade.submissionFiles = (await storeFiles(req, grade)).map((file) => file._id);
   await grade.save();
   await AssignmentModel.updateOne({ _id: assignment._id }, { $push: { grades: grade._id } });
-  res.status(201).json(await toSubmissionDto(grade));
+  res.status(201).json(await toOwnDto(grade, assignment));
 }
 
 // Resubmission: comments (an empty string clears them) and added files; a file with the name of
@@ -56,7 +65,7 @@ export async function update(req, res) {
   stamp(submission, req.assignment);
   await submission.save();
   await removeFiles(replaced);
-  res.json(await toSubmissionDto(submission));
+  res.json(await toOwnDto(submission, req.assignment));
 }
 
 // :fileId is the File document id (toFileDto's _id).
