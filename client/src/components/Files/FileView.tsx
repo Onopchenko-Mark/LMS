@@ -8,7 +8,9 @@ type FileViewProps = {
 };
 
 const FileView = ({ file, setIsViewing }: FileViewProps) => {
-  const { isPlainText, isImage, isPDF } = getFileType(file);
+  // The server sends the type it serves the file as: only text/plain and PDF open in the frame.
+  const inFrame = ["text/plain", "application/pdf"].includes(file.contentType);
+  const isImage = file.contentType.startsWith("image/");
   const fileUrl = `${process.env.NEXT_PUBLIC_SERVER_URL}${file.url}`;
 
   return (
@@ -31,7 +33,7 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
         <div className="label text-lms-purple-600">Back to Course</div>
       </div>
 
-      {isPlainText || isPDF ? (
+      {inFrame ? (
         <iframe
           src={fileUrl}
           width="100%"
@@ -47,6 +49,7 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
           <Image
             src={fileUrl}
             alt={file.filename}
+            unoptimized // the optimizer fetches without the user's cookie (and cannot reach the API in Docker)
             width={1200}
             height={800}
             className="max-w-[90%] max-h-[80vh] object-contain"
@@ -54,65 +57,17 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
           />
         </div>
       ) : (
-        <p>Unsupported file type</p>
+        <div className="w-full h-full flex justify-center items-center">
+          <a
+            href={fileUrl}
+            className="text-white p-4 bg-white/40 rounded shadow-medium border border-white/80 backdrop-blur-lg underline"
+          >
+            Download {file.filename}
+          </a>
+        </div>
       )}
     </div>
   );
 };
 
 export default FileView;
-
-// UTILITIES
-// Define common file type categories by extension
-const textExtensions = [
-  "txt",
-  "md",
-  "json",
-  "csv",
-  "html",
-  "css",
-  "js",
-  "ts",
-  "jsx",
-  "tsx",
-];
-const imageExtensions = [
-  "jpg",
-  "jpeg",
-  "png",
-  "gif",
-  "webp",
-  "svg",
-  "bmp",
-  "tiff",
-  "ico",
-];
-const documentExtensions = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"];
-const videoExtensions = ["mp4", "webm", "mov", "avi", "mkv"];
-const audioExtensions = ["mp3", "wav", "ogg", "flac", "m4a"];
-
-/**
- * Determines the file type based on content type and extension.
- */
-const getFileType = (file: File) => {
-  const fileExtension = file.filename.split(".").pop()?.toLowerCase() || "";
-
-  return {
-    isPlainText:
-      file.contentType.startsWith("text/") ||
-      textExtensions.includes(fileExtension) ||
-      file.contentType === "application/json",
-    isImage:
-      file.contentType.startsWith("image/") ||
-      imageExtensions.includes(fileExtension),
-    isPDF: file.contentType === "application/pdf" || fileExtension === "pdf",
-    isVideo:
-      file.contentType.startsWith("video/") ||
-      videoExtensions.includes(fileExtension),
-    isAudio:
-      file.contentType.startsWith("audio/") ||
-      audioExtensions.includes(fileExtension),
-    isDocument:
-      documentExtensions.includes(fileExtension) && fileExtension !== "pdf",
-  };
-};

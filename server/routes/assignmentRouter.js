@@ -6,6 +6,7 @@ import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
 import { getGridFSBucket } from "../src/config/db.js";
+import { toFileDto } from "../src/features/files/files.service.js";
 import multer from "multer";
 import mongoose from "mongoose";
 import mime from "mime-types";
@@ -14,7 +15,7 @@ import { fileTypeFromBuffer } from "file-type";
 const router = Router();
 ["courseId", "assignmentId", "fileId", "submissionId", "studentId"].forEach((p) => router.param(p, checkObjectId));
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 }, defParamCharset: "utf8" }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time
 
 const handleFileUpload = (req, res, next) => {
@@ -377,90 +378,6 @@ router.post(
   }
 );
 
-// GET: file for displaying
-router.get("/files/view/:fileId", async (req, res) => {
-  const { fileId } = req.params;
-  const bucket = getGridFSBucket();
-
-  try {
-    // Stream file from GridFS
-    const stream = bucket.openDownloadStream(
-      new mongoose.Types.ObjectId(fileId)
-    );
-
-    const file = await bucket
-      .find({ _id: new mongoose.Types.ObjectId(fileId) })
-      .next();
-    if (!file || file.length === 0) {
-      return res
-        .status(404)
-        .json({ message: `View: File not found: ${fileId}` });
-    }
-
-    const contentType = file.metadata.contentType;
-
-    // Set content-type and content-disposition for inline viewing
-    res.set("Content-Type", contentType);
-    res.set("Content-Disposition", "inline");
-
-    // console.log("---", fileId);
-
-    stream.on("error", () =>
-      res.status(404).json({ message: "File not found in GridFS" })
-    );
-    stream.pipe(res);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error retrieving file" });
-  }
-});
-
-// GET: file for downloading
-router.get("/files/download/:fileId", async (req, res) => {
-  const { fileId } = req.params;
-  const bucket = getGridFSBucket();
-
-  try {
-    // Convert fileId to ObjectId
-    const fileObjectId = new mongoose.Types.ObjectId(fileId);
-
-    // Find the file in GridFS
-    const file = await bucket.find({ _id: fileObjectId }).toArray();
-
-    if (!file || file.length === 0) {
-      return res.status(404).json({ message: "Download: File not found" });
-    }
-
-    const fileMetadata = file[0]; // Get the first (and only) file object
-
-    // Set the appropriate headers for downloading the file
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${fileMetadata.filename}`
-    );
-    res.setHeader(
-      "Content-Type",
-      fileMetadata.metadata.contentType || "application/octet-stream"
-    );
-    res.setHeader("Content-Length", fileMetadata.length);
-
-    // Create a readable stream to send the file as a download
-    const downloadStream = bucket.openDownloadStream(fileMetadata._id);
-
-    // Pipe the stream to the response
-    downloadStream.pipe(res);
-
-    // Handle stream errors
-    downloadStream.on("error", (error) => {
-      console.error(error);
-      res.status(500).json({ message: "Error streaming the file" });
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error retrieving file" });
-  }
-});
-
 // GET: Get a single assignment by ID within a course
 router.get(
   "/:courseId/:assignmentId",
@@ -482,29 +399,7 @@ router.get(
         return res.status(404).json({ message: "Assignment not found" });
       }
 
-      // Convert files to URLs
-      const assignWithFiles = {
-        ...assignment.toObject(),
-        files: await Promise.all(
-          assignment.files.map(async (file) => {
-            // Fetch the GridFS file document using fileId
-            const gridFSFile = await mongoose.connection.db
-              .collection("fs.files")
-              .findOne({ _id: file.fileId });
-
-            return {
-              _id: file._id,
-              fileId: file.fileId,
-              filename: gridFSFile.filename, // The filename from GridFS
-              contentType: gridFSFile.metadata.contentType,
-              url: `/api/assignments/files/view/${file.fileId}`,
-              // url: `/api/assignments/files/download/${file.fileId}`
-            };
-          })
-        ),
-      };
-
-      return res.status(200).json(assignWithFiles);
+      return res.status(200).json({ ...assignment.toObject(), files: assignment.files.map(toFileDto) });
     } catch (error) {
       console.error(error);
       return res.status(500).json({ message: "Error retrieving assignment" });
@@ -531,38 +426,9 @@ router.get(
           .status(404)
           .json({ message: "Get all: cannot find any assignments" });
 
-      const assignWithFiles = await Promise.all(
-        assignment.map(async (assignm) => {
-          const filesWithData = await Promise.all(
-            assignm.files
-              ? assignm.files.map(async (file) => {
-                  const gridFSFile = await mongoose.connection.db
-                    .collection("fs.files")
-                    .findOne({ _id: file.fileId });
-
-                  return {
-                    _id: file._id,
-                    fileId: file.fileId,
-                    filename: gridFSFile.filename, // The filename from GridFS
-                    contentType: gridFSFile.metadata.contentType,
-                    url: `/api/assignments/files/view/${file.fileId}`,
-                    // url: `/api/assignments/files/download/${file.fileId}`
-                  };
-                })
-              : []
-          );
-
-          // console.log(filesWithData);
-
-          // Return the assignment with the file details included
-          return {
-            ...assignm.toObject(),
-            files: filesWithData, // Add the file data (with GridFS details) to the assignment
-          };
-        })
-      );
-
-      return res.status(200).json(assignWithFiles);
+      return res
+        .status(200)
+        .json(assignment.map((assignm) => ({ ...assignm.toObject(), files: assignm.files.map(toFileDto) })));
     } catch (error) {
       console.error(error);
       return res
@@ -1053,44 +919,10 @@ router.get(
         });
       }
 
-      //submission files
-      const submissionFilesWithData = await Promise.all(
-        grade.submissionFiles.map(async (file) => {
-          const gridFSFile = await mongoose.connection.db
-            .collection("fs.files")
-            .findOne({ _id: file.fileId });
-
-          return {
-            _id: file._id,
-            fileId: file.fileId,
-            filename: gridFSFile.filename,
-            contentType: gridFSFile.metadata.contentType,
-            url: `/api/assignments/files/view/${file.fileId}`,
-          };
-        })
-      );
-
-      //feedback files
-      const feedbackFilesWithData = await Promise.all(
-        grade.feedbackFiles.map(async (file) => {
-          const gridFSFile = await mongoose.connection.db
-            .collection("fs.files")
-            .findOne({ _id: file.fileId });
-
-          return {
-            _id: file._id,
-            fileId: file.fileId,
-            filename: gridFSFile.filename,
-            contentType: gridFSFile.metadata.contentType,
-            url: `/api/assignments/files/view/${file.fileId}`,
-          };
-        })
-      );
-
       return res.status(200).json({
         ...grade.toObject(),
-        submissionFiles: submissionFilesWithData,
-        feedbackFiles: feedbackFilesWithData,
+        submissionFiles: grade.submissionFiles.map(toFileDto),
+        feedbackFiles: grade.feedbackFiles.map(toFileDto),
       });
     } catch (error) {
       console.error(error);
@@ -1144,55 +976,14 @@ router.get(
           .json({ message: "Get grades: no grades found for this assignment" });
       }
 
-      // Process submission files in grades
-      const gradesWithFiles = await Promise.all(
-        assignment.grades.map(async (grade) => {
-          const filesWithData = await Promise.all(
-            grade.submissionFiles.map(async (file) => {
-              const gridFSFile = await mongoose.connection.db
-                .collection("fs.files")
-                .findOne({ _id: file.fileId });
-
-              return {
-                _id: file._id,
-                fileId: file.fileId,
-                filename: gridFSFile?.filename || "Unknown",
-                contentType:
-                  gridFSFile?.metadata?.contentType ||
-                  "application/octet-stream",
-                url: `/api/assignments/files/view/${file.fileId}`,
-              };
-            })
-          );
-
-          // Process feedback files
-          const feedbackFilesWithData = await Promise.all(
-            grade.feedbackFiles.map(async (file) => {
-              const gridFSFile = await mongoose.connection.db
-                .collection("fs.files")
-                .findOne({ _id: file.fileId });
-
-              return {
-                _id: file._id,
-                fileId: file.fileId,
-                filename: gridFSFile?.filename || "Unknown",
-                contentType:
-                  gridFSFile?.metadata?.contentType ||
-                  "application/octet-stream",
-                url: `/api/assignments/files/view/${file.fileId}`,
-              };
-            })
-          );
-
-          return {
-            ...grade.toObject(),
-            submissionFiles: filesWithData,
-            feedbackFiles: feedbackFilesWithData,
-          };
-        })
+      // The populated grades: assignment.grades holds bare ids (H8)
+      return res.status(200).json(
+        grades.map((grade) => ({
+          ...grade.toObject(),
+          submissionFiles: grade.submissionFiles.map(toFileDto),
+          feedbackFiles: grade.feedbackFiles.map(toFileDto),
+        }))
       );
-
-      return res.status(200).json(gradesWithFiles);
     } catch (error) {
       console.error(error);
       return res

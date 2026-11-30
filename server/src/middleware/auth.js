@@ -15,7 +15,8 @@ export const requireAuth = (message = "Unauthorized: Please sign in.") => (req, 
   next();
 };
 
-async function attachCourse(req, courseId, notFound = "Course not found") {
+// Sets req.course and req.courseRole; also used by loaders outside this file (files).
+export async function attachCourse(req, courseId, notFound = "Course not found") {
   req.course = await CourseModel.findById(courseId, "instructor tas students visibility status");
   if (!req.course) throw new HttpError(404, notFound);
   req.courseRole = getCourseRole(req.course, req.user?._id);

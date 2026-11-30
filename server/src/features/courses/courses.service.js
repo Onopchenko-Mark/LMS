@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../../../models/courseSchemas/announcementSchema.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
@@ -7,6 +6,7 @@ import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
 import { DocumentModel } from "../../../models/documentSchema.js";
+import { removeFiles } from "../files/files.service.js";
 
 const CHILDREN = [AnnouncementModel, AssignmentModel, ExerciseModel, GradeModel, ModuleModel];
 
@@ -17,12 +17,8 @@ export async function deleteCourse(courseId) {
     [AssignmentModel, GradeModel, ModuleModel].map((Model) => Model.find({ course: courseId }).distinct("_id"))
   );
   const files = await FileModel.find({ "location.refId": { $in: [...assignments, ...grades, ...modules] } }, "fileId").lean();
-  const blobIds = files.map((f) => f.fileId);
-  const db = mongoose.connection.db;
   await Promise.all([
-    db.collection("fs.files").deleteMany({ _id: { $in: blobIds } }),
-    db.collection("fs.chunks").deleteMany({ files_id: { $in: blobIds } }),
-    FileModel.deleteMany({ _id: { $in: files.map((f) => f._id) } }),
+    removeFiles(files),
     DocumentModel.deleteOne({ _id: String(courseId) }),
     ...CHILDREN.map((Model) => Model.deleteMany({ course: courseId })),
   ]);

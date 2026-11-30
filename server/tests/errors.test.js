@@ -21,11 +21,11 @@ const ROUTES = [
   "GET /api/announcements/:announcementId", "PATCH /api/announcements/:announcementId",
   "DELETE /api/announcements/:announcementId",
   "POST /api/documents/:id", "DELETE /api/documents/:id",
+  "GET /api/files/:fileId",
   ...["modules", "assignments"].flatMap((area) => {
     const child = area === "modules" ? ":moduleId" : ":assignmentId";
     return [
       `POST /api/${area}/:courseId`, `GET /api/${area}/:courseId`, `DELETE /api/${area}/:courseId`,
-      `GET /api/${area}/files/view/:fileId`, `GET /api/${area}/files/download/:fileId`,
       `GET /api/${area}/:courseId/${child}`, `PATCH /api/${area}/:courseId/${child}`,
       `DELETE /api/${area}/:courseId/${child}`, `PATCH /api/${area}/editFiles/:courseId/${child}`,
       `DELETE /api/${area}/editFiles/:courseId/${child}/:fileId`,

@@ -4,6 +4,7 @@ import { notFound, errorHandler } from "./middleware/errors.js";
 import authRouter from "./features/auth/auth.routes.js";
 import courseRouter from "./features/courses/courses.routes.js";
 import announcementRouter from "./features/announcements/announcements.routes.js";
+import fileRouter from "./features/files/files.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import documentRouter from "../routes/documentRouter.js";
 import moduleRouter from "../routes/moduleRouter.js";
@@ -29,6 +30,7 @@ export function createApp({ session }) {
   app.use("/api/courses", courseRouter);
   app.use("/api/auth", authenticationRouter);
   app.use("/api/announcements", announcementRouter);
+  app.use("/api/files", fileRouter);
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
   app.use(exerciseRoutes);

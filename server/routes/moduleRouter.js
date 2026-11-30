@@ -5,15 +5,13 @@ import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { getGridFSBucket } from "../src/config/db.js";
 import isAuthenticated from "../Middlewares/isAuthenticated.js";
-import { getFileFromGridFS } from "../controllers/file.controller.js";
-import uploadFile from "../utils/uploadFileToGridFS.js";
+import { uploadFile, removeFiles, toFileDto } from "../src/features/files/files.service.js";
 import multer from "multer";
-import mongoose from "mongoose";
 
 const router = Router();
 ["courseId", "moduleId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const storage = multer.memoryStorage(); // temp storage in memory for buffering
-const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 } }) //limit to 16MB per file
+const upload = multer({ storage, limits: { fileSize: 16 * 1024 * 1024 }, defParamCharset: "utf8" }) //limit to 16MB per file
   .array("files", 5); // limit to 5 files at a time
 
 const handleFileUpload = (req, res, next) => {
@@ -21,7 +19,7 @@ const handleFileUpload = (req, res, next) => {
     upload(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         const errorMessages = {
-          LIMIT_FILE_SIZE: "A file exceeds the 10MB size limit.",
+          LIMIT_FILE_SIZE: "A file exceeds the 16MB size limit.",
           LIMIT_UNEXPECTED_FILE: "Too many files uploaded: max 5.",
         };
         return res.status(400).json({
@@ -153,12 +151,12 @@ router.post(
       if (req.files) {
         for (const file of req.files) {
           // Uploads and saves the file to GridFS
-          const fileId = await uploadFile(req.session.user._id, file, {
+          const { _id } = await uploadFile(req.session.user._id, file, {
             type: "module",
             refId: module._id,
           });
 
-          moduleFiles.push(fileId);
+          moduleFiles.push(_id);
         }
 
         module.files = moduleFiles;
@@ -175,90 +173,6 @@ router.post(
     }
   }
 );
-
-// GET: file for displaying
-router.get("/files/view/:fileId", async (req, res) => {
-  const { fileId } = req.params;
-  const bucket = getGridFSBucket();
-
-  try {
-    // Stream file from GridFS
-    const stream = bucket.openDownloadStream(
-      new mongoose.Types.ObjectId(fileId)
-    );
-
-    const file = await bucket
-      .find({ _id: new mongoose.Types.ObjectId(fileId) })
-      .next();
-    if (!file || file.length === 0) {
-      return res
-        .status(404)
-        .json({ message: `View: File not found: ${fileId}` });
-    }
-
-    const contentType = file.metadata.contentType;
-
-    // Set content-type and content-disposition for inline viewing
-    res.set("Content-Type", contentType);
-    res.set("Content-Disposition", "inline");
-
-    // console.log("---", fileId);
-
-    stream.on("error", () =>
-      res.status(404).json({ message: "File not found in GridFS" })
-    );
-    stream.pipe(res);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error retrieving file" });
-  }
-});
-
-// GET: file for downloading
-router.get("/files/download/:fileId", async (req, res) => {
-  const { fileId } = req.params;
-  const bucket = getGridFSBucket();
-
-  try {
-    // Convert fileId to ObjectId
-    const fileObjectId = new mongoose.Types.ObjectId(fileId);
-
-    // Find the file in GridFS
-    const file = await bucket.find({ _id: fileObjectId }).toArray();
-
-    if (!file || file.length === 0) {
-      return res.status(404).json({ message: "Download: File not found" });
-    }
-
-    const fileMetadata = file[0]; // Get the first (and only) file object
-
-    // Set the appropriate headers for downloading the file
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${fileMetadata.filename}`
-    );
-    res.setHeader(
-      "Content-Type",
-      fileMetadata.metadata.contentType || "application/octet-stream"
-    );
-    res.setHeader("Content-Length", fileMetadata.length);
-
-    // Create a readable stream to send the file as a download
-    const downloadStream = bucket.openDownloadStream(fileMetadata._id);
-
-    // Pipe the stream to the response
-    downloadStream.pipe(res);
-
-    // Handle stream errors
-    downloadStream.on("error", (error) => {
-      console.error(error);
-      res.status(500).json({ message: "Error streaming the file" });
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error retrieving file" });
-  }
-});
 
 // GET: Get a single module by ID within a course
 router.get(
@@ -285,15 +199,7 @@ router.get(
         return res.status(404).json({ message: "Module not found" });
       }
 
-      // Convert files to URLs
-      const moduleWithFileUrls = {
-        ...module.toObject(),
-        files: await Promise.all(
-          module.files.map(async (file) => await getFileFromGridFS(file.fileId))
-        ),
-      };
-
-      return res.status(200).json(moduleWithFileUrls);
+      return res.status(200).json({ ...module.toObject(), files: module.files.map(toFileDto) });
     } catch (error) {
       console.error(error);
       return res.status(500).json({ message: "Error retrieving module" });
@@ -323,23 +229,9 @@ router.get(
           .status(404)
           .json({ message: "Get all: cannot find any modules" });
 
-      const modulesWithFiles = await Promise.all(
-        modules.map(async (module) => {
-          const filesWithData = await Promise.all(
-            module.files.map(
-              async (file) => await getFileFromGridFS(file.fileId)
-            )
-          );
-
-          // Return the module with the file details included
-          return {
-            ...module.toObject(),
-            files: filesWithData, // Add the file data (with GridFS details) to the module
-          };
-        })
-      );
-
-      return res.status(200).json(modulesWithFiles);
+      return res
+        .status(200)
+        .json(modules.map((module) => ({ ...module.toObject(), files: module.files.map(toFileDto) })));
     } catch (error) {
       console.error(error);
       return res.status(500).json({ message: "Error retrieving modules" });
@@ -424,24 +316,20 @@ router.patch(
           "location.refId": moduleId, // Ensure it's within the same module
         });
 
-        // If file with the same name exists, replace it
-        if (existingFile) {
-          // console.log("---dupe file found");
-          await bucket.delete(existingFile.fileId);
-
-          module.files = module.files.filter(
-            (fileId) => !fileId.equals(existingFile._id)
-          );
-
-          await FileModel.deleteOne({ _id: existingFile._id });
-        }
-
-        // Uploads and saves the file to GridFS
-        const fileId = await uploadFile(req.session.user._id, file, {
+        // Upload first so a failed upload keeps the old version
+        const { _id } = await uploadFile(req.session.user._id, file, {
           type: "module",
           refId: module._id,
         });
-        module.files.push(fileId);
+
+        // If file with the same name exists, replace it
+        if (existingFile) {
+          module.files = module.files.filter(
+            (fileId) => !fileId.equals(existingFile._id)
+          );
+          await removeFiles([existingFile]);
+        }
+        module.files.push(_id);
       }
 
       await module.save();
@@ -463,8 +351,8 @@ router.delete(
     const { courseId, moduleId, fileId } = req.params;
 
     try {
-      // Find the file in the FileModel using the fileId
-      const file = await FileModel.findOne({ fileId: fileId });
+      // fileId is the File document id (toFileDto's _id)
+      const file = await FileModel.findById(fileId);
 
       if (!file) {
         return res
@@ -494,14 +382,10 @@ router.delete(
           .json({ message: "Delete file: File not found in module" });
       }
 
-      // Delete the file from GridFS
-      const bucket = getGridFSBucket();
-      await bucket.delete(new mongoose.Types.ObjectId(file.fileId));
-
+      await removeFiles([file]);
       module.files = module.files.filter(
         (fileInModule) => !fileInModule.equals(file._id)
       );
-      await FileModel.findByIdAndDelete(fileId);
 
       await module.save();
       return res.status(200).json({ message: "File deleted from module." });
