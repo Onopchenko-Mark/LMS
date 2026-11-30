@@ -1,0 +1,23 @@
+import { Router } from "express";
+import { checkObjectId, validate } from "../../middleware/validate.js";
+import { requireAuth, loadCourse, requireMember, requireInstructor } from "../../middleware/auth.js";
+import { upload } from "../../middleware/upload.js";
+import * as exercises from "./exercises.controller.js";
+import { createBody, updateBody } from "./exercises.schemas.js";
+
+// Mounted at /api/courses, after the course router.
+const router = Router();
+["courseId", "exerciseId"].forEach((p) => router.param(p, checkObjectId));
+const files = upload({ maxSize: 1024 * 1024 }).fields([{ name: "starterCode", maxCount: 1 }, { name: "testingCode", maxCount: 1 }]);
+const member = [requireAuth(), loadCourse(), requireMember];
+const instructor = [requireAuth(), loadCourse(), requireInstructor];
+const one = "/:courseId/exercises/:exerciseId";
+
+// Reads: course members (testingCode for staff only). Writes: the course instructor; multer runs after that check.
+router.post("/:courseId/exercises", instructor, files, validate({ body: createBody }), exercises.create);
+router.get("/:courseId/exercises", member, exercises.list);
+router.get(one, member, exercises.loadExercise, exercises.get);
+router.patch(one, instructor, exercises.loadExercise, validate({ body: updateBody }), exercises.update);
+router.delete(one, instructor, exercises.loadExercise, exercises.remove);
+
+export default router;

@@ -6,9 +6,9 @@ import courseRouter from "./features/courses/courses.routes.js";
 import announcementRouter from "./features/announcements/announcements.routes.js";
 import fileRouter from "./features/files/files.routes.js";
 import moduleRouter from "./features/modules/modules.routes.js";
+import exerciseRouter from "./features/exercises/exercises.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import documentRouter from "../routes/documentRouter.js";
-import exerciseRoutes from "../routes/exercises.routes.js";
 import assignmentRouter from "../routes/assignmentRouter.js";
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
@@ -27,13 +27,12 @@ export function createApp({ session }) {
   });
 
   app.use("/api", authRouter);
-  app.use("/api/courses", courseRouter);
+  app.use("/api/courses", courseRouter, exerciseRouter);
   app.use("/api/auth", authenticationRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);
   app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
-  app.use(exerciseRoutes);
   app.use("/api/assignments", assignmentRouter);
 
   app.use(notFound, errorHandler);
