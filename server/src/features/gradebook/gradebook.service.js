@@ -3,13 +3,15 @@ import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { QuizAttemptModel, QuizModel, answersVisible } from "../../../models/courseSchemas/quizSchema.js";
 import { UserModel } from "../../../models/userSchema.js";
 
-// A source lists one kind of graded item in a course and every student's entry for those items.
-// Item: {_id, kind, title, total, weight, dueDate, released (students see the marks)}. Entry:
-// {item, student, mark (null: not graded), late, submitted, feedback}.
-async function assignmentSource(course) {
+// A source lists one kind of graded item in the courses `course` matches (an id or a query such as
+// {$in: ids}) and the entries for those items: every student's, or only `student`'s when given.
+// Item: {_id, kind, course, title, total, weight, dueDate, released (students see the marks)}.
+// Entry: {item, student, mark (null: not graded), late, submitted, feedback}.
+async function assignmentSource(course, student) {
   const [assignments, grades] = await Promise.all([
-    AssignmentModel.find({ course }, "title total weight dueDate released").sort({ _id: 1 }).lean(),
-    GradeModel.find({ course }, "assignment student mark late submissionComments submissionFiles feedbackComments feedbackFiles").lean(),
+    AssignmentModel.find({ course }, "course title total weight dueDate released").sort({ _id: 1 }).lean(),
+    GradeModel.find({ course, ...(student && { student }) },
+      "assignment student mark late submissionComments submissionFiles feedbackComments feedbackFiles").lean(),
   ]);
   return {
     items: assignments.map((a) => ({ ...a, kind: "assignment" })),
@@ -30,10 +32,10 @@ async function assignmentSource(course) {
 }
 
 // A submitted attempt is marked on submit; students see the score once the answers are visible.
-async function quizSource(course) {
+async function quizSource(course, student) {
   const [quizzes, attempts] = await Promise.all([
-    QuizModel.find({ course }, "title total weight dueDate released").sort({ _id: 1 }).lean(),
-    QuizAttemptModel.find({ course, submittedAt: { $ne: null } }, "quiz student score late").lean(),
+    QuizModel.find({ course }, "course title total weight dueDate released").sort({ _id: 1 }).lean(),
+    QuizAttemptModel.find({ course, ...(student && { student }), submittedAt: { $ne: null } }, "quiz student score late").lean(),
   ]);
   const now = Date.now();
   return {
@@ -45,9 +47,9 @@ const SOURCES = [assignmentSource, quizSource];
 
 const due = (item) => item.dueDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
 
-// Every graded item in the course by due date (none last), and a lookup of a student's entry.
-async function gradedItems(course) {
-  const parts = await Promise.all(SOURCES.map((source) => source(course)));
+// Every graded item in the courses by due date (none last), and a lookup of a student's entry.
+export async function gradedItems(course, student) {
+  const parts = await Promise.all(SOURCES.map((source) => source(course, student)));
   const items = parts.flatMap((part) => part.items).sort((a, b) => due(a) - due(b));
   const entries = new Map(parts.flatMap((part) => part.entries).map((e) => [`${e.item}:${e.student}`, e]));
   return { items, entryOf: (item, student) => entries.get(`${item._id}:${student}`) };
@@ -96,7 +98,7 @@ export async function staffGradebook(course) {
 
 // One student: every item with their mark and feedback flag only once released, and totals over those marks.
 export async function studentGrades(course, student) {
-  const { items, entryOf } = await gradedItems(course._id);
+  const { items, entryOf } = await gradedItems(course._id, student);
   const now = Date.now();
   const rows = items.map((item) => {
     const entry = entryOf(item, student);
