@@ -1,0 +1,31 @@
+import relativeDue from "../relativeDue";
+
+const now = new Date("2026-12-01T12:00:00Z");
+const at = (hours: number) => new Date(now.getTime() + hours * 36e5);
+
+describe("relativeDue", () => {
+  it.each([
+    [at(48), "due in 2 days"],
+    [at(47), "due in 1 day"],
+    [at(24), "due in 1 day"],
+    [at(3), "due in 3 hours"],
+    [at(1 / 60), "due in 1 minute"],
+    [at(0.25), "due in 15 minutes"],
+    [at(-72), "3 days overdue"],
+    [at(-1), "1 hour overdue"],
+    [at(0), "due now"],
+  ])("%s -> %s", (due, label) => expect(relativeDue(due, now)).toBe(label));
+
+  it("accepts ISO strings", () => expect(relativeDue("2026-12-03T12:00:00Z", now)).toBe("due in 2 days"));
+
+  // A date-only due date ends at 11:59:59.999Z the next day (23:59:59.999 in UTC-12).
+  it.each([
+    ["2026-12-01", "due in 23 hours"],
+    ["2026-12-03", "due in 2 days"],
+    ["2026-11-29", "1 day overdue"],
+    ["2026-11-27", "3 days overdue"],
+  ])("date-only %s -> %s", (due, label) => expect(relativeDue(due, now)).toBe(label));
+
+  it.each([undefined, null, "", "not a date"])("%p -> no due date", (due) =>
+    expect(relativeDue(due, now)).toBe("no due date"));
+});

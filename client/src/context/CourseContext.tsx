@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useState, useEffect } from "react";
-import { Course } from "@/schema/course.types";
+import { Course, CourseRole } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Module from "@/schema/module.types";
@@ -10,6 +10,7 @@ import Module from "@/schema/module.types";
 
 type CourseContextType = {
   course: Course | null;
+  role: CourseRole;
   setCourse: React.Dispatch<React.SetStateAction<Course | null>>;
   loadingCourse: boolean;
   fetchCourse: (id: string) => Promise<void>;
@@ -94,6 +95,7 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
     <CourseContext.Provider
       value={{
         course,
+        role: course?.role ?? null,
         setCourse,
         loadingCourse,
         fetchCourse,

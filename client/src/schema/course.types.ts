@@ -18,6 +18,8 @@ export interface InitialCourseInfo {
 // invitedStudents: string[];
 // invitedInstructors: string[];
 
+export type CourseRole = "instructor" | "ta" | "student" | null;
+
 // This is what the course object looks like when it's fetched from the server
 export interface Course extends InitialCourseInfo {
   _id: string;
@@ -29,6 +31,8 @@ export interface Course extends InitialCourseInfo {
   updatedAt: string;
   // Additional visibility options are available for the instructor
   status: "Published" | "Draft" | "Archived";
+  // The caller's role: sent by GET /courses/:id, not by the course lists
+  role?: CourseRole;
 }
 
 // TODO: add course review to course object

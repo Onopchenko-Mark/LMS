@@ -7,8 +7,7 @@ import {
 } from "@/context/CourseContext";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
-import { useState } from "react";
-import { CoursePages, pageToInfo } from "./constants";
+import { pageToInfo } from "./constants";
 import CourseNav from "./CourseNav";
 
 const CourseStudentViewLayout = ({
@@ -42,8 +41,8 @@ const CourseStudentViewContent = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [selected, setSelected] = useState<keyof typeof CoursePages>("modules");
-
+  // The tab comes from the URL (/currentCourses/:id/:tab), so a refresh keeps the right heading
+  const selected = usePathname().split("/")[3];
   const { course, loadingCourse } = useCourseContext();
 
   if (!loadingCourse && !course)
@@ -59,7 +58,7 @@ const CourseStudentViewContent = ({
       </div>
       <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
         {/* Course Nav */}
-        <CourseNav selected={selected} setSelected={setSelected} />
+        <CourseNav selected={selected} />
         {/* Page Content */}
         <div className="flex w-full flex-col gap-4 items-start">{children}</div>
       </main>

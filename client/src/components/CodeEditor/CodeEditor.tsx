@@ -8,7 +8,6 @@ import { Undo2 } from "lucide-react";
 import EditorNavigation from "./EditorNavigation";
 import EditorPanel from "./EditorPanel";
 import OutputPanel from "./OutputPanel";
-import { useAuth } from "@/context/AuthContext";
 
 type CodeEditorProps = {
   exerciseId: string;
@@ -27,9 +26,8 @@ const CodeEditor = ({ exerciseId }: CodeEditorProps) => {
 export default CodeEditor;
 
 const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
-  const { user } = useAuth();
   const { course } = useCourseContext();
-  const { exercise, fetchExercise, setIsInstructor } = useEditor();
+  const { exercise, fetchExercise } = useEditor();
   const router = useRouter();
 
   // Loads the exercise once per course and exercise id; a user change (e.g. logout) does not refetch
@@ -37,10 +35,6 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
   useEffect(() => {
     if (courseId) fetchExercise(courseId, exerciseId);
   }, [courseId, exerciseId, fetchExercise]);
-
-  useEffect(() => {
-    setIsInstructor(!!user && course?.instructor._id === user._id);
-  }, [course, user, setIsInstructor]);
 
   if (!course) return null;
 

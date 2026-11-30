@@ -1,5 +1,4 @@
 import Activity, { BaseActivity } from "./activity.types";
-import Grade from "./grade.types";
 import File from "./file.types";
 
 export default interface Assignment extends BaseActivity {
@@ -7,7 +6,7 @@ export default interface Assignment extends BaseActivity {
   weight: number;
   createdAt: Date;
   updatedAt: Date;
-  grades: Grade[];
+  grades?: string[]; // submission ids, staff only
   dueDate?: string;
   files?: File[];
 }

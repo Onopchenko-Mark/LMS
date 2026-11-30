@@ -7,6 +7,7 @@ import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import Exercise from "@/schema/exercise.types";
+import { useCourseContext } from "@/context/CourseContext";
 
 export interface CodeEditorState {
   exercise: Exercise | undefined | null;
@@ -19,7 +20,6 @@ export interface CodeEditorState {
   selectedFile: EditorFile;
   setSelectedFile: React.Dispatch<React.SetStateAction<EditorFile>>;
   isInstructor: boolean;
-  setIsInstructor: React.Dispatch<React.SetStateAction<boolean>>;
 
   handleMount: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
   fetchExercise: (courseId: string, exerciseId: string) => Promise<void>;
@@ -38,7 +38,7 @@ export const EditorContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [isInstructor, setIsInstructor] = useState(false);
+  const isInstructor = useCourseContext().role === "instructor";
   const [exercise, setExercise] = useState<Exercise | undefined | null>(
     undefined
   );
@@ -243,7 +243,6 @@ export const EditorContextProvider = ({
       value={{
         exercise,
         isInstructor,
-        setIsInstructor,
         output,
         isRunning,
         isFileEdited,

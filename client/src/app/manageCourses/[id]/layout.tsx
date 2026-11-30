@@ -10,11 +10,10 @@ import {
 } from "@/context/CourseContext";
 import Button from "@/components/Buttons/Button";
 import { INSTRUCTOR_COURSE_PAGES } from "./constants";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance"; // Import your axios instance
 import toast from "react-hot-toast"; // You might want to use toast for success messages
 import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
-import { usePathname } from "next/navigation";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -56,9 +55,8 @@ const CourseInstructorViewContent = ({
   const router = useRouter();
 
   const { course, loadingCourse } = useCourseContext();
-  // TODO: change the edit page title and subtitles depending on the current page
-  const [selected, setSelected] =
-    useState<keyof typeof INSTRUCTOR_COURSE_PAGES>("modules");
+  // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right heading
+  const selected = usePathname().split("/")[3];
   const courseId = course?._id; // Extract the course ID from the course object
   const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
@@ -126,7 +124,7 @@ const CourseInstructorViewContent = ({
       </div>
       <main className="w-full grid grid-cols-[1fr_3fr_1fr] gap-8">
         {/* Course Nav */}
-        <CourseNav selected={selected} setSelected={setSelected} />
+        <CourseNav selected={selected} />
         {/* Page Content */}
         {children}
       </main>

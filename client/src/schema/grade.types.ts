@@ -1,14 +1,23 @@
-interface FeedbackComment {
+import File from "./file.types";
+import { User } from "./user.types";
+
+export interface FeedbackComment {
+  _id: string;
   comment: string;
-  date?: Date;
+  date: string;
 }
 
+// A submission as the server sends it. Staff lists populate the student; otherwise it is an id.
 export default interface Grade {
-  mark: number;
-  submissionComments?: string;
-  feedbackComments?: FeedbackComment[];
+  _id: string;
+  student: string | Pick<User, "_id" | "username" | "email">;
+  assignment: string;
+  mark: number; // -1 until graded
+  late: boolean;
+  submissionDate: string;
+  submissionComments: string;
+  feedbackComments: FeedbackComment[];
   submissionFiles: File[];
   feedbackFiles: File[];
-  submissionDate: Date;
-  feedbackDate: Date;
+  feedbackDate: string;
 }
