@@ -8,7 +8,7 @@ A learning management system for programming courses: instructors run courses wi
 - **Assignments:** due dates with a time of day, file and comment submissions with resubmission until graded, late work accepted and flagged, grading with mark, feedback and feedback files, and per-assignment grade release (students see the mark only once it is released).
 - **Gradebook:** students x graded items with weighted totals (current grade and final so far), CSV export, a weight chart with the unallocated remainder, and withdrawn students kept on record. Students see their own released grades.
 - **Quizzes:** multiple-choice quizzes with an optional time limit, one auto-marked attempt, answers revealed after the due date or release; results count in the gradebook.
-- **Coding exercises** (JavaScript, Python, Java): starter code and hidden tests uploaded by the instructor, an in-browser editor, and runs through the public Piston API. They do not count toward grades.
+- **Coding exercises** (JavaScript, Python, Java): starter code and hidden tests uploaded by the instructor, and an in-browser editor. They do not count toward grades. Running code currently calls the public Piston API, which has been closed to unlisted clients since February 2026, so "Run" fails until a self-hosted runner is added.
 - **Documents:** one collaborative course document per course (real-time editing over Socket.IO) and private study notes per member and course.
 - **TAs:** the instructor adds students and TAs by email; TAs grade, release marks and manage announcements, and see only the tabs they can use.
 - **Deadlines:** a `/dashboard` with everything due in the next 14 days across your courses (plus overdue work from the last week), and each course's next deadlines beside its pages.
