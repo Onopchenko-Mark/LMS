@@ -290,7 +290,7 @@ describe("update user profile tests", async () => {
   it("update password only", async () => {
     await agents[0]
       .patch("/api/users/me")
-      .send({ password: "newuser1" })
+      .send({ password: "newuser1", currentPassword: "user1" })
       .then(async (res) => {
         expect(res.status).to.equal(200);
         expect(res.body.message).to.equal("Profile updated successfully!");
@@ -314,6 +314,7 @@ describe("update user profile tests", async () => {
         about: "new about me!",
         email: "user1@test.com",
         password: "user1",
+        currentPassword: "newuser1",
       })
       .then(async (res) => {
         expect(res.status).to.equal(200);

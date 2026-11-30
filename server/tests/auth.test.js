@@ -1,13 +1,15 @@
 // Step 4 (auth middleware, User select:false): the routes behind the old mis-imported guard
 // answer 401 when anonymous, course responses carry no hash or saved code at any depth,
 // and the shared middleware chain (requireAuth -> loadCourse -> requireRole -> validate)
-// behaves as specified. Own servers: test.js closes the shared one.
+// behaves as specified. Step 6 (auth feature): sign-in input, emails, usernames, profile
+// pictures, password change and rename. Own servers: test.js closes the shared one.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
 import express from "express";
 import { once } from "events";
 import { createServer } from "http";
+import { readdirSync, unlinkSync } from "fs";
 import { z } from "zod";
 import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/middleware/errors.js";
@@ -123,6 +125,87 @@ describe("auth middleware and user secrets", () => {
       const course = { instructor: { _id: "a" }, tas: [{ _id: "b" }], students: ["c"] };
       expect(["a", "b", "c", "d"].map((id) => getCourseRole(course, id))).to.deep.equal(["instructor", "ta", "student", null]);
       expect([getCourseRole(null, "a"), getCourseRole(course, undefined)]).to.deep.equal([null, null]);
+    });
+  });
+
+  describe("auth feature", () => {
+    const PROFILES = new URL("../images/profiles/", import.meta.url);
+    const pictures = () => readdirSync(PROFILES);
+    const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"); // a PNG signature and IHDR
+    const status = async (req) => (await req).status;
+
+    it("sign-in with a non-string email or password is a 400 and creates no session (RC6)", async () => {
+      for (const body of [{ email: { $ne: null }, password: "pw123456" }, { email: "auth_student@test.com", password: 123 }]) {
+        const agent = request.agent(app);
+        const res = await agent.post("/api/signin").send(body);
+        expect([res.status, res.body.message]).to.deep.equal([400, "Invalid credentials"]);
+        expect(await status(agent.get("/api/session"))).to.equal(401);
+      }
+    });
+
+    it("emails are trimmed, lowercased and unique; usernames are unique at signup too", async () => {
+      const taken = { message: "User with that email/username already exists" };
+      const signup = (username, email) => anon().post("/api/signup").send({ username, email, password: "pw123456" });
+      expect((await signup("auth_case", " AUTH_Student@Test.com ")).body).to.deep.equal(taken);
+      expect((await signup("auth_student", "auth_other@test.com")).body).to.deep.equal(taken);
+      const res = await anon().post("/api/signin").send({ email: " Auth_Student@TEST.com", password: "pw123456" });
+      expect([res.status, res.body.email]).to.deep.equal([200, "auth_student@test.com"]);
+      expect(await status(signup("auth_mixed", "Auth_Mixed@Test.com"))).to.equal(201);
+    });
+
+    it("profile update with your own username and email is not a conflict", async () => {
+      const me = f.outsider.agent;
+      const res = await me.patch("/api/users/me").send({ name: "auth_outsider", email: "AUTH_outsider@test.com", about: "mine" });
+      expect(res.status, res.text).to.equal(200);
+      expect((await me.get("/api/session")).body.user).to.include({ email: "auth_outsider@test.com", about: "mine" });
+      expect(await status(me.patch("/api/users/me").send({ name: "auth_student" }))).to.equal(409);
+    });
+
+    it("anonymous PATCH /users/me is a 401 and writes no file", async () => {
+      const before = pictures();
+      const res = await anon().patch("/api/users/me").attach("profilePicture", PNG, "a.png");
+      expect([res.status, res.body]).to.deep.equal([401, { message: "Unauthorized: Please sign in." }]);
+      expect(pictures()).to.deep.equal(before);
+    });
+
+    it("a profile picture must be an image of at most 2 MB; a replaced picture is deleted", async () => {
+      const me = f.joiner.agent;
+      const before = pictures();
+      const upload = (bytes, name = "p.png") => me.patch("/api/users/me").attach("profilePicture", bytes, name);
+      expect(await status(upload(Buffer.from("<svg><script>alert(1)</script></svg>")))).to.equal(400);
+      expect(await status(upload(Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)])))).to.equal(413);
+      expect(pictures(), "rejected uploads leave no file").to.deep.equal(before);
+      for (let i = 0; i < 2; i++) expect(await status(upload(PNG))).to.equal(200);
+      const added = pictures().filter((p) => !before.includes(p));
+      added.forEach((p) => unlinkSync(new URL(p, PROFILES)));
+      expect(added, "the second upload replaced the first").to.have.length(1);
+    });
+
+    it("a password change needs the current password and signs out the user's other sessions", async () => {
+      const { agent } = await newUser("pwchange");
+      const other = request.agent(app);
+      expect(await status(other.post("/api/signin").send({ email: "auth_pwchange@test.com", password: "pw123456" }))).to.equal(200);
+      for (const currentPassword of [undefined, "wrong"])
+        expect(await status(agent.patch("/api/users/me").send({ password: "newpass99", currentPassword }))).to.equal(403);
+      expect(await status(other.get("/api/session")), "control: other session alive").to.equal(200);
+      expect(await status(agent.patch("/api/users/me").send({ password: "newpass99", currentPassword: "pw123456" }))).to.equal(200);
+      expect(await status(agent.get("/api/session")), "own session kept").to.equal(200);
+      expect(await status(other.get("/api/session")), "other session ended").to.equal(401);
+      expect(await status(f.student.agent.get("/api/session")), "other users untouched").to.equal(200);
+      expect(await status(anon().post("/api/signin").send({ email: "auth_pwchange@test.com", password: "newpass99" }))).to.equal(200);
+    });
+
+    it("a rename shows up in new announcements", async () => {
+      const ins = f.instructor.agent;
+      expect(await status(ins.patch("/api/users/me").send({ name: "auth_renamed" }))).to.equal(200);
+      expect(await status(ins.post(`/api/announcements/${f.courseId}`).send({ title: "auth_renamed_ann", content: "x" }))).to.equal(201);
+      const list = (await ins.get(`/api/announcements/all/${f.courseId}`)).body;
+      expect(list.find((a) => a.title === "auth_renamed_ann").postedBy).to.equal("auth_renamed");
+    });
+
+    it("save-code needs a language and a code string", async () => {
+      const res = await f.student.agent.post("/api/save-code").send({ code: { $ne: null } });
+      expect([res.status, res.body.message]).to.deep.equal([400, "Language and code are required."]);
     });
   });
 });

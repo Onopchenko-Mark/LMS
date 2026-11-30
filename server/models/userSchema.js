@@ -3,7 +3,7 @@ const { Schema } = mongoose;
 //https://mongoosejs.com/docs/models.html
 const userSchema = new Schema({
   username: { type: String, required: true },
-  email: { type: String, required: true },
+  email: { type: String, required: true, lowercase: true, trim: true, unique: true },
   hash: { type: String, required: true, select: false }, // bcrypt hash; opt in with +hash
   profilePicture: {
     type: String,

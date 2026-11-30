@@ -16,7 +16,8 @@ import { usePathname } from "next/navigation";
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  signup: (username: string, email: string, password: string) => Promise<void>;
+  // Resolves true once the account exists; errors are toasted here.
+  signup: (username: string, email: string, password: string) => Promise<boolean>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 };
@@ -38,10 +39,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         password,
       });
       setUser({ ...response.data });
+      return true;
     } catch (error) {
       handleAxiosError(error);
+      return false;
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const login = async (email: string, password: string) => {

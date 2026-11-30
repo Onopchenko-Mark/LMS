@@ -23,10 +23,8 @@ export default function SignupForm() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    await signup(username, email, password);
-
-    if (user) setRedirecting(true);
-    toast.success("Account created successfully!");
+    if (await signup(username, email, password))
+      toast.success("Account created successfully!");
   };
 
   useEffect(() => {

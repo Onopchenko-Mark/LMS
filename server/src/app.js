@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { notFound, errorHandler } from "./middleware/errors.js";
-import basicsRouter from "../routes/basicsRouter.js";
+import authRouter from "./features/auth/auth.routes.js";
 import courseRouter from "./features/courses/courses.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import announcementRouter from "../routes/announcementRouter.js";
@@ -25,7 +25,7 @@ export function createApp({ session }) {
     next();
   });
 
-  app.use("/api/", basicsRouter);
+  app.use("/api", authRouter);
   app.use("/api/courses", courseRouter);
   app.use("/api/auth", authenticationRouter);
   app.use("/api/announcements", announcementRouter);

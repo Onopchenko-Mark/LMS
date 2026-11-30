@@ -7,10 +7,10 @@ export function notFound(req, res) {
 // [status, message] for expected errors; a null message keeps err.message.
 function classify(err) {
   if (err instanceof HttpError) return [err.status, null];
-  if (err.name === "ZodError") return [400, "Invalid input"];
+  if (err.name === "ZodError") return [400, err.issues[0]?.message ?? "Invalid input"];
   if (err.name === "CastError" || err.name === "ValidationError") return [400, null];
   if (err.code === 11000) return [409, "Already exists"];
-  if (err.code === "LIMIT_FILE_SIZE") return [413, "File too large"];
+  if (err.name === "MulterError") return err.code === "LIMIT_FILE_SIZE" ? [413, "File too large"] : [400, null];
   if (err.type === "entity.parse.failed") return [400, "Malformed JSON"];
   if (err.expose) return [err.status, null]; // other http-errors 4xx: 413 body, 415 charset
   return [500, "Internal server error"];

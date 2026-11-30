@@ -52,6 +52,7 @@ const ProfileModal = ({
   const [emailInputValue, setEmailInputValue] = useState("");
   const [aboutTextAreaValue, setAboutTextAreaValue] = useState("");
   const [passwordInputValue, setPasswordInputValue] = useState("");
+  const [currentPasswordValue, setCurrentPasswordValue] = useState("");
   const [profilePictureFile, setProfilePictureFile] = useState<File | null>(
     null
   );
@@ -123,6 +124,7 @@ const ProfileModal = ({
     formData.append("email", emailInputValue);
     formData.append("about", aboutTextAreaValue);
     formData.append("password", passwordInputValue);
+    formData.append("currentPassword", currentPasswordValue);
 
     if (profilePictureFile) {
       formData.append("profilePicture", profilePictureFile);
@@ -202,13 +204,21 @@ const ProfileModal = ({
         </form>
         <div className="w-full h-fit flex justify-center items-center gap-4">
           <Input
-            label={"Password"}
+            label={"New password"}
             name={"password"}
-            required
             placeholder="**************"
             type="password"
             value={passwordInputValue}
             onChange={(e) => setPasswordInputValue(e.target.value)}
+          />
+          {/* The server requires the current password to set a new one. */}
+          <Input
+            label={"Current password"}
+            name={"currentPassword"}
+            placeholder="**************"
+            type="password"
+            value={currentPasswordValue}
+            onChange={(e) => setCurrentPasswordValue(e.target.value)}
           />
 
           {/*<div className="label-sm text-lms-black-200 font-medium w-full text-right cursor-pointer underline underline-offset-1">
