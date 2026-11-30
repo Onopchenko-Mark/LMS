@@ -15,7 +15,7 @@ type ModuleActivityProps = {
 };
 
 const ModuleActivity = ({ activity, module }: ModuleActivityProps) => {
-  const { course, updateCourseModule } = useCourseContext();
+  const { course, role, updateCourseModule } = useCourseContext();
   const router = useRouter();
 
   if (!course || !activity.content) return null;
@@ -25,8 +25,10 @@ const ModuleActivity = ({ activity, module }: ModuleActivityProps) => {
       title={activity.content.title}
       Icon={getActivityIcon(activity)}
       handleClick={() => handleClick(activity, course._id, router)}
-      handleDelete={() =>
-        handleDelete(course._id, activity, module, updateCourseModule)
+      handleDelete={
+        role === "instructor"
+          ? () => handleDelete(course._id, activity, module, updateCourseModule)
+          : undefined
       }
     />
   );

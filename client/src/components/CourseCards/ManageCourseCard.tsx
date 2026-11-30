@@ -12,6 +12,8 @@ import Button from "../Buttons/Button";
 const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
     course;
+  // My Courses also lists the courses the caller assists in; a TA cannot delete them
+  const isTa = course.role === "ta";
 
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
 
@@ -53,13 +55,22 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   return (
     <>
       {/* INTERACTION ICONS */}
-      <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-        <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
-      </div>
+      {!isTa && (
+        <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
+          <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
+        </div>
+      )}
 
       {/* TITLE SECTION */}
       <div className="h-fit flex-col justify-start items-start flex">
-        <h3 className="text-lms-black-600">{title}</h3>
+        <div className="flex gap-2 items-center">
+          <h3 className="text-lms-black-600">{title}</h3>
+          {isTa && (
+            <span className="label-sm px-2 rounded-full bg-lms-purple-500 text-lms-white">
+              TA
+            </span>
+          )}
+        </div>
         {/* TODO: get rating for course */}
         {/* {rating ? (
             <div className="label-bold ">

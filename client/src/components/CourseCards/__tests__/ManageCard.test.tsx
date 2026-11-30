@@ -63,4 +63,14 @@ describe("ManageCard", () => {
     const students = screen.getByText("2 students");
     expect(students).toBeInTheDocument();
   });
+
+  it("marks a course the caller assists in with a TA badge and no delete button", () => {
+    const { rerender } = render(<Card course={{ ...mockCourse, role: "instructor" }} type="manage" />);
+    expect(screen.queryByText("TA")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+
+    rerender(<Card course={{ ...mockCourse, role: "ta" }} type="manage" />);
+    expect(screen.getByText("TA")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
 });

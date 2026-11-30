@@ -3,14 +3,14 @@ import NavElement from "@/components/layouts/Nav/NavElement";
 import { useCourseContext } from "@/context/CourseContext";
 import { INSTRUCTOR_COURSE_PAGES } from "./constants";
 import { FileText as DocumentIcon } from "lucide-react";
+import { canOpenManageTab } from "@/utils/courseRole";
 
 const CourseNav = ({ selected }: { selected?: string }) => {
   const { course, role } = useCourseContext();
-  // A draft course has no announcements or members yet; a TA only grades
+  // A draft course has no announcements yet (members: TAs can be added before publishing);
+  // a TA sees only the tabs they may open
   const pages = Object.entries(INSTRUCTOR_COURSE_PAGES).filter(
-    ([name]) =>
-      (course?.status !== "Draft" || !["announcements", "members"].includes(name)) &&
-      (role === "instructor" || ["assignments", "grades"].includes(name))
+    ([name]) => (course?.status !== "Draft" || name !== "announcements") && canOpenManageTab(role, name)
   );
 
   return (

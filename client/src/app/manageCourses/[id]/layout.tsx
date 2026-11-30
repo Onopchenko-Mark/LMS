@@ -1,9 +1,8 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import CourseNav from "./CourseNav";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
-import ErrorScreen from "@/components/layouts/ErrorScreen";
 import {
   CourseContextProvider,
   useCourseContext,
@@ -14,6 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance"; // Import your axios instance
 import toast from "react-hot-toast"; // You might want to use toast for success messages
 import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
+import { manageRedirect } from "@/utils/courseRole";
 
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
@@ -35,16 +35,34 @@ const CourseInstructorViewLayout = ({
 
   return (
     <CourseContextProvider id={id}>
-      {isExcludedRoute ? (
-        <>{children}</>
-      ) : (
-        <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
-      )}
+      <StaffOnly id={id}>
+        {isExcludedRoute ? (
+          <>{children}</>
+        ) : (
+          <CourseInstructorViewContent>{children}</CourseInstructorViewContent>
+        )}
+      </StaffOnly>
     </CourseContextProvider>
   );
 };
 
 export default CourseInstructorViewLayout;
+
+// Students go to the student view, a TA to a page they may open, and anyone else (or a course
+// that failed to load) to the course list, instead of seeing empty manage pages.
+const StaffOnly = ({ id, children }: { id: string; children: React.ReactNode }) => {
+  const router = useRouter();
+  const tab = usePathname().split("/")[3];
+  const { role, loadingCourse } = useCourseContext();
+  const target = loadingCourse ? null : manageRedirect(id, role, tab);
+
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [router, target]);
+
+  if (loadingCourse || target) return <LoadingSpinner text="Loading course..." />;
+  return <>{children}</>;
+};
 
 // Separate component to use CourseContext inside the provider
 const CourseInstructorViewContent = ({
@@ -54,7 +72,7 @@ const CourseInstructorViewContent = ({
 }) => {
   const router = useRouter();
 
-  const { course, role, loadingCourse } = useCourseContext();
+  const { course, role } = useCourseContext();
   // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right heading
   const selected = usePathname().split("/")[3];
   const courseId = course?._id; // Extract the course ID from the course object
@@ -62,10 +80,6 @@ const CourseInstructorViewContent = ({
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
     null
   );
-
-  if (!loadingCourse && !course)
-    return <ErrorScreen text={"Couldn't load course info"} />;
-  if (loadingCourse) return <LoadingSpinner text="Loading course..." />;
 
   const handleSetToDraft = async () => {
     await updateCourseStatus("Draft");

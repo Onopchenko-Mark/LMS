@@ -4,9 +4,13 @@ import { Compass } from "lucide-react";
 import useEditor from "./EditorContext";
 import Image from "next/image";
 import { SupportedFileTypes, EditorFile } from "./constants";
+import { useCourseContext } from "@/context/CourseContext";
+import { isStaff } from "@/utils/courseRole";
 
 const EditorNavigation = () => {
   const { exercise, isInstructor } = useEditor();
+  // TAs see the hidden tests too; only the instructor edits the exercise
+  const staff = isStaff(useCourseContext().role);
 
   if (!exercise) return null;
 
@@ -23,12 +27,8 @@ const EditorNavigation = () => {
       <div className="relative bg-[#12162e] backdrop-blur-sm border border-[#313244] rounded-xl p-2 h-full overflow-auto label-sm flex flex-col gap-2">
         <CodeEditorFile title="description" type={"text"} />
         <CodeEditorFile title="starterCode" type={exercise.language} />
-        {isInstructor && (
-          <>
-            <CodeEditorFile title="testingCode" type={exercise.language} />
-            <CodeEditorFile title="ReadMe" type={"markdown"} />
-          </>
-        )}
+        {staff && <CodeEditorFile title="testingCode" type={exercise.language} />}
+        {isInstructor && <CodeEditorFile title="ReadMe" type={"markdown"} />}
       </div>
     </div>
   );

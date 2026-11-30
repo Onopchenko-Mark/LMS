@@ -23,12 +23,15 @@ type ModuleProps = {
 const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
   const {
     course,
+    role,
     currentModule,
     setCurrentModule,
     fetchCourse,
     updateCourseModule,
   } = useCourseContext();
   const { title, description, files } = module;
+  // TAs see modules read-only
+  const canEdit = role === "instructor";
   const [chevronDown, setChevronDown] = useState<boolean>(true);
 
   // Track if the user is interacting with the module
@@ -126,17 +129,12 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
           </div>
 
           <div className="flex gap-4 items-center ">
-            {/* EDIT MODULE BUTTON */}
-            {editMode ? (
-              <IconButton icon={"check"} onClick={toggleEditMode} />
-            ) : (
-              <IconButton icon={"edit"} onClick={toggleEditMode} />
+            {canEdit && (
+              <>
+                <IconButton icon={editMode ? "check" : "edit"} onClick={toggleEditMode} />
+                <IconButton icon={"trash"} onClick={() => setDeletingModule(true)} />
+              </>
             )}
-            {/* DELETE MODULE BUTTON */}
-            <IconButton
-              icon={"trash"}
-              onClick={() => setDeletingModule(true)}
-            />
             {
               /* TOGGLE MODULE EXPANDED/COLLAPSED*/
               chevronDown ? (
@@ -197,10 +195,12 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                       module={module}
                     />
                   ))}
-                  <AddExerciseButton
-                    onInteraction={onInteraction}
-                    onInteractionEnd={onInteractionEnd}
-                  />
+                  {canEdit && (
+                    <AddExerciseButton
+                      onInteraction={onInteraction}
+                      onInteractionEnd={onInteractionEnd}
+                    />
+                  )}
                 </div>
 
                 {/* FILES ARRAY */}
@@ -209,10 +209,12 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                   {files.map((file, index) => (
                     <ModuleFile module={module} file={file} key={index} />
                   ))}
-                  <AddFileButton
-                    onInteraction={onInteraction}
-                    onInteractionEnd={onInteractionEnd}
-                  />
+                  {canEdit && (
+                    <AddFileButton
+                      onInteraction={onInteraction}
+                      onInteractionEnd={onInteractionEnd}
+                    />
+                  )}
                 </div>
               </div>
             </div>

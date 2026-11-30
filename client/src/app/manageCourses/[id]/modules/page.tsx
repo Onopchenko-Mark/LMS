@@ -5,7 +5,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const CourseModules = () => {
-  const { course, loadingModules } = useCourseContext();
+  const { course, role, loadingModules } = useCourseContext();
 
   if (loadingModules)
     return (
@@ -17,7 +17,7 @@ const CourseModules = () => {
 
   return (
     <div className="flex w-full flex-col gap-4 items-start">
-      <AddModuleButton />
+      {role === "instructor" && <AddModuleButton />}
       {/* Course Content */}
       {course?.modules.map((module, index) => (
         <CourseModule key={index} index={index + 1} module={module} />

@@ -12,6 +12,7 @@ import Grade from "@/schema/grade.types";
 import api from "@/utils/axiosInstance";
 import { dueLabel, isPastDue, formatDateTime as when } from "@/utils/dueDate";
 import { isGraded, SubmissionRow, submissionRows, submitted } from "@/utils/grading";
+import { isStaff } from "@/utils/courseRole";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
 import FileChips from "@/components/Files/FileChips";
@@ -34,10 +35,10 @@ const SubmissionsPage = () => {
   const [grading, setGrading] = useState<SubmissionRow | null>(null);
   const [viewing, setViewing] = useState<StoredFile | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const isStaff = role === "instructor" || role === "ta";
+  const staff = isStaff(role);
 
   useEffect(() => {
-    if (!courseId || !isStaff) return;
+    if (!courseId || !staff) return;
     const base = `/assignments/${courseId}/${assignmentId}`;
     Promise.all([api.get<Assignment>(base), api.get<Grade[]>(`/assignments/grades/${courseId}/${assignmentId}`)])
       .then(([one, list]) => {
@@ -46,9 +47,9 @@ const SubmissionsPage = () => {
       })
       .catch(handleAxiosError)
       .finally(() => setLoading(false));
-  }, [courseId, assignmentId, isStaff]);
+  }, [courseId, assignmentId, staff]);
 
-  if (!isStaff) return <h3 className="text-lms-purple-500">Only course staff can see submissions</h3>;
+  if (!staff) return <h3 className="text-lms-purple-500">Only course staff can see submissions</h3>;
   if (loading)
     return <LoadingSpinner text="Loading submissions..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
   if (!assignment || !courseId) return <h3 className="text-lms-purple-500">Couldn&apos;t load this assignment</h3>;

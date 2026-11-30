@@ -25,13 +25,15 @@ export interface Course extends InitialCourseInfo {
   _id: string;
   instructor: User;
   students: User[];
+  // Staff views only
+  tas?: User[];
   modules: Module[];
   assignments: Assignment[];
   announcements: Announcement[];
   updatedAt: string;
   // Additional visibility options are available for the instructor
   status: "Published" | "Draft" | "Archived";
-  // The caller's role: sent by GET /courses/:id, not by the course lists
+  // The caller's role: sent by GET /courses/:id and by the My Courses list
   role?: CourseRole;
 }
 

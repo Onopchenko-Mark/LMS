@@ -16,7 +16,7 @@ type ModuleFileProps = {
 };
 
 const ModuleFile = ({ file, module }: ModuleFileProps) => {
-  const { course, fetchCourse } = useCourseContext();
+  const { course, role, fetchCourse } = useCourseContext();
   const { filename, contentType } = file;
   const [isViewing, setIsViewing] = useState(false);
   const FileIcon = getFileIcon(contentType);
@@ -47,7 +47,7 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
         title={filename}
         Icon={FileIcon}
         handleClick={handleViewFile}
-        handleDelete={handleDeleteFile}
+        handleDelete={role === "instructor" ? handleDeleteFile : undefined}
       />
     </>
   );
