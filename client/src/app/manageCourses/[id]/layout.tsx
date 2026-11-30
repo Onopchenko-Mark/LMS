@@ -54,7 +54,7 @@ const CourseInstructorViewContent = ({
 }) => {
   const router = useRouter();
 
-  const { course, loadingCourse } = useCourseContext();
+  const { course, role, loadingCourse } = useCourseContext();
   // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right heading
   const selected = usePathname().split("/")[3];
   const courseId = course?._id; // Extract the course ID from the course object
@@ -133,7 +133,7 @@ const CourseInstructorViewContent = ({
         <div className="text-red-500">{statusUpdateError}</div>
       )}
 
-      {course?.status === "Archived" || course?.status === "Draft" ? (
+      {role !== "instructor" ? null : course?.status === "Archived" || course?.status === "Draft" ? (
         <Button
           className="fixed bottom-4 right-4"
           text={

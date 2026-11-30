@@ -11,7 +11,7 @@ import AddAssignmentButton from "./components/CreateAssignmentButton";
 import AssignmentWeightChart from "./components/AssignmentWeightChart";
 
 const CourseAssignments = () => {
-  const { course } = useCourseContext();
+  const { course, role } = useCourseContext();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loadingAssignments, setLoadingAssignments] = useState<boolean>(true);
 
@@ -45,7 +45,7 @@ const CourseAssignments = () => {
   return (
     <>
       <div className="flex w-full flex-col gap-4 items-start">
-        <AddAssignmentButton />
+        {role === "instructor" && <AddAssignmentButton />}
         {/* Assignments */}
         {assignments.map((assignment: Assignment, index: number) => (
           <CourseAssignment

@@ -3,6 +3,7 @@
 import Assignment from "@/schema/assignment.types";
 import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 import AssignmentFile from "./AssignmentFile";
 import AddFileButton from "./AddFileButton";
 import Input from "@/components/Inputs/Input";
@@ -21,7 +22,8 @@ type AssignmentProps = {
 };
 
 const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
-  const { course, fetchCourse } = useCourseContext();
+  const { course, role, fetchCourse } = useCourseContext();
+  const canEdit = role === "instructor";
 
   const { title, description, total, weight, dueDate, files } = assignment;
 
@@ -126,17 +128,13 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
           </div>
 
           <div className="flex gap-4 items-center ">
-            {/* EDIT MODULE BUTTON */}
-            {editMode ? (
-              <IconButton icon={"check"} onClick={toggleEditMode} />
-            ) : (
-              <IconButton icon={"edit"} onClick={toggleEditMode} />
+            {/* EDIT AND DELETE: instructor only */}
+            {canEdit && (
+              <>
+                <IconButton icon={editMode ? "check" : "edit"} onClick={toggleEditMode} />
+                <IconButton icon={"trash"} onClick={() => setDeletingAssignment(true)} />
+              </>
             )}
-            {/* DELETE MODULE BUTTON */}
-            <IconButton
-              icon={"trash"}
-              onClick={() => setDeletingAssignment(true)}
-            />
             {
               /* TOGGLE MODULE EXPANDED/COLLAPSED*/
               chevronDown ? (
@@ -301,21 +299,15 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                     assignment={assignment}
                   />
                 ))}
-                <AddFileButton assignment={assignment} />
+                {canEdit && <AddFileButton assignment={assignment} />}
               </div>
 
-              {/* Submissions */}
-              {/* <div className="label-sm text-lms-purple-500">Submissions</div>
-              <div className="flex gap-4 w-full flex-wrap items-center">
-                {grades.map((grade: Grade, index: number) => (
-                  grade.submissionFiles.map(() => {})
-                  <AssignmentFile
-                    file={}
-                    key={index}
-                    assignment={assignment}
-                  />
-                ))}
-              </div> */}
+              <Link
+                href={`/manageCourses/${course?._id}/assignments/${assignment._id}`}
+                className="label-sm font-semibold text-lms-purple-500 w-fit"
+              >
+                Submissions and grading
+              </Link>
             </div>
           ) : (
             <></>
