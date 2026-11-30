@@ -4,12 +4,11 @@ import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 
-// A submission is a Grade doc. A date-only due date (the UI's <input type="date">) ends at the
-// end of that day anywhere on earth (UTC-12), so nobody is flagged before their local midnight.
-// No or unparsable due date: never late. Late work is accepted and flagged, never rejected.
+// A submission is a Grade doc. Late work (submitted after the due date) is accepted and flagged,
+// never rejected; without a due date nothing is late. markLate applies the same rule.
 function stamp(grade, { dueDate }) {
   grade.submissionDate = new Date();
-  grade.late = grade.submissionDate > Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? `${dueDate}T23:59:59.999-12:00` : dueDate);
+  grade.late = Boolean(dueDate) && grade.submissionDate > dueDate;
 }
 export const storeFiles = (req, grade) =>
   Promise.all((req.files ?? []).map((file) => uploadFile(req.user._id, file, { type: "grade", refId: grade._id })));
@@ -20,9 +19,11 @@ export async function toSubmissionDto(grade) {
 }
 
 // Sets req.submission to the caller's own submission to req.assignment; anyone else's is a 404.
+// A graded submission (mark set) is locked: 409.
 export async function loadOwn(req, res, next) {
   req.submission = await GradeModel.findOne({ _id: req.params.submissionId, assignment: req.assignment._id, student: req.user._id });
   if (!req.submission) throw new HttpError(404, "Submission not found");
+  if (req.submission.mark !== -1) throw new HttpError(409, "This submission has been graded and can no longer be changed.");
   next();
 }
 

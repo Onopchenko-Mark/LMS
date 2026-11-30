@@ -5,7 +5,7 @@ import { GradeModel } from "./gradeSchema.js"; // Ensure Grade schema is registe
 const assignmentSchema = new Schema({
   title: { type: String, required: true },
   description: { type: String },
-  dueDate: { type: String },
+  dueDate: { type: Date, default: null },
   course: {
     // Add this to associate the Assignment with the course (pass object_id)
     type: Schema.Types.ObjectId,

@@ -29,6 +29,13 @@ cp client/.env.example client/.env
 ```
 The server exits with a clear message if a required variable is missing.
 
+### Upgrading an existing database
+Assignment due dates used to be stored as `YYYY-MM-DD` strings. Convert them to dates once (it is safe to run again):
+```sh
+cd server && npm run migrate:due-dates               # without Docker
+docker compose exec backend npm run migrate:due-dates # with Docker
+```
+
 ### Tests
 ```sh
 cd server && npm test                # Mocha; needs MongoDB and MONGO_URI_TEST in server/.env

@@ -7,7 +7,8 @@
     "dev": "nodemon src/index.js",
     "test": "cross-env NODE_ENV=test mocha \"tests/*.test.js\" --ignore tests/security.test.js",
     "test:security": "cross-env NODE_ENV=test mocha tests/security.test.js",
-    "db:reset:test": "cross-env NODE_ENV=test node scripts/reset-test-db.js"
+    "db:reset:test": "cross-env NODE_ENV=test node scripts/reset-test-db.js",
+    "migrate:due-dates": "node scripts/migrate-due-dates.js"
   },
   "type": "module",
   "keywords": [],

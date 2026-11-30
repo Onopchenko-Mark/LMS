@@ -43,8 +43,11 @@ const gradeSchema = new Schema({
   ],
 
   submissionDate: { type: Date, required: true },
-  late: { type: Boolean, default: false }, // submissionDate was after the assignment's dueDate
+  late: { type: Boolean, default: false }, // submissionDate > the assignment's dueDate; recomputed when it changes
   feedbackDate: { type: Date, required: true },
 });
+
+// One submission per student and assignment.
+gradeSchema.index({ assignment: 1, student: 1 }, { unique: true });
 
 export const GradeModel = mongoose.model("Grade", gradeSchema);

@@ -3,17 +3,20 @@
 // weight 0 and empty fields are saved (RC7), and deletes leave no submission, File doc or
 // GridFS blob. Step 11b (submissions): only enrolled students submit (C8), each one reaches only
 // their own submission (C6), late work is accepted and flagged, files are replaced and removed
-// without orphans. Step 11c (grades): staff list submissions (H8), only the instructor grades,
-// also as multipart and for a student with no submission, and deletes only a former student's
-// submissions in this course (C7) with their files.
+// without orphans. Step 11c (grades): staff list and grade submissions (H8), also as multipart
+// and for a student with no submission; only the instructor deletes, and only a former student's
+// submissions in this course (C7) with their files. Phase 3 step 1b: due dates are Dates (a
+// date-only one ends at 23:59:59.999 UTC-12), late flags follow due date changes, a graded
+// submission is locked, one submission per student (unique index), and the migration script.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
 import mongoose from "mongoose";
 import { once } from "events";
 import { createServer } from "http";
+import { spawn } from "child_process";
 import { createApp } from "../src/app.js";
-import { session } from "./setup.js";
+import { client, session } from "./setup.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
@@ -108,7 +111,7 @@ describe("assignments feature", () => {
   describe("writes", () => {
     it("create: files are DTOs; a missing title -> 400, a taken one -> 409", async () => {
       const asg = await getAssignment("student");
-      expect([asg.title, asg.total, asg.weight, asg.dueDate]).to.deep.equal(["asg_1", 100, 60, "2027-01-01"]);
+      expect([asg.title, asg.total, asg.weight, asg.dueDate]).to.deep.equal(["asg_1", 100, 60, "2027-01-02T11:59:59.999Z"]);
       expect(asg.files.map((x) => [x.filename, x.url])).to.deep.equal([["spec.txt", `/api/files/${asg.files[0]._id}`]]);
       expect((await create({ title: " " }, 400)).message).to.equal("Missing assignment title or total mark.");
       expect((await create({ title: "asg_1" }, 409)).message).to.equal("Assignment with title 'asg_1' already exists");
@@ -134,7 +137,7 @@ describe("assignments feature", () => {
 
     it("PATCH saves weight 0 and clears the description and due date; the rest is kept", async () => {
       await patch({ weight: 0, description: "", dueDate: "" });
-      expect(await getAssignment()).to.include({ title: "asg_1", total: 100, weight: 0, description: "", dueDate: "" });
+      expect(await getAssignment()).to.include({ title: "asg_1", total: 100, weight: 0, description: "", dueDate: null });
       await patch({ title: "" }, 400);
     });
 
@@ -246,6 +249,97 @@ describe("submissions", () => {
   });
 });
 
+describe("due dates and submission rules", () => {
+  const S = `${A}/submit/:courseId`;
+  const due = async (assignmentId) => (await AssignmentModel.findById(assignmentId)).dueDate?.toISOString() ?? null;
+  const lateFlags = async (assignmentId) => (await GradeModel.find({ assignment: assignmentId }).sort({ _id: 1 })).map((g) => g.late);
+  const setDue = (assignmentId, dueDate, status) => ok(call("instructor", "PATCH", `${A}/:courseId/${assignmentId}`).send({ dueDate }), status);
+
+  before(async () => {
+    f.dAsg = (await create({ title: "asg_due", dueDate: "2999-01-01T12:00:00+02:00" }))._id;
+    for (const who of ["student", "classmate"]) f[`${who}Due`] = await ok(call(who, "POST", `${S}/${f.dAsg}`).attach("files", Buffer.from(who), "w.txt"), 201);
+  });
+
+  it("accepts ISO date-times with an offset and date-only days; null or \"\" clears; anything else -> 400", async () => {
+    expect(await due(f.dAsg)).to.equal("2999-01-01T10:00:00.000Z");
+    for (const [sent, stored] of [["2027-03-01", "2027-03-02T11:59:59.999Z"], ["2027-03-01T08:30:00.000Z", "2027-03-01T08:30:00.000Z"], [null, null], ["", null]]) {
+      await setDue(f.dAsg, sent);
+      expect(await due(f.dAsg), String(sent)).to.equal(stored);
+    }
+    for (const bad of ["2027-02-30", "2027-03-01T08:30:00", "tomorrow", 5])
+      expect((await setDue(f.dAsg, bad, 400)).message, String(bad)).to.equal("Invalid due date");
+    expect((await create({ title: "asg_bad_due", dueDate: "soon" }, 400)).message).to.equal("Invalid due date");
+    expect((await create({ title: "asg_no_due" })).dueDate).to.equal(null);
+  });
+
+  it("changing the due date recomputes late for every submission; other edits leave it", async () => {
+    const day = 864e5;
+    for (const [dueDate, flags] of [[new Date(Date.now() - day).toISOString(), [true, true]], ["", [false, false]], ["2020-01-01", [true, true]], [new Date(Date.now() + day).toISOString(), [false, false]]]) {
+      await setDue(f.dAsg, dueDate);
+      expect(await lateFlags(f.dAsg), dueDate).to.deep.equal(flags);
+    }
+    const at = f.studentDue.submissionDate; // submitted exactly at the due date: not late
+    await GradeModel.updateOne({ _id: f.classmateDue._id }, { submissionDate: Date.parse(at) + 1000 });
+    await setDue(f.dAsg, at);
+    expect(await lateFlags(f.dAsg)).to.deep.equal([false, true]);
+    await GradeModel.updateMany({ assignment: f.dAsg }, { late: false });
+    await ok(call("instructor", "PATCH", `${A}/:courseId/${f.dAsg}`).send({ title: "asg_due", description: "same date" }));
+    expect(await lateFlags(f.dAsg)).to.deep.equal([false, false]);
+  });
+
+  it("a graded submission is locked for the student; an ungraded one is not", async () => {
+    const path = `${S}/${f.dAsg}/${f.studentDue._id}`;
+    const fileId = f.studentDue.submissionFiles[0]._id;
+    await ok(call("student", "PATCH", path).send({ submissionComments: "still open" }));
+    await ok(call("instructor", "PATCH", `${A}/grades/:courseId/${f.dAsg}/${f.studentDue._id}/${f.student.id}`).send({ feedbackComments: "notes only" }));
+    await ok(call("student", "PATCH", path).send({ submissionComments: "still open after feedback" }));
+    await ok(call("ta", "PATCH", `${A}/grades/:courseId/${f.dAsg}/${f.studentDue._id}/${f.student.id}`).send({ mark: 0 }));
+    const locked = "This submission has been graded and can no longer be changed.";
+    expect((await ok(call("student", "PATCH", path).attach("files", Buffer.from("late"), "x.txt"), 409)).message).to.equal(locked);
+    expect((await ok(call("student", "DELETE", `${path}/${fileId}`), 409)).message).to.equal(locked);
+    const sub = await GradeModel.findById(f.studentDue._id);
+    expect([sub.submissionComments, sub.submissionFiles.map(String)]).to.deep.equal(["still open after feedback", [fileId]]);
+    expect(await FileModel.countDocuments({ "location.refId": f.studentDue._id, filename: "x.txt" })).to.equal(0);
+  });
+
+  it("one submission per student and assignment: a second POST -> 409, a direct insert hits the unique index", async () => {
+    await ok(call("student", "POST", `${S}/${f.dAsg}`), 409);
+    await GradeModel.createIndexes();
+    const copy = { assignment: f.dAsg, course: f.courseId, student: f.student.id, submissionDate: new Date(), feedbackDate: new Date() };
+    expect((await GradeModel.create(copy).catch((e) => e)).code).to.equal(11000);
+  });
+});
+
+describe("migrate-due-dates script", function () {
+  this.timeout(20000);
+  const uri = new URL(process.env.MONGO_URI_TEST);
+  uri.pathname += "_migrate";
+  const db = client.db(uri.pathname.slice(1));
+  const migrate = async () => {
+    const child = spawn(process.execPath, ["scripts/migrate-due-dates.js"], {
+      cwd: new URL("..", import.meta.url),
+      env: { ...process.env, NODE_ENV: "test", MONGO_URI_TEST: uri.href },
+    });
+    let out = "";
+    child.stdout.on("data", (chunk) => (out += chunk));
+    const [code] = await once(child, "close");
+    return [code, out.trim()];
+  };
+  const already = new Date("2027-05-05T05:05:00Z");
+  before(() =>
+    db.collection("assignments").insertMany(
+      ["2027-01-01", "", "2027-02-01T10:00:00.000Z", "junk", already].map((dueDate, i) => ({ title: `m${i}`, dueDate }))
+    ));
+  after(() => db.dropDatabase());
+
+  it("converts string due dates with the date-only rule, and a second run changes nothing", async () => {
+    expect(await migrate()).to.deep.equal([0, "Converted 4 due date(s)"]);
+    const dates = (await db.collection("assignments").find().sort({ title: 1 }).toArray()).map((a) => a.dueDate);
+    expect(dates).to.deep.equal([new Date("2027-01-02T11:59:59.999Z"), null, new Date("2027-02-01T10:00:00.000Z"), null, already]);
+    expect(await migrate()).to.deep.equal([0, "Converted 0 due date(s)"]);
+  });
+});
+
 describe("grades", () => {
   const G = `${A}/grades/:courseId`;
   const grade = (who, submissionId, studentId) => call(who, "PATCH", `${G}/${f.gAsg}/${submissionId}/${studentId}`);
@@ -257,14 +351,22 @@ describe("grades", () => {
     f.gSub = await ok(call("student", "POST", `${A}/submit/:courseId/${f.gAsg}`).attach("files", Buffer.from("x"), "work.txt"), 201);
   });
 
-  it("only staff list and only the instructor grades; other courses' assignments -> 404", async () => {
+  it("only staff list and grade, only the instructor deletes; other courses' assignments -> 404", async () => {
     expect((await request.agent(server).get(fill(`${G}/${f.gAsg}`))).status).to.equal(401);
+    expect((await request.agent(server).patch(fill(`${G}/${f.gAsg}/${f.gSub._id}/${f.student.id}`))).status).to.equal(401);
     for (const who of ["student", "outsider"]) await ok(call(who, "GET", `${G}/${f.gAsg}`), 403);
-    for (const who of ["student", "ta", "outsider"]) await ok(grade(who, f.gSub._id, f.student.id).send({ mark: 1 }), 403);
-    await ok(call("ta", "DELETE", `${A}/gradesAll/:courseId/${f.gAsg}`), 403);
+    for (const who of ["student", "outsider"]) await ok(grade(who, f.gSub._id, f.student.id).send({ mark: 1 }), 403);
+    for (const path of [`/gradesAll/:courseId/${f.gAsg}`, `/grades/:courseId/${f.gAsg}/${f.gSub._id}`, `/grades/:courseId/${f.student.id}`])
+      await ok(call("ta", "DELETE", A + path), 403);
     await ok(call("other", "GET", `${A}/grades/${f.otherCourse}/${f.gAsg}`), 404);
     await ok(call("other", "DELETE", `${A}/gradesAll/${f.otherCourse}/${f.gAsg}`), 404);
     expect(await GradeModel.findById(f.gSub._id)).to.include({ mark: -1 });
+  });
+
+  it("a TA grades like the instructor", async () => {
+    expect(await ok(grade("ta", f.gSub._id, f.student.id).send({ mark: 3 }))).to.include({ mark: 3 });
+    await ok(grade("ta", f.gSub._id, f.student.id).send({ mark: 11 }), 400);
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
   });
 
   it("H8: staff get every submission with its student and file DTOs", async () => {

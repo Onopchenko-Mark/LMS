@@ -7,7 +7,8 @@ import * as submissions from "./submissions.controller.js";
 import { submissionBody } from "./assignments.schemas.js";
 
 // Mounted at /api/assignments. Only students enrolled in the course submit and each one
-// reaches only their own submission; multer runs after those checks. Staff use grades/*.
+// reaches only their own submission, until it is graded; multer runs after those checks.
+// Staff use grades/*.
 const router = Router();
 ["courseId", "assignmentId", "submissionId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const files = upload({ maxSize: 16 * 1024 * 1024 }).array("files", 5);

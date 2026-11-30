@@ -3,7 +3,7 @@ import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
-import { assertWeightWithinLimit, deleteAssignments } from "./assignments.service.js";
+import { assertWeightWithinLimit, deleteAssignments, markLate } from "./assignments.service.js";
 
 // `grades` (submission ids) is never populated and goes to staff only.
 function toAssignmentDto(assignment, role) {
@@ -50,7 +50,10 @@ export async function update(req, res) {
   const { title, weight } = req.body;
   await assertTitleFree(req.course._id, title, req.assignment._id);
   if (weight !== undefined) await assertWeightWithinLimit(req.course._id, weight, req.assignment._id);
-  res.json(await req.assignment.set(req.body).save());
+  const moved = req.assignment.set(req.body).isModified("dueDate");
+  await req.assignment.save();
+  if (moved) await markLate(req.assignment);
+  res.json(req.assignment);
 }
 
 // Adds files; one with the name of an existing assignment file replaces it. The new files are

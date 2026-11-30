@@ -14,6 +14,10 @@ export async function assertWeightWithinLimit(course, weight, excludeId = null) 
     throw new HttpError(400, "Total assignment weight cannot exceed 100.");
 }
 
+// Recomputes every submission's late flag: submitted after the due date; never late without one.
+export const markLate = ({ _id, dueDate }) =>
+  GradeModel.updateMany({ assignment: _id }, [{ $set: { late: dueDate ? { $gt: ["$submissionDate", dueDate] } : false } }]);
+
 // Deletes submissions (Grade docs) matching filter, their File records and GridFS blobs, and
 // unlinks them from their assignments. Returns how many were deleted.
 export async function deleteGrades(filter) {
