@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import basicsRouter from "../routes/basicsRouter.js";
-import courseRouter from "../routes/courseRouter.js";
+import courseRouter from "./features/courses/courses.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
 import announcementRouter from "../routes/announcementRouter.js";
 import documentRouter from "../routes/documentRouter.js";

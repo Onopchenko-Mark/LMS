@@ -29,4 +29,8 @@ const userSchema = new Schema({
 // Backstop: a user never serializes its hash, even when a query opts in with +hash.
 userSchema.set("toJSON", { transform: (doc, { hash, __v, ...rest }) => rest });
 
+// Named populate selects: never populate a whole user. Emails only for course staff.
+export const USER_PUBLIC = "username profilePicture";
+export const USER_STAFF = "username email";
+
 export const UserModel = mongoose.model("User", userSchema);

@@ -34,9 +34,12 @@ const EditInfoPage = () => {
 
   const handleFormSubmit = async () => {
     try {
-      const response = await api.put(`/courses/${tempCourse._id}`, tempCourse);
-      const { title } = response.data;
-      toast.success(`Course ${title} is updated successfully!`);
+      // Only the form's fields: a stale copy of the member lists must never be sent back (H9).
+      const { title, description, price, visibility, difficulty, startDate, endDate } = tempCourse;
+      const response = await api.put(`/courses/${tempCourse._id}`, {
+        title, description, price, visibility, difficulty, startDate, endDate,
+      });
+      toast.success(`Course ${response.data.title} is updated successfully!`);
       fetchCourse(tempCourse._id);
     } catch (error) {
       handleAxiosError(error);

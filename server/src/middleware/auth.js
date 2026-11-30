@@ -2,6 +2,12 @@ import { CourseModel } from "../../models/courseSchemas/courseSchema.js";
 import { HttpError } from "../lib/http-error.js";
 import { getCourseRole } from "../lib/courseRole.js";
 
+// For routes with an anonymous view: sets req.user when signed in, never rejects.
+export const optionalAuth = (req, res, next) => {
+  req.user = req.session.user;
+  next();
+};
+
 // 401 unless signed in; sets req.user = {_id, username} from the session.
 export const requireAuth = (message = "Unauthorized: Please sign in.") => (req, res, next) => {
   if (!req.session.user) throw new HttpError(401, message);

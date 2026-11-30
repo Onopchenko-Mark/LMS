@@ -9,7 +9,7 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
   // TODO: lessons, lessonsComplete, notifications
 
   const croppedDescription =
-    description.length >= 70 ? `${description.slice(0, 67)}...` : description;
+    description?.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   return (
     <>

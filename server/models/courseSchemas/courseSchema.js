@@ -9,7 +9,7 @@ const courseSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
 
-    description: { type: String, trim: true },
+    description: { type: String, trim: true, default: "" }, // cards call description.length (H6)
 
     visibility: {
       type: String,

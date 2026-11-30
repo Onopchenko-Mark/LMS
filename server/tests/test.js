@@ -598,9 +598,9 @@ describe("user delete courses tests", async () => {
         .agent(app)
         .delete("/api/courses/" + courses[0]._id)
         .then(async (res) => {
-          expect(res.status).to.equal(403);
+          expect(res.status).to.equal(401);
           expect(res.body.message).to.equal(
-            "You are not authorized to delete this course"
+            "Unauthorized: Please sign in."
           );
         });
     });
@@ -670,9 +670,9 @@ describe("user add students to courses tests", async () => {
           .post("/api/courses/" + courseId + "/students")
           .send({ studentId: user2Id })
           .then(async (res) => {
-            expect(res.status).to.equal(403);
+            expect(res.status).to.equal(401);
             expect(res.body.message).to.equal(
-              "You are not authorized to modify this course"
+              "Unauthorized: Please sign in."
             );
           });
       });
@@ -759,9 +759,9 @@ describe("user remove students from courses tests", async () => {
           .delete("/api/courses/" + courseId + "/students")
           .send({ studentId: user2Id })
           .then(async (res) => {
-            expect(res.status).to.equal(403);
+            expect(res.status).to.equal(401);
             expect(res.body.message).to.equal(
-              "You are not authorized to modify this course"
+              "Unauthorized: Please sign in."
             );
           });
       });

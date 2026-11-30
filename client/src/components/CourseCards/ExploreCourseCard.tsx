@@ -12,7 +12,7 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
 
   // Crops very long descriptions
   const croppedDescription =
-    description.length >= 70 ? `${description.slice(0, 67)}...` : description;
+    description?.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   const enroll = async (_id: string) => {
     try {
