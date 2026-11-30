@@ -22,12 +22,14 @@ const Button = ({
   text,
   appearance: appearanceType = "normal",
   type = "button",
+  disabled,
   onClick,
 }: ButtonProps) => {
   return (
     <button
       type={type}
-      className={`flex h-fit shadow-small w-fit py-3 rounded-lg items-center gap-3 label justify-center button-hover-effect ${appearanceStyles[appearanceType]}
+      disabled={disabled}
+      className={`flex h-fit shadow-small w-fit py-3 rounded-lg items-center gap-3 label justify-center button-hover-effect disabled:opacity-50 ${appearanceStyles[appearanceType]}
       ${className}`}
       onClick={onClick}
     >

@@ -10,8 +10,9 @@ export function toLocalInput(due?: string | null): string {
 }
 export const toDueIso = (local: string) => (local ? new Date(local).toISOString() : "");
 
-// "Dec 3, 2026, 11:59 PM (due in 2 days)" in the viewer's time zone, or "No due date".
+// "Dec 3, 2026, 11:59 PM" in the viewer's time zone.
+export const formatDateTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+// "Dec 3, 2026, 11:59 PM (due in 2 days)", or "No due date".
 export const dueLabel = (due?: string | null, now = new Date()) =>
-  due
-    ? `${new Date(due).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} (${relativeDue(due, now)})`
-    : "No due date";
+  due ? `${formatDateTime(due)} (${relativeDue(due, now)})` : "No due date";
