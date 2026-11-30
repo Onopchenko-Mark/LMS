@@ -55,7 +55,7 @@ const GradebookPage = () => {
   const columns: Column<GradebookRow>[] = [
     { header: "Student", className: "sticky left-0 z-10 bg-lms-white", cell: (row) => <span title={row.email}>{row.username}</span> },
     ...book.items.map((item, k) => ({
-      header: `${item.title} (${item.weight}%)${item.released ? "" : ", not released"}`,
+      header: `${item.kind === "quiz" ? "Quiz: " : ""}${item.title} (${item.weight}%)${item.released ? "" : ", not released"}`,
       cell: (row: GradebookRow) => <Mark cell={row.cells[k]} total={item.total} />,
     })),
     { header: "Current grade", cell: (row) => <Total row={row} pick="currentGrade" format={formatPercent} /> },

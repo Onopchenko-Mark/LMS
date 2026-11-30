@@ -1,4 +1,4 @@
-import Activity from "@/schema/activity.types";
+import Activity, { ACTIVITY_PATHS } from "@/schema/activity.types";
 import Module from "@/schema/module.types";
 import ModuleMaterial from "./ModuleMaterial";
 import { useRouter } from "next/navigation";
@@ -42,11 +42,7 @@ const handleClick = (
   courseId: string,
   router: AppRouterInstance
 ) => {
-  router.push(
-    `/manageCourses/${courseId}/${activity.type.toLowerCase()}s/${
-      activity.content._id
-    }`
-  );
+  router.push(`/manageCourses/${courseId}/${ACTIVITY_PATHS[activity.type]}/${activity.content._id}`);
 };
 
 const handleDelete = async (

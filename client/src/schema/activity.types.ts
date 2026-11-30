@@ -3,6 +3,8 @@ import Exercise from "./exercise.types";
 import Quiz from "./quiz.types";
 
 export type ActivityCategory = "Quiz" | "Assignment" | "Exercise";
+// The URL segment of each kind.
+export const ACTIVITY_PATHS: Record<ActivityCategory, string> = { Quiz: "quizzes", Assignment: "assignments", Exercise: "exercises" };
 
 // This is the base activity type that is used for all activities
 export interface BaseActivity {

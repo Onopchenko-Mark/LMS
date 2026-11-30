@@ -2,7 +2,9 @@
 import Module from "@/schema/module.types";
 import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
 import { useState } from "react";
-import AddExerciseButton from "../material/AddExerciseButton";
+import AddActivityButton from "../material/AddActivityButton";
+import AddExerciseModal from "../material/modals/AddExerciseModal";
+import QuizDetailsModal from "../material/modals/QuizDetailsModal";
 import AddFileButton from "../material/AddFileButton";
 import ModuleFile from "../material/ModuleFile";
 import IconButton from "@/components/Buttons/IconButton";
@@ -196,10 +198,10 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module }) => {
                     />
                   ))}
                   {canEdit && (
-                    <AddExerciseButton
-                      onInteraction={onInteraction}
-                      onInteractionEnd={onInteractionEnd}
-                    />
+                    <>
+                      <AddActivityButton text="Add Exercise" Modal={AddExerciseModal} {...{ onInteraction, onInteractionEnd }} />
+                      <AddActivityButton text="Add Quiz" Modal={QuizDetailsModal} {...{ onInteraction, onInteractionEnd }} />
+                    </>
                   )}
                 </div>
 

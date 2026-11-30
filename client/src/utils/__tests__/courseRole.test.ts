@@ -10,9 +10,9 @@ describe("isStaff", () => {
 
 describe("canOpenManageTab", () => {
   it("lets the instructor open every tab and a TA only grading, announcements and content", () => {
-    const tabs = ["details", "modules", "announcements", "assignments", "grades", "members", "exercises", undefined];
+    const tabs = ["details", "modules", "announcements", "assignments", "grades", "members", "exercises", "quizzes", undefined];
     expect(tabs.map((tab) => canOpenManageTab("instructor", tab))).toEqual(tabs.map(() => true));
-    expect(tabs.map((tab) => canOpenManageTab("ta", tab))).toEqual([false, true, true, true, true, false, true, false]);
+    expect(tabs.map((tab) => canOpenManageTab("ta", tab))).toEqual([false, true, true, true, true, false, true, true, false]);
     expect(canOpenManageTab("student", "modules")).toBe(false);
   });
 });

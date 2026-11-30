@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
-import toast from "react-hot-toast";
 import { useCourseContext } from "@/context/CourseContext";
 import Assignment from "@/schema/assignment.types";
 import StoredFile from "@/schema/file.types";
@@ -14,12 +13,11 @@ import { dueLabel, isPastDue, formatDateTime as when } from "@/utils/dueDate";
 import { isGraded, SubmissionRow, submissionRows, submitted } from "@/utils/grading";
 import { isStaff } from "@/utils/courseRole";
 import handleAxiosError from "@/utils/handleAxiosError";
-import Button from "@/components/Buttons/Button";
 import FileChips from "@/components/Files/FileChips";
 import FileView from "@/components/Files/FileView";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
-import Modal from "@/components/layouts/Modal";
 import ProgressBar from "@/components/ProgressBar";
+import ReleaseControl from "@/components/ReleaseControl";
 import Table, { Column } from "@/components/Table";
 import GradeModal from "./GradeModal";
 
@@ -34,7 +32,6 @@ const SubmissionsPage = () => {
   const [loading, setLoading] = useState(true);
   const [grading, setGrading] = useState<SubmissionRow | null>(null);
   const [viewing, setViewing] = useState<StoredFile | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const staff = isStaff(role);
 
   useEffect(() => {
@@ -57,16 +54,6 @@ const SubmissionsPage = () => {
   const rows = submissionRows(course?.students ?? [], submissions);
   const graded = rows.filter((row) => isGraded(row.submission)).length;
   const { released, title } = assignment;
-  const toggleRelease = async () => {
-    try {
-      const { data } = await api.patch<Assignment>(`/assignments/${courseId}/${assignmentId}/release`, { released: !released });
-      setAssignment(data);
-      toast.success(data.released ? "Grades released to students" : "Grades hidden from students");
-    } catch (error) {
-      handleAxiosError(error);
-    }
-    setConfirming(false);
-  };
   const saved = (grade: Grade) => setSubmissions((list) => [...list.filter(({ _id }) => _id !== grade._id), grade]);
   const columns: Column<SubmissionRow>[] = [
     { header: "Student", cell: ({ student }) => <span title={student.email}>{student.username}</span> },
@@ -100,19 +87,6 @@ const SubmissionsPage = () => {
       {grading && (
         <GradeModal courseId={courseId} assignment={assignment} row={grading} onClose={() => setGrading(null)} onSaved={saved} onView={setViewing} />
       )}
-      {confirming && (
-        <Modal
-          title={released ? "Unrelease grades?" : "Release grades?"}
-          closeModal={() => setConfirming(false)}
-          footer={<Button text={released ? "Unrelease" : "Release"} onClick={toggleRelease} />}
-        >
-          <p className="label text-center">
-            {released
-              ? `Students will no longer see their marks and feedback for ${title}.`
-              : `Every student will see their mark and feedback for ${title}, including any you change later.`}
-          </p>
-        </Modal>
-      )}
       <Link href={`/manageCourses/${courseId}/assignments`} className="flex items-center gap-1 label-sm text-lms-purple-500">
         <ChevronLeft size={18} /> All assignments
       </Link>
@@ -121,16 +95,17 @@ const SubmissionsPage = () => {
           <h3>{title}</h3>
           <span className="label-sm text-lms-black-300">{dueLabel(assignment.dueDate)}</span>
         </div>
-        <div className="flex justify-between items-center gap-4">
-          <span className="label-sm">
-            {released ? "Students can see their marks and feedback." : "Marks and feedback are hidden from students until you release them."}
-          </span>
-          <Button
-            text={released ? "Unrelease grades" : "Release grades"}
-            appearance={released ? "hollow" : "normal"}
-            onClick={() => setConfirming(true)}
-          />
-        </div>
+        <ReleaseControl<Assignment>
+          url={`/assignments/${courseId}/${assignmentId}/release`}
+          released={released}
+          onChange={setAssignment}
+          status={released ? "Students can see their marks and feedback." : "Marks and feedback are hidden from students until you release them."}
+          confirm={
+            released
+              ? `Students will no longer see their marks and feedback for ${title}.`
+              : `Every student will see their mark and feedback for ${title}, including any you change later.`
+          }
+        />
         <div className="flex flex-col gap-2">
           <span className="label-sm">
             {graded} of {rows.length} graded

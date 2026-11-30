@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
-import type { MyGrades } from "@/schema/gradebook.types";
+import type { GradedItem, MyGrades } from "@/schema/gradebook.types";
 import api from "@/utils/axiosInstance";
 import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -37,7 +37,7 @@ const MyGradesPage = () => {
   if (!grades)
     return <LoadingSpinner text="Loading grades..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
-  const href = (id: string) => `/currentCourses/${courseId}/assignments/${id}`;
+  const href = ({ kind, _id }: GradedItem) => `/currentCourses/${courseId}/${kind === "quiz" ? "quizzes" : "assignments"}/${_id}`;
   return (
     <div className="w-full flex flex-col gap-6 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
       <div className="grid grid-cols-2 gap-8">
@@ -58,10 +58,11 @@ const MyGradesPage = () => {
         empty="No graded work yet"
         columns={[
           {
-            header: "Assignment",
+            header: "Item",
             cell: (item) => (
-              <Link href={href(item._id)} className="text-lms-purple-600 hover:underline">
+              <Link href={href(item)} className="text-lms-purple-600 hover:underline">
                 {item.title}
+                {item.kind === "quiz" && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
               </Link>
             ),
           },
@@ -80,7 +81,7 @@ const MyGradesPage = () => {
             header: "Feedback",
             cell: (item) =>
               item.feedback ? (
-                <Link href={href(item._id)} className="text-lms-purple-600 hover:underline">
+                <Link href={href(item)} className="text-lms-purple-600 hover:underline">
                   View feedback
                 </Link>
               ) : (
