@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
-import { uploadFile, removeFiles, toFileDto } from "../files/files.service.js";
+import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 
 const POPULATE = [{ path: "files" }, { path: "activities.content", select: "title course _id language" }];
 const toModuleDto = (module) => ({ ...module.toObject(), files: module.files.map(toFileDto) });
@@ -57,11 +57,7 @@ export async function update(req, res) {
 // stored and linked before the old ones are removed, so a failed upload keeps the old versions.
 export async function addFiles(req, res) {
   if (!req.files?.length) throw new HttpError(400, "No file uploaded");
-  const added = await storeFiles(req, req.module);
-  const names = added.map((file) => file.filename);
-  const replaced = await FileModel.find({ _id: { $in: req.module.files }, filename: { $in: names } }, "fileId");
-  req.module.files.pull(...replaced.map((file) => file._id));
-  req.module.files.push(...added.map((file) => file._id));
+  const replaced = await mergeFiles(req.module.files, await storeFiles(req, req.module));
   await req.module.save();
   await removeFiles(replaced);
   res.json(req.module);
