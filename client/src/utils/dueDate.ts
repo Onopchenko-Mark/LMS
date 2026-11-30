@@ -10,6 +10,8 @@ export function toLocalInput(due?: string | null): string {
 }
 export const toDueIso = (local: string) => (local ? new Date(local).toISOString() : "");
 
+export const isPastDue = (due?: string | null, now = new Date()) => !!due && new Date(due) < now;
+
 // "Dec 3, 2026, 11:59 PM" in the viewer's time zone.
 export const formatDateTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 

@@ -1,4 +1,4 @@
-import { dueLabel, formatDateTime, toDueIso, toLocalInput } from "../dueDate";
+import { dueLabel, formatDateTime, isPastDue, toDueIso, toLocalInput } from "../dueDate";
 
 describe("due date helpers", () => {
   const due = "2026-12-03T10:15:00.000Z";
@@ -24,5 +24,12 @@ describe("due date helpers", () => {
     expect(label).toContain("2026");
     expect(label).toMatch(/ \(due in 2 days\)$/);
     expect(label.startsWith(formatDateTime(due))).toBe(true);
+  });
+
+  it("isPastDue is false without a due date and true only after it", () => {
+    const at = new Date(due);
+    expect(isPastDue(null, at)).toBe(false);
+    expect(isPastDue(due, at)).toBe(false);
+    expect(isPastDue(due, new Date(at.getTime() + 1))).toBe(true);
   });
 });

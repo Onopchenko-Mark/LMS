@@ -6,7 +6,7 @@ import Assignment from "@/schema/assignment.types";
 import StoredFile from "@/schema/file.types";
 import Grade from "@/schema/grade.types";
 import api from "@/utils/axiosInstance";
-import { formatDateTime as when } from "@/utils/dueDate";
+import { isPastDue, formatDateTime as when } from "@/utils/dueDate";
 import { markError, SubmissionRow, submitted } from "@/utils/grading";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
@@ -72,7 +72,9 @@ const GradeModal = ({ courseId, assignment, row: { student, submission }, onClos
           <FileChips files={work.submissionFiles} onView={onView} />
         </>
       ) : (
-        <p className="label-sm text-red-500">Missing: this student has not submitted.</p>
+        <p className={`label-sm ${isPastDue(assignment.dueDate) ? "text-red-500" : ""}`}>
+          {isPastDue(assignment.dueDate) ? "Missing: this student" : "This student"} has not submitted.
+        </p>
       )}
       <Input
         type="number"

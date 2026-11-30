@@ -10,7 +10,7 @@ import Assignment from "@/schema/assignment.types";
 import StoredFile from "@/schema/file.types";
 import Grade from "@/schema/grade.types";
 import api from "@/utils/axiosInstance";
-import { dueLabel, formatDateTime as when } from "@/utils/dueDate";
+import { dueLabel, isPastDue, formatDateTime as when } from "@/utils/dueDate";
 import { isGraded, SubmissionRow, submissionRows, submitted } from "@/utils/grading";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
@@ -73,7 +73,8 @@ const SubmissionsPage = () => {
       header: "Submitted",
       cell: ({ submission }) => {
         const work = submitted(submission);
-        return work ? when(work.submissionDate) : <span className="text-red-500">Missing</span>;
+        if (work) return when(work.submissionDate);
+        return isPastDue(assignment.dueDate) ? <span className="text-red-500">Missing</span> : "Not yet";
       },
     },
     { header: "Late", cell: ({ submission }) => (submitted(submission)?.late ? <span className="text-red-500">Late</span> : "") },
