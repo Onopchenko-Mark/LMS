@@ -15,6 +15,10 @@ export const requireAuth = (message = "Unauthorized: Please sign in.") => (req, 
   next();
 };
 
+// Socket.IO counterpart: a handshake without a signed-in session gets connect_error "unauthorized".
+export const requireSocketAuth = (socket, next) =>
+  next(socket.request.session?.user ? undefined : new Error("unauthorized"));
+
 // Sets req.course and req.courseRole; also used by loaders outside this file (files).
 export async function attachCourse(req, courseId, notFound = "Course not found") {
   req.course = await CourseModel.findById(courseId, "instructor tas students visibility status");

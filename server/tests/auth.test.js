@@ -61,7 +61,7 @@ describe("auth middleware and user secrets", () => {
       "GET /api/announcements/", "GET /api/announcements/all/:courseId", "GET /api/announcements/:announcementId",
       "POST /api/announcements/:courseId", "PATCH /api/announcements/:announcementId",
       "DELETE /api/announcements/:announcementId", "DELETE /api/announcements/all/:courseId",
-      "POST /api/documents/:courseId", "DELETE /api/documents/:courseId", "POST /api/save-code", "GET /api/saved-code",
+      "POST /api/save-code", "GET /api/saved-code",
     ]) {
       const [method, path] = route.split(" ");
       it(route, async () => {

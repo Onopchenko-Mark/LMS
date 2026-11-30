@@ -1,0 +1,86 @@
+import { z, ZodError } from "zod";
+import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
+import { DocumentModel } from "../../../models/documentSchema.js";
+import { getCourseRole } from "../../lib/courseRole.js";
+import { objectId } from "../../lib/schemas.js";
+import { requireSocketAuth } from "../../middleware/auth.js";
+import * as presence from "./presence.js";
+
+const delta = z.object({ ops: z.array(z.looseObject({})) });
+const cursorIndex = z.number().int().nonnegative();
+let server; // the attached Server, for signout
+
+// Signout: disconnects the sockets of that browser session only; the user's other devices stay.
+export const disconnectSession = (sid) => server?.in(`session:${sid}`).disconnectSockets();
+
+// The course document (_id = course id) is open to every member of its course.
+export function attachSockets(io, session) {
+  server = io;
+  io.engine.use(session);
+  io.use(requireSocketAuth);
+  io.on("connection", (socket) => {
+    const { _id, username } = socket.request.session.user;
+    const user = { userId: String(_id), username };
+    socket.join(`session:${socket.request.sessionID}`);
+
+    // A throw answers this socket with document-error; it never reaches the process.
+    const safe = (fn) => async (...args) => {
+      try {
+        await fn(...args);
+      } catch (err) {
+        if (!(err instanceof ZodError)) console.error(err);
+        socket.emit("document-error", err instanceof ZodError ? "Invalid request" : "Something went wrong");
+      }
+    };
+    // Document events do nothing until get-document has admitted this socket.
+    const inDoc = (fn) => safe((...args) => socket.data.docId && fn(socket.data.docId, ...args));
+    const leave = () => {
+      const { docId } = socket.data;
+      if (!docId) return;
+      socket.leave(docId);
+      presence.leave(docId, socket.id);
+      socket.data.docId = undefined;
+      io.to(docId).emit("active-users", presence.users(docId));
+      io.to(docId).emit("receive-cursors", presence.cursors(docId));
+    };
+
+    socket.on("request-user-info", () => socket.emit("user-info", { id: user.userId, username }));
+
+    socket.on("get-document", safe(async (id) => {
+      const docId = objectId.parse(id);
+      const course = await CourseModel.findById(docId, "instructor tas students");
+      if (!getCourseRole(course, user.userId)) return socket.emit("document-error", "You do not have access to this document");
+      const doc = await DocumentModel.findById(docId, "data title");
+      if (!doc) return socket.emit("document-not-found");
+      leave();
+      socket.data.docId = docId;
+      socket.join(docId);
+      presence.join(docId, socket.id, user);
+      socket.emit("load-document", { _id: doc._id, data: doc.data, title: doc.title });
+      io.to(docId).emit("active-users", presence.users(docId));
+    }));
+
+    socket.on("update-cursor", inDoc((docId, index, forDoc) => {
+      if (forDoc !== docId) return;
+      presence.setCursor(docId, socket.id, cursorIndex.parse(index));
+      io.to(docId).emit("receive-cursors", presence.cursors(docId));
+    }));
+
+    socket.on("send-changes", inDoc((docId, changes) => {
+      const { ops } = delta.parse(changes);
+      socket.broadcast.to(docId).emit("receive-changes", { ops });
+      presence.shiftCursors(docId, socket.id, ops);
+      io.to(docId).emit("receive-cursors", presence.cursors(docId));
+    }));
+
+    socket.on("save-document", inDoc((docId, data) => DocumentModel.updateOne({ _id: docId }, { data: delta.parse(data) })));
+
+    socket.on("update-title", inDoc(async (docId, value) => {
+      const title = z.string().parse(value);
+      await DocumentModel.updateOne({ _id: docId }, { title });
+      io.to(docId).emit("document-title-updated", title);
+    }));
+
+    socket.on("disconnect", leave);
+  });
+}

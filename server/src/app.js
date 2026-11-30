@@ -11,7 +11,6 @@ import assignmentRouter from "./features/assignments/assignments.routes.js";
 import submissionRouter from "./features/assignments/submissions.routes.js";
 import gradeRouter from "./features/assignments/grades.routes.js";
 import authenticationRouter from "../routes/authenticationRouter.js";
-import documentRouter from "../routes/documentRouter.js";
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
@@ -33,7 +32,6 @@ export function createApp({ session }) {
   app.use("/api/auth", authenticationRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);
-  app.use("/api/documents", documentRouter);
   app.use("/api/modules", moduleRouter);
   app.use("/api/assignments", assignmentRouter, submissionRouter, gradeRouter);
 

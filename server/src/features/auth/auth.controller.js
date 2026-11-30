@@ -5,6 +5,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { UserModel } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
 import { createSession, destroyOtherSessions, SESSION_COOKIE } from "../../config/session.js";
+import { disconnectSession } from "../documents/documents.socket.js";
 
 const PROFILES = new URL("../../../images/profiles/", import.meta.url);
 const DEFAULT_PICTURE = "defaultAvatar.png";
@@ -46,6 +47,7 @@ export async function signin(req, res) {
 }
 
 export function signout(req, res, next) {
+  disconnectSession(req.sessionID);
   req.session.destroy((err) => {
     if (err) return next(err);
     res.clearCookie(SESSION_COOKIE).json({ message: "Successfully signed out." });

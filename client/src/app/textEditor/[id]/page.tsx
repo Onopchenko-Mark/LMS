@@ -106,17 +106,17 @@ const TextEditorPage = () => {
     // Request user info
     socket.emit("request-user-info");
 
-    socket.on("connect_error", (err) => {
-      console.error("Connection error:", err.message);
+    // Refused by the server (not signed in) or dropped by it (signed out): no auto-reconnect follows.
+    socket.on("connect_error", () => {
+      if (!socket.active) window.location.href = "/login";
+    });
+    socket.on("disconnect", (reason) => {
+      if (reason === "io server disconnect") window.location.href = "/login";
     });
 
-    // Handle Redirects
     socket.on("document-not-found", () => {
       alert("Document not found!");
       window.location.href = "/";
-    });
-    socket.on("redirect", (path) => {
-      window.location.href = path;
     });
 
     setSocketConnection(socket);
@@ -151,6 +151,7 @@ const TextEditorPage = () => {
       return;
     }
 
+    const join = () => socketConnection.emit("get-document", docId);
     const initializeEditor = async () => {
       const Quill = (await import("quill")).default;
       const quill = new Quill(editorRef.current!, {
@@ -237,8 +238,9 @@ const TextEditorPage = () => {
         }, SAVE_INTERVAL);
       });
 
-      // Request document
-      socketConnection.emit("get-document", docId);
+      // Join now and again after every reconnect: a new server-side socket starts outside the document.
+      join();
+      socketConnection.on("connect", join);
 
       quill.root.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
@@ -255,6 +257,7 @@ const TextEditorPage = () => {
     initializeEditor();
 
     return () => {
+      socketConnection.off("connect", join);
       if (saveIntervalRef.current) clearInterval(saveIntervalRef.current);
       quillInstanceRef.current = null;
       isQuillInitialized.current = false;

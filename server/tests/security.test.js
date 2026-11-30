@@ -15,7 +15,7 @@ import { io } from "socket.io-client";
 import { client, server, session } from "./setup.js";
 import { createApp } from "../src/app.js";
 import { createSessionMiddleware } from "../src/config/session.js";
-import setupSocket from "../Sockets/documentSockets.js";
+import { attachSockets as setupSocket } from "../src/features/documents/documents.socket.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../models/courseSchemas/exerciseSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
