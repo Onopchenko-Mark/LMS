@@ -10,6 +10,7 @@ import exerciseRouter from "./features/exercises/exercises.routes.js";
 import assignmentRouter from "./features/assignments/assignments.routes.js";
 import submissionRouter from "./features/assignments/submissions.routes.js";
 import gradeRouter from "./features/assignments/grades.routes.js";
+import gradebookRouter from "./features/gradebook/gradebook.routes.js";
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
@@ -21,7 +22,7 @@ export function createApp({ session }) {
   app.use(express.json());
 
   app.use("/api", authRouter);
-  app.use("/api/courses", courseRouter, exerciseRouter);
+  app.use("/api/courses", courseRouter, exerciseRouter, gradebookRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);
   app.use("/api/modules", moduleRouter);
