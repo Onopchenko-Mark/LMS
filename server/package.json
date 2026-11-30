@@ -7,7 +7,6 @@
     "dev": "nodemon src/index.js",
     "test": "cross-env NODE_ENV=test mocha \"tests/*.test.js\" --ignore tests/security.test.js",
     "test:security": "cross-env NODE_ENV=test mocha tests/security.test.js",
-    "integration": "cross-env NODE_ENV=test node src/index.js",
     "db:reset:test": "cross-env NODE_ENV=test node scripts/reset-test-db.js"
   },
   "type": "module",
