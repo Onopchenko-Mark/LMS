@@ -34,6 +34,18 @@ export async function list(req, res) {
   res.json(modules.map(toModuleDto));
 }
 
+// Saves the course's module order. The update only matches the list that was checked, so a module
+// added or deleted meanwhile is never lost (409 instead).
+export async function reorder(req, res) {
+  const { modules } = await CourseModel.findById(req.course._id, "modules").lean();
+  const sorted = (ids) => ids.map(String).sort().join();
+  if (sorted(req.body.moduleIds) !== sorted(modules))
+    throw new HttpError(400, "Send every module of this course exactly once.");
+  const { matchedCount } = await CourseModel.updateOne({ _id: req.course._id, modules }, { modules: req.body.moduleIds });
+  if (!matchedCount) throw new HttpError(409, "The modules changed meanwhile; reload and try again.");
+  await list(req, res);
+}
+
 export async function get(req, res) {
   res.json(toModuleDto(await req.module.populate(POPULATE)));
 }

@@ -1,6 +1,6 @@
 // Step 9 (modules feature): members read, the instructor writes, the description can be cleared
 // (RC7), a same-name re-upload replaces the file, deletes leave no File doc or GridFS blob, and
-// the list keeps the course's `modules` order.
+// the list keeps the course's `modules` order. Phase 3 step 9: the instructor reorders modules.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -111,6 +111,23 @@ describe("modules feature", () => {
       await ok(call("instructor", "DELETE", `${M}/:courseId/:moduleId`));
       expect(await leftovers([f.moduleId])).to.deep.equal({ docs: 0, blobs: 0, chunks: 0 });
       expect((await CourseModel.findById(f.courseId)).modules).to.have.length(0);
+    });
+
+    it("reorder: the instructor only, with exactly the course's module ids; both lists follow", async () => {
+      const ids = [];
+      for (const title of ["mod_x", "mod_y", "mod_z"]) ids.push((await ok(call("instructor", "POST", `${M}/:courseId`).field("title", title), 201))._id);
+      const order = (who, moduleIds) => call(who, "PATCH", `${M}/:courseId/order`).send({ moduleIds });
+      const titles = async (who) => (await ok(call(who, "GET", `${M}/:courseId`))).map((m) => m.title);
+      const wanted = [ids[2], ids[0], ids[1]];
+      expect((await request.agent(server).patch(fill(`${M}/:courseId/order`)).send({ moduleIds: wanted })).status).to.equal(401);
+      for (const who of ["outsider", "student", "ta"]) await ok(order(who, wanted), 403);
+      for (const bad of [ids.slice(1), [...ids, VALID], [ids[0], ids[0], ids[1]], [ids[0], ids[1], VALID], ["abc"], undefined])
+        await ok(order("instructor", bad), 400);
+      expect(await titles("student")).to.deep.equal(["mod_x", "mod_y", "mod_z"]);
+      expect((await ok(order("instructor", wanted))).map((m) => m.title)).to.deep.equal(["mod_z", "mod_x", "mod_y"]);
+      for (const who of ["student", "ta", "instructor"]) expect(await titles(who)).to.deep.equal(["mod_z", "mod_x", "mod_y"]);
+      expect((await ok(call("student", "GET", "/api/courses/:courseId"))).modules.map((m) => m.title)).to.deep.equal(["mod_z", "mod_x", "mod_y"]);
+      await ok(call("instructor", "DELETE", `${M}/:courseId`));
     });
 
     it("the list keeps the course's module order; DELETE all leaves nothing", async () => {

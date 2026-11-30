@@ -2,6 +2,7 @@ import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { QuizAttemptModel, QuizModel, answersVisible } from "../../../models/courseSchemas/quizSchema.js";
 import { UserModel } from "../../../models/userSchema.js";
+import { getCourseRole } from "../../lib/courseRole.js";
 
 // A source lists one kind of graded item in the courses `course` matches (an id or a query such as
 // {$in: ids}) and the entries for those items: every student's, or only `student`'s when given.
@@ -47,12 +48,14 @@ const SOURCES = [assignmentSource, quizSource];
 
 const due = (item) => item.dueDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
 
-// Every graded item in the courses by due date (none last), and a lookup of a student's entry.
+// Every graded item in the courses by due date (none last), a lookup of a student's entry, and
+// every student with an entry (submission, grade or submitted attempt).
 export async function gradedItems(course, student) {
   const parts = await Promise.all(SOURCES.map((source) => source(course, student)));
   const items = parts.flatMap((part) => part.items).sort((a, b) => due(a) - due(b));
-  const entries = new Map(parts.flatMap((part) => part.entries).map((e) => [`${e.item}:${e.student}`, e]));
-  return { items, entryOf: (item, student) => entries.get(`${item._id}:${student}`) };
+  const list = parts.flatMap((part) => part.entries);
+  const entries = new Map(list.map((e) => [`${e.item}:${e.student}`, e]));
+  return { items, entryOf: (item, student) => entries.get(`${item._id}:${student}`), students: list.map((e) => e.student) };
 }
 
 // status: graded, submitted (not graded yet), missing (past due with nothing in) or open.
@@ -78,22 +81,21 @@ function totals(items, marks) {
 }
 
 // Staff: every enrolled student (by name) x every graded item, with totals over all marks and
-// studentTotals over released marks only (what the student sees).
+// studentTotals over released marks only (what the student sees). Former students with any entry
+// follow by name, flagged withdrawn.
 export async function staffGradebook(course) {
-  const [{ items, entryOf }, students] = await Promise.all([
-    gradedItems(course._id),
-    UserModel.find({ _id: { $in: course.students } }, "username email").sort({ username: 1 }).lean(),
-  ]);
+  const { items, entryOf, students: withEntries } = await gradedItems(course._id);
+  const former = withEntries.filter((id) => !getCourseRole(course, id));
+  const users = await UserModel.find({ _id: { $in: [...course.students, ...former] } }, "username email").sort({ username: 1 }).lean();
   const now = Date.now();
-  return {
-    items,
-    students: students.map(({ _id, username, email }) => {
-      const cells = items.map((item) => toCell(item, entryOf(item, _id), true, now));
-      const marks = cells.map((cell) => cell.mark);
-      const released = marks.map((mark, k) => (items[k].released ? mark : null));
-      return { _id, username, email, cells, totals: totals(items, marks), studentTotals: totals(items, released) };
-    }),
-  };
+  const rows = users.map(({ _id, username, email }) => {
+    const cells = items.map((item) => toCell(item, entryOf(item, _id), true, now));
+    const marks = cells.map((cell) => cell.mark);
+    const released = marks.map((mark, k) => (items[k].released ? mark : null));
+    const withdrawn = !getCourseRole(course, _id);
+    return { _id, username, email, withdrawn, cells, totals: totals(items, marks), studentTotals: totals(items, released) };
+  });
+  return { items, students: rows.sort((a, b) => a.withdrawn - b.withdrawn) };
 }
 
 // One student: every item with their mark and feedback flag only once released, and totals over those marks.
@@ -117,9 +119,9 @@ const cellText = ({ status, mark, late }) => `${status === "graded" ? mark : LAB
 const fixed = (n) => (n === null ? "" : n.toFixed(2));
 
 export function toCsv({ items, students }) {
-  const header = ["Student", "Email", ...items.map((i) => `${i.title} (/${i.total}, ${i.weight}%)`),
+  const header = ["Student", "Email", "Status", ...items.map((i) => `${i.title} (/${i.total}, ${i.weight}%)`),
     "Current grade %", "Final so far /100", "Student view: current grade %", "Student view: final so far /100"];
-  const rows = students.map((s) => [s.username, s.email, ...s.cells.map(cellText),
+  const rows = students.map((s) => [s.username, s.email, s.withdrawn ? "Withdrawn" : "Enrolled", ...s.cells.map(cellText),
     fixed(s.totals.currentGrade), fixed(s.totals.finalSoFar), fixed(s.studentTotals.currentGrade), fixed(s.studentTotals.finalSoFar)]);
   return [header, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }

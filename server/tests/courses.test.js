@@ -3,6 +3,7 @@
 // Published courses, and delete leaves no child documents. Step 13: the legacy test.js course flow.
 // Phase 3 step 4: the instructor adds and removes students and TAs by email, TAs list their
 // courses under My Courses, and TAs cannot write course details, status, content or members.
+// Step 9: only a student may leave a course; their work and notes stay, and they may rejoin.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -211,6 +212,53 @@ describe("courses feature", () => {
         const course = await CourseModel.findById(f.open);
         expect([course.title, course.status, course.modules.length, course.assignments.length]).to.deep.equal(["crs_open", "Published", 0, 0]);
       });
+  });
+
+  describe("leave", () => {
+    const leave = (who, id) => as(who).post(`/api/courses/${id}/leave`);
+    before(async () => {
+      f.leaving = await newCourse("leaving");
+      f.leaver = await newUser("leaver");
+      await ok(f.leaver.agent.post(`/api/courses/${f.leaving}/join`));
+      await ok(f.instructor.agent.post(`/api/courses/${f.leaving}/members`).send({ email: "crs_ta@test.com", role: "ta" }), 201);
+    });
+    const roles = async () => {
+      const course = await CourseModel.findById(f.leaving);
+      return [course.instructor, course.tas, course.students].map((x) => String(x));
+    };
+
+    for (const [who, status, message] of [
+      ["anon", 401, "Unauthorized: Please sign in."],
+      ["outsider", 403, "You do not have access to this course"],
+      ["ta", 403, "A TA cannot leave a course; ask the instructor to remove you."],
+      ["instructor", 403, "The instructor cannot leave their own course."],
+    ])
+      it(`${who} -> ${status}`, async () => {
+        const before = await roles();
+        expect((await ok(leave(who, f.leaving), status)).message).to.equal(message);
+        expect(await roles()).to.deep.equal(before);
+      });
+
+    it("a student leaves (their submissions and notes stay), loses access, and may rejoin", async () => {
+      const asg = await ok(f.instructor.agent.post(`/api/assignments/${f.leaving}`).send({ title: "a", total: 10 }));
+      await ok(f.leaver.agent.post(`/api/assignments/submit/${f.leaving}/${asg._id}`).field("submissionComments", "s"), 201);
+      await ok(f.leaver.agent.post(`/api/courses/${f.leaving}/notes`).send({ title: "n" }), 201);
+      await ok(leave("leaver", f.leaving), 204);
+      await ok(leave("leaver", f.leaving), 403);
+      const kept = { course: f.leaving, student: f.leaver.id };
+      expect([await GradeModel.countDocuments(kept), await DocumentModel.countDocuments({ course: f.leaving, owner: f.leaver.id })]).to.deep.equal([1, 1]);
+      expect((await ok(as("leaver").get(`/api/courses/${f.leaving}`))).role).to.equal(null);
+      await ok(f.leaver.agent.get(`/api/courses/${f.leaving}/notes`), 403);
+      expect(await ok(as("leaver").get("/api/courses/enrolled"))).to.deep.equal([]);
+      await ok(f.leaver.agent.post(`/api/courses/${f.leaving}/join`));
+      expect((await ok(as("leaver").get(`/api/courses/${f.leaving}`))).role).to.equal("student");
+      expect((await ok(f.leaver.agent.get(`/api/courses/${f.leaving}/notes`))).map((n) => n.title)).to.deep.equal(["n"]);
+    });
+
+    it("a bad id -> 400, a missing course -> 404", async () => {
+      await ok(leave("student", "abc"), 400);
+      await ok(leave("student", "17cb4c27783821d9764a1c2d"), 404);
+    });
   });
 
   describe("delete", () => {

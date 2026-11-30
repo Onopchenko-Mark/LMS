@@ -2,7 +2,8 @@
 // totals over all marks and over released ones; a student reads only their own released marks.
 // currentGrade = percent over the counted graded items' weight (null when none weigh anything),
 // finalSoFar = points out of 100 (missing work adds 0); weight-0 items are listed and count for
-// nothing. The CSV export defuses spreadsheet formulas.
+// nothing. The CSV export defuses spreadsheet formulas. Step 9: former students with any entry
+// follow as withdrawn rows (JSON flag, CSV Status column).
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -13,6 +14,7 @@ import { session } from "./setup.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
+import { QuizAttemptModel, QuizModel } from "../models/courseSchemas/quizSchema.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -112,13 +114,56 @@ describe("gradebook feature", () => {
       expect(res.headers["content-type"]).to.match(/^text\/csv/);
       expect(res.headers["content-disposition"]).to.equal(`attachment; filename=gradebook-${f.courseId}.csv`);
       expect(res.text.split("\r\n")).to.deep.equal([
-        '"Student","Email","gb_a1 (/10, 40%)","gb_a2 (/20, 30%)","\'+SUM(1,2) ""q"" (/5, 0%)","gb_a4 (/50, 20%)",' +
+        '"Student","Email","Status","gb_a1 (/10, 40%)","gb_a2 (/20, 30%)","\'+SUM(1,2) ""q"" (/5, 0%)","gb_a4 (/50, 20%)",' +
           '"Current grade %","Final so far /100","Student view: current grade %","Student view: final so far /100"',
-        '"\'=HYPERLINK(""http://x"",""gb"")","gb_carol@test.com","Missing","Missing","5","","","0.00","","0.00"',
-        '"gb_alice","gb_alice@test.com","8 (late)","10","5","","67.14","47.00","80.00","32.00"',
-        '"gb_bob","gb_bob@test.com","Missing","Ungraded","0","50","100.00","20.00","100.00","20.00"',
+        '"\'=HYPERLINK(""http://x"",""gb"")","gb_carol@test.com","Enrolled","Missing","Missing","5","","","0.00","","0.00"',
+        '"gb_alice","gb_alice@test.com","Enrolled","8 (late)","10","5","","67.14","47.00","80.00","32.00"',
+        '"gb_bob","gb_bob@test.com","Enrolled","Missing","Ungraded","0","50","100.00","20.00","100.00","20.00"',
         "",
       ]);
+    });
+  });
+
+  describe("withdrawn students", () => {
+    const rows = async () => (await book("instructor")).body.students.map((s) => [s.username, s.withdrawn, s.cells.map((c) => c.status)]);
+    before(async () => {
+      for (const who of ["dave", "erin", "frank"]) {
+        await newUser(who);
+        await ok(as(who).post(`/api/courses/${f.courseId}/join`));
+      }
+      const quiz = await QuizModel.create({ course: f.courseId, title: "gb_q", weight: 0, questions: [{ prompt: "?", options: ["a", "b"], correct: 0, points: 1 }] });
+      await grade({ _id: f.items[0] }, "dave", { mark: 7, submissionComments: "mine" });
+      await QuizAttemptModel.create({ quiz: quiz._id, course: f.courseId, student: f.erin.id, startedAt: new Date(), submittedAt: new Date(), score: 1 });
+      await ok(as("dave").post(`/api/courses/${f.courseId}/leave`), 204);
+      await ok(as("frank").post(`/api/courses/${f.courseId}/leave`), 204);
+      await ok(as("instructor").delete(`/api/courses/${f.courseId}/members/${f.erin.id}`));
+    });
+    after(async () => {
+      await QuizModel.deleteMany({ course: f.courseId, title: "gb_q" });
+      await GradeModel.deleteMany({ student: f.dave.id });
+      await QuizAttemptModel.deleteMany({ student: f.erin.id });
+    });
+
+    it("lists students who left or were removed with work after the enrolled ones; no work, no row", async () => {
+      expect(await rows()).to.deep.equal([
+        ['=HYPERLINK("http://x","gb")', false, ["missing", "missing", "graded", "open", "open"]],
+        ["gb_alice", false, ["graded", "graded", "graded", "open", "open"]],
+        ["gb_bob", false, ["missing", "submitted", "graded", "graded", "open"]],
+        ["gb_dave", true, ["graded", "missing", "missing", "open", "open"]],
+        ["gb_erin", true, ["missing", "missing", "missing", "open", "graded"]],
+      ]);
+      const csv = (await book("ta", 200, "?format=csv")).text.split("\r\n");
+      expect(csv.slice(4, 6)).to.deep.equal([
+        '"gb_dave","gb_dave@test.com","Withdrawn","7","Missing","Missing","","","70.00","28.00","70.00","28.00"',
+        '"gb_erin","gb_erin@test.com","Withdrawn","Missing","Missing","Missing","","1","","0.00","","0.00"',
+      ]);
+    });
+
+    it("a withdrawn student cannot read their grades; rejoining makes them a normal student", async () => {
+      await mine("dave", 403);
+      await ok(as("dave").post(`/api/courses/${f.courseId}/join`));
+      expect((await rows()).map(([name, withdrawn]) => [name, withdrawn]).slice(-2)).to.deep.equal([["gb_dave", false], ["gb_erin", true]]);
+      expect((await mine("dave")).body.items[0]).to.include({ status: "graded", mark: 7 });
     });
   });
 

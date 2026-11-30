@@ -103,6 +103,19 @@ export async function removeMember(req, res) {
   res.json(await courseView(req.course._id, req.courseRole));
 }
 
+const CANNOT_LEAVE = {
+  instructor: "The instructor cannot leave their own course.",
+  ta: "A TA cannot leave a course; ask the instructor to remove you.",
+};
+
+// A student leaves; their submissions, quiz attempts and notes stay (the gradebook lists them as
+// withdrawn) and rejoining a public course makes them a normal student again.
+export async function leaveCourse(req, res) {
+  if (CANNOT_LEAVE[req.courseRole]) throw new HttpError(403, CANNOT_LEAVE[req.courseRole]);
+  await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: req.user._id } });
+  res.status(204).end();
+}
+
 export async function joinCourse(req, res) {
   const { course, courseRole } = req;
   if (course.visibility !== "Public") throw new HttpError(400, "This course is not public and cannot be joined directly.");

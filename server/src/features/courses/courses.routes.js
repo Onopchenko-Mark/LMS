@@ -23,6 +23,7 @@ router.put("/status/:id", instructorOf, validate({ body: statusBody }), courses.
 router.delete("/:id", instructorOf, courses.removeCourse);
 router.post("/:id/members", instructorOf, validate({ body: memberBody }), courses.addMember);
 router.delete("/:id/members/:userId", instructorOf, courses.removeMember);
+router.post("/:id/leave", signedIn, loadCourse("id"), requireMember, courses.leaveCourse);
 router.post("/:id/join", requireAuth("Unauthorized: Please sign in to join a course."),
   loadCourse("id", { notFound: "Course not found." }), courses.joinCourse);
 
