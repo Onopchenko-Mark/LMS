@@ -29,6 +29,18 @@ cp client/.env.example client/.env
 ```
 The server exits with a clear message if a required variable is missing.
 
+### Google login (optional)
+"Continue with Google" appears only when the server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+Create a "Web application" OAuth client in Google Cloud Console, add `http://localhost:8080/api/auth/google/callback` as an authorized redirect URI, and set:
+
+| Variable | Meaning |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The OAuth client's credentials |
+| `SERVER_PUBLIC_URL` | Public URL of the API for the callback (default `http://localhost:<SERVER_PORT>`) |
+
+Put them in `server/.env`, or export them before `docker compose up` (the compose file passes them through).
+A verified Google email that matches an existing account signs in to that account. Signup does not verify emails, so linking also signs that account out everywhere else; whoever registered the address may still know its password, which the owner can change in their profile. New users get a username from their email, which they can change in their profile, and can set a password there later.
+
 ### Upgrading an existing database
 Assignment due dates used to be stored as `YYYY-MM-DD` strings. Convert them to dates once (it is safe to run again):
 ```sh

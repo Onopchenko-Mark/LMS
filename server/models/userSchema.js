@@ -4,7 +4,8 @@ const { Schema } = mongoose;
 const userSchema = new Schema({
   username: { type: String, required: true },
   email: { type: String, required: true, lowercase: true, trim: true, unique: true },
-  hash: { type: String, required: true, select: false }, // bcrypt hash; opt in with +hash
+  hash: { type: String, select: false }, // bcrypt hash; opt in with +hash; absent for Google-only users
+  googleId: { type: String, unique: true, sparse: true },
   profilePicture: {
     type: String,
     default: "defaultAvatar.png",
@@ -27,7 +28,7 @@ const userSchema = new Schema({
   },
 });
 // Backstop: a user never serializes its hash, even when a query opts in with +hash.
-userSchema.set("toJSON", { transform: (doc, { hash, __v, ...rest }) => rest });
+userSchema.set("toJSON", { transform: (doc, { hash, googleId, __v, ...rest }) => rest });
 
 // Named populate selects: never populate a whole user. Emails only for course staff.
 export const USER_PUBLIC = "username profilePicture";

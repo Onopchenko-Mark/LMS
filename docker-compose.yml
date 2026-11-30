@@ -23,6 +23,9 @@ services:
       FRONTEND_URL: http://localhost:3000
       SESSION_SECRET: dev-only-session-secret
       MONGO_URI_DEV: mongodb://mongo:27017/lms
+      # Optional Google login: export these before `docker compose up` to show the button.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - 8080:8080
     depends_on:

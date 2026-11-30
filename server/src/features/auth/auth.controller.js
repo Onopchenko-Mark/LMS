@@ -1,16 +1,17 @@
 import bcrypt from "bcrypt";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { readFile, unlink, writeFile } from "fs/promises";
 import { fileTypeFromBuffer } from "file-type";
 import { UserModel } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
 import { createSession, destroyOtherSessions, SESSION_COOKIE } from "../../config/session.js";
 import { disconnectSession } from "../documents/documents.socket.js";
+import { google, googleEnabled, googleUser } from "./google.service.js";
 
 const PROFILES = new URL("../../../images/profiles/", import.meta.url);
 const DEFAULT_PICTURE = "defaultAvatar.png";
 const IMAGES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-// Compared against when no user matches, so a miss takes as long as a wrong password.
+// Compared against when no user (or a Google-only user) matches, so a miss takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync("no-such-user", 10);
 
 // One rule for signup and profile update; the caller's own record never conflicts.
@@ -41,7 +42,7 @@ export async function signin(req, res) {
   const { email, password } = req.body;
   const user = await UserModel.findOne({ email }).select("+hash");
   const matches = await bcrypt.compare(password, user?.hash ?? DUMMY_HASH);
-  if (!user || !matches) throw new HttpError(401, "Invalid credentials");
+  if (!user?.hash || !matches) throw new HttpError(401, "Invalid credentials");
   await createSession(req, user);
   res.json({ username: user.username, email: user.email });
 }
@@ -58,11 +59,12 @@ export const getStatus = (req, res) => res.json({ authenticated: Boolean(req.ses
 
 // The profile picture is inlined as a data URL (the client renders it directly).
 export async function getSession(req, res) {
-  const user = req.session.user && (await UserModel.findById(req.session.user._id));
+  const user = req.session.user && (await UserModel.findById(req.session.user._id).select("+hash"));
   if (!user) return res.status(401).json({ error: "User in not authenticated" });
   const picture = await readFile(new URL(user.profilePicture, PROFILES)).catch(() => null);
   const { _id, username, email, about } = user;
-  res.json({ user: { _id, username, email, about, profilePicture: picture && `data:image/jpeg;base64,${picture.toString("base64")}` } });
+  const profilePicture = picture && `data:image/jpeg;base64,${picture.toString("base64")}`;
+  res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash) } });
 }
 
 export async function updateMe(req, res) {
@@ -70,7 +72,8 @@ export async function updateMe(req, res) {
   const user = await UserModel.findById(req.user._id).select("+hash");
   if (!user) throw new HttpError(404, "User not found.");
   await assertFree({ username: name, email }, user._id);
-  if (password && !(await bcrypt.compare(currentPassword ?? "", user.hash)))
+  // A Google-only user sets a first password without one; after that the current one is required.
+  if (password && user.hash && !(await bcrypt.compare(currentPassword ?? "", user.hash)))
     throw new HttpError(403, "Current password is incorrect");
 
   const changes = Object.entries({ username: name, email, about }).filter(([, v]) => v !== undefined);
@@ -84,6 +87,37 @@ export async function updateMe(req, res) {
   req.session.user.username = user.username; // new announcements and sockets use the session name
   if (password) await destroyOtherSessions(req);
   res.json({ message: "Profile updated successfully!" });
+}
+
+export const providers = (req, res) => res.json({ google: googleEnabled() });
+
+// A random state (CSRF) and nonce (ID token replay) live in the session until the callback.
+export function googleStart(req, res) {
+  const [state, nonce] = [randomBytes(16).toString("hex"), randomBytes(16).toString("hex")];
+  req.session.google = { state, nonce };
+  res.redirect(google.authUrl(state, nonce));
+}
+
+// Every failure lands on the login page with a generic flag; details never reach the browser.
+// Expected rejections (state, nonce, unverified email) are silent; anything else is logged.
+export async function googleCallback(req, res) {
+  const fail = () => res.redirect(`${process.env.FRONTEND_URL}/login?error=google`);
+  const expected = req.session.google;
+  delete req.session.google;
+  const { code, state } = req.query;
+  if (!expected || state !== expected.state || typeof code !== "string") return fail();
+  try {
+    const payload = await google.verifyCode(code);
+    if (payload.nonce !== expected.nonce || payload.email_verified !== true) return fail();
+    const { user, linked } = await googleUser(payload);
+    await createSession(req, user);
+    // Signup never verifies emails: whoever registered this address first loses their sessions.
+    if (linked) await destroyOtherSessions(req);
+    res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
+  } catch (err) {
+    console.error(err);
+    fail();
+  }
 }
 
 export async function saveCode(req, res) {
