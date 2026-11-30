@@ -5,6 +5,7 @@ import {
   BookText as ModulesIcon,
   Bird as AnnouncementsIcon,
   ClipboardList as AssignmentsIcon,
+  GraduationCap as GradesIcon,
   // FlaskConical as ExercisesIcon,
   PersonStanding as MemberIcon,
 } from "lucide-react";
@@ -47,6 +48,14 @@ export const INSTRUCTOR_COURSE_PAGES: Record<
     url: "/assignments",
     title: "Course Assignments",
     description: "Manage the assignments for your course",
+  },
+  grades: {
+    label: "Grades",
+    Icon: GradesIcon,
+    active: false,
+    url: "/grades",
+    title: "Gradebook",
+    description: "Every student's marks and totals",
   },
   members: {
     label: "Members",

@@ -8,7 +8,6 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import CourseAssignment from "./components/CourseAssignment";
 import AddAssignmentButton from "./components/CreateAssignmentButton";
-import AssignmentWeightChart from "./components/AssignmentWeightChart";
 
 const CourseAssignments = () => {
   const { course, role } = useCourseContext();
@@ -43,21 +42,17 @@ const CourseAssignments = () => {
   }
 
   return (
-    <>
-      <div className="flex w-full flex-col gap-4 items-start">
-        {role === "instructor" && <AddAssignmentButton />}
-        {/* Assignments */}
-        {assignments.map((assignment: Assignment, index: number) => (
-          <CourseAssignment
-            key={index}
-            assignment={assignment}
-            index={index + 1}
-          />
-        ))}
-      </div>
-
-      <AssignmentWeightChart assignments={assignments} />
-    </>
+    <div className="flex w-full flex-col gap-4 items-start">
+      {role === "instructor" && <AddAssignmentButton />}
+      {/* Assignments */}
+      {assignments.map((assignment: Assignment, index: number) => (
+        <CourseAssignment
+          key={index}
+          assignment={assignment}
+          index={index + 1}
+        />
+      ))}
+    </div>
   );
 };
 

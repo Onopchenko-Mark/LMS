@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useCourseContext } from "@/context/CourseContext";
+import type { MyGrades } from "@/schema/gradebook.types";
+import api from "@/utils/axiosInstance";
+import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import handleAxiosError from "@/utils/handleAxiosError";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import Table from "@/components/Table";
+
+const Figure = ({ label, value, about }: { label: string; value: string; about: string }) => (
+  <div className="flex flex-col gap-1">
+    <span className="label-sm">{label}</span>
+    <span className="text-3xl font-medium text-lms-purple-600">{value}</span>
+    <span className="label-sm">{about}</span>
+  </div>
+);
+
+// A student's own grades: released marks only, with both totals.
+const MyGradesPage = () => {
+  const courseId = useCourseContext().course?._id;
+  const [grades, setGrades] = useState<MyGrades | null>(null);
+
+  useEffect(() => {
+    if (!courseId) return;
+    api
+      .get<MyGrades>(`/courses/${courseId}/grades/me`)
+      .then(({ data }) => setGrades(data))
+      .catch((error) => {
+        handleAxiosError(error);
+        setGrades({ items: [], totals: { currentGrade: null, finalSoFar: 0 } });
+      });
+  }, [courseId]);
+
+  if (!grades)
+    return <LoadingSpinner text="Loading grades..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
+
+  const href = (id: string) => `/currentCourses/${courseId}/assignments/${id}`;
+  return (
+    <div className="w-full flex flex-col gap-6 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
+      <div className="grid grid-cols-2 gap-8">
+        <Figure
+          label="Current grade"
+          value={formatPercent(grades.totals.currentGrade)}
+          about="Your weighted average over the work graded and released so far."
+        />
+        <Figure
+          label="Final so far"
+          value={formatPoints(grades.totals.finalSoFar)}
+          about="Points earned toward the final grade; work not yet graded or released counts as 0."
+        />
+      </div>
+      <Table
+        rows={grades.items}
+        rowKey={(item) => item._id}
+        empty="No graded work yet"
+        columns={[
+          {
+            header: "Assignment",
+            cell: (item) => (
+              <Link href={href(item._id)} className="text-lms-purple-600 hover:underline">
+                {item.title}
+              </Link>
+            ),
+          },
+          { header: "Weight", cell: (item) => `${item.weight}%` },
+          {
+            header: "Status",
+            cell: (item) => (
+              <span className={item.status === "missing" ? "text-red-500" : ""}>
+                {statusLabel(item.status)}
+                {item.late && <span className="label-sm text-red-500"> (late)</span>}
+              </span>
+            ),
+          },
+          { header: "Mark", cell: (item) => (item.mark === null ? "-" : `${item.mark} / ${item.total}`) },
+          {
+            header: "Feedback",
+            cell: (item) =>
+              item.feedback ? (
+                <Link href={href(item._id)} className="text-lms-purple-600 hover:underline">
+                  View feedback
+                </Link>
+              ) : (
+                "-"
+              ),
+          },
+        ]}
+      />
+    </div>
+  );
+};
+
+export default MyGradesPage;

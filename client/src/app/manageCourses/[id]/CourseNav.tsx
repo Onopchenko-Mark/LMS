@@ -6,11 +6,11 @@ import { FileText as DocumentIcon } from "lucide-react";
 
 const CourseNav = ({ selected }: { selected?: string }) => {
   const { course, role } = useCourseContext();
-  // A draft course has no announcements or members yet; a TA only grades assignments
+  // A draft course has no announcements or members yet; a TA only grades
   const pages = Object.entries(INSTRUCTOR_COURSE_PAGES).filter(
     ([name]) =>
       (course?.status !== "Draft" || !["announcements", "members"].includes(name)) &&
-      (role === "instructor" || name === "assignments")
+      (role === "instructor" || ["assignments", "grades"].includes(name))
   );
 
   return (

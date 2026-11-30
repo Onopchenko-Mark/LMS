@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useCourseContext } from "@/context/CourseContext";
+import { serverUrl } from "@/constants/server_urls";
+import type { Gradebook, GradebookRow, GradeCell, GradeTotals } from "@/schema/gradebook.types";
+import api from "@/utils/axiosInstance";
+import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import handleAxiosError from "@/utils/handleAxiosError";
+import LinkButton from "@/components/Buttons/LinkButton";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import Table, { Column } from "@/components/Table";
+import WeightChart from "./WeightChart";
+
+const Mark = ({ cell, total }: { cell: GradeCell; total: number }) => (
+  <span className="flex gap-2 items-baseline whitespace-nowrap">
+    {cell.status === "graded" ? `${cell.mark} / ${total}` : (
+      <span className={cell.status === "missing" ? "text-red-500" : "text-lms-black-100"}>{statusLabel(cell.status, true)}</span>
+    )}
+    {cell.late && <span className="label-sm text-red-500">Late</span>}
+  </span>
+);
+
+// A total over every mark, and what the student sees (released marks only) when that differs.
+const Total = ({ row, format, pick }: { row: GradebookRow; format: (value: number) => string; pick: keyof GradeTotals }) => {
+  const [all, seen] = [row.totals[pick], row.studentTotals[pick]];
+  const show = (value: number | null) => (value === null ? "-" : format(value));
+  return (
+    <div className="whitespace-nowrap">
+      {show(all)}
+      {all !== seen && <div className="label-sm">Student sees {show(seen)}</div>}
+    </div>
+  );
+};
+
+// Staff (instructor and TAs): every enrolled student's marks per graded item, with both totals.
+const GradebookPage = () => {
+  const courseId = useCourseContext().course?._id;
+  const [book, setBook] = useState<Gradebook | null>(null);
+
+  useEffect(() => {
+    if (!courseId) return;
+    api
+      .get<Gradebook>(`/courses/${courseId}/gradebook`)
+      .then(({ data }) => setBook(data))
+      .catch((error) => {
+        handleAxiosError(error);
+        setBook({ items: [], students: [] });
+      });
+  }, [courseId]);
+
+  if (!book)
+    return <LoadingSpinner text="Loading gradebook..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
+
+  const columns: Column<GradebookRow>[] = [
+    { header: "Student", className: "sticky left-0 z-10 bg-lms-white", cell: (row) => <span title={row.email}>{row.username}</span> },
+    ...book.items.map((item, k) => ({
+      header: `${item.title} (${item.weight}%)${item.released ? "" : ", not released"}`,
+      cell: (row: GradebookRow) => <Mark cell={row.cells[k]} total={item.total} />,
+    })),
+    { header: "Current grade", cell: (row) => <Total row={row} pick="currentGrade" format={formatPercent} /> },
+    { header: "Final so far", cell: (row) => <Total row={row} pick="finalSoFar" format={formatPoints} /> },
+  ];
+
+  return (
+    <div className="col-span-2 min-w-0 flex flex-col gap-8">
+      <section className="min-w-0 w-full flex flex-col gap-4 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
+        <div className="flex justify-between items-center gap-4">
+          <p className="label-sm">
+            Current grade: the weighted average of the graded items. Final so far: points out of 100, with missing and
+            ungraded work counted as 0. Items with weight 0 do not count.
+          </p>
+          <LinkButton text="Download CSV" href={`${serverUrl}/api/courses/${courseId}/gradebook?format=csv`} />
+        </div>
+        <div className="overflow-x-auto">
+          <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet" />
+        </div>
+      </section>
+      <WeightChart items={book.items} />
+    </div>
+  );
+};
+
+export default GradebookPage;
