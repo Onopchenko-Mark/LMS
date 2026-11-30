@@ -73,7 +73,7 @@ describe("document sockets", () => {
     expect((await first(b, "document-error"))[1]).to.equal("Invalid request");
     b.emit("send-changes", { ops: [{ insert: "hi" }] });
     expect((await first(a, "receive-changes"))[1]).to.deep.equal({ ops: [{ insert: "hi" }] });
-    b.emit("save-document", { ops: [{ insert: "hi\n" }] });
+    await b.timeout(4000).emitWithAck("save-document", { ops: [{ insert: "hi\n" }] });
     b.emit("update-title", "doc_title");
     await first(a, "document-title-updated");
     expect(await DocumentModel.findById(f.courseId, "-_id title data").lean()).to.deep.equal({ title: "doc_title", data: { ops: [{ insert: "hi\n" }] } });

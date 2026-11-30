@@ -73,7 +73,11 @@ export function attachSockets(io, session) {
       io.to(docId).emit("receive-cursors", presence.cursors(docId));
     }));
 
-    socket.on("save-document", inDoc((docId, data) => DocumentModel.updateOne({ _id: docId }, { data: delta.parse(data) })));
+    // The optional ack fires once the save is stored, so a client can tell when it landed.
+    socket.on("save-document", inDoc(async (docId, data, ack) => {
+      await DocumentModel.updateOne({ _id: docId }, { data: delta.parse(data) });
+      if (typeof ack === "function") ack();
+    }));
 
     socket.on("update-title", inDoc(async (docId, value) => {
       const title = z.string().parse(value);
