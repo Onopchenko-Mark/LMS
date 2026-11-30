@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 const userSchema = new Schema({
   username: { type: String, required: true },
   email: { type: String, required: true },
-  hash: { type: String, required: true }, //hashed password
+  hash: { type: String, required: true, select: false }, // bcrypt hash; opt in with +hash
   profilePicture: {
     type: String,
     default: "defaultAvatar.png",
@@ -17,6 +17,7 @@ const userSchema = new Schema({
     type: String,
     default: "", // Default value if no code is saved
     required: false,
+    select: false, // opt in with +savedCode
   },
   savedLanguage: {
     // Optionally, store the language associated with the code
@@ -25,5 +26,7 @@ const userSchema = new Schema({
     required: false,
   },
 });
+// Backstop: a user never serializes its hash, even when a query opts in with +hash.
+userSchema.set("toJSON", { transform: (doc, { hash, __v, ...rest }) => rest });
 
 export const UserModel = mongoose.model("User", userSchema);

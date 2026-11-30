@@ -2,7 +2,7 @@ import { Router } from "express";
 import { checkObjectId } from "../src/middleware/validate.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
-import isAuthenticated from "./authenticationRouter.js";
+import { requireAuth } from "../src/middleware/auth.js";
 
 const router = Router();
 ["courseId", "announcementId"].forEach((p) => router.param(p, checkObjectId));
@@ -105,7 +105,7 @@ async function announcementInCourse(req, res, next) {
 // Create a new announcement
 router.post(
   "/:courseId",
-  isAuthenticated,
+  requireAuth(),
   courseExists,
   isInstructor,
   async (req, res) => {
@@ -143,7 +143,7 @@ router.post(
 );
 
 // Get all announcements for courses the user is part of (either as instructor or as student)
-router.get("/", isAuthenticated, async (req, res) => {
+router.get("/", requireAuth(), async (req, res) => {
   try {
     const userId = req.session.user._id;
 
@@ -182,7 +182,7 @@ router.get("/", isAuthenticated, async (req, res) => {
 // Get all announcements for a specific course
 router.get(
   "/all/:courseId",
-  isAuthenticated,
+  requireAuth(),
   courseExists,
   inCourse,
   async (req, res) => {
@@ -201,7 +201,7 @@ router.get(
 );
 
 // Get single announcement by announcement id
-router.get("/:announcementId", isAuthenticated, async (req, res) => {
+router.get("/:announcementId", requireAuth(), async (req, res) => {
   try {
     const announcementId = req.params.announcementId;
     const announcement = await AnnouncementModel.findById(announcementId);
@@ -216,7 +216,7 @@ router.get("/:announcementId", isAuthenticated, async (req, res) => {
 // Edit an announcement
 router.patch(
   "/:announcementId",
-  isAuthenticated,
+  requireAuth(),
   isInstructor,
   async (req, res) => {
     try {
@@ -248,7 +248,7 @@ router.patch(
 // Delete an announcement
 router.delete(
   "/:announcementId",
-  isAuthenticated,
+  requireAuth(),
   isInstructor,
   async (req, res) => {
     try {
@@ -292,7 +292,7 @@ router.delete(
 // Delete ALL announcements for a course
 router.delete(
   "/all/:courseId",
-  isAuthenticated,
+  requireAuth(),
   courseExists,
   isInstructor,
   async (req, res) => {

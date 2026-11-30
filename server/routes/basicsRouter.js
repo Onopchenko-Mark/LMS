@@ -2,7 +2,7 @@ import { Router } from "express";
 import { UserModel } from "../models/userSchema.js";
 import bcrypt from "bcrypt";
 import multer from "multer";
-import isAuthenticated from "./authenticationRouter.js";
+import { requireAuth } from "../src/middleware/auth.js";
 
 const upload = multer({ dest: "images/profiles" }); // Files will be saved in 'images/profiles' with random names
 import fs from "fs";
@@ -63,7 +63,7 @@ router.post("/signin", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email }).select("+hash");
     if (!user || !password) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
@@ -222,7 +222,7 @@ router.patch("/users/me", upload.single("profilePicture"), async (req, res) => {
 
 // CODE EDITOR features
 // Apply the authentication middleware to the save-code route
-router.post("/save-code", isAuthenticated, async (req, res) => {
+router.post("/save-code", requireAuth(), async (req, res) => {
   try {
     const { language, code } = req.body;
     const userId = req.session.user._id;
@@ -253,11 +253,11 @@ router.post("/save-code", isAuthenticated, async (req, res) => {
 });
 
 // API endpoint to retrieve saved code for a user
-router.get("/saved-code", isAuthenticated, async (req, res) => {
+router.get("/saved-code", requireAuth(), async (req, res) => {
   try {
     const userId = req.session.user._id;
 
-    const user = await UserModel.findById(userId);
+    const user = await UserModel.findById(userId).select("+savedCode");
 
     if (user) {
       res.json({

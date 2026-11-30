@@ -6,10 +6,10 @@ import { CourseModel } from "../models/courseSchemas/courseSchema.js"; // Import
 const router = Router();
 router.param("id", checkObjectId);
 import { v4 as uuidv4 } from "uuid"; // generate unique id
-import isAuthenticated from "./authenticationRouter.js";
+import { requireAuth } from "../src/middleware/auth.js";
 
 // Create a new document with owner as the instructor
-router.post("/:id", isAuthenticated, async (req, res) => {
+router.post("/:id", requireAuth(), async (req, res) => {
   const { title, data } = req.body;
   const username = req.session.user._id;
 
@@ -65,7 +65,7 @@ router.post("/:id", isAuthenticated, async (req, res) => {
 });
 
 // Delete a document if user is the instructor (document owner)
-router.delete("/:id", isAuthenticated, async (req, res) => {
+router.delete("/:id", requireAuth(), async (req, res) => {
   const id = req.params.id;
   const username = req.session.user._id;
 
