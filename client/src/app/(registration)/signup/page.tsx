@@ -9,6 +9,7 @@ import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
+import GoogleButton from "@/components/Buttons/GoogleButton";
 
 export default function SignupForm() {
   const [username, setUsername] = useState("");
@@ -83,6 +84,7 @@ export default function SignupForm() {
             text={"Sign Up"}
             appearance={"normal"}
           />
+          <GoogleButton />
         </div>
       </form>
     </div>

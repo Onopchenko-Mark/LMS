@@ -15,6 +15,7 @@ interface UserProfileData {
   email: string;
   about: string;
   profilePicture?: string | null;
+  hasPassword: boolean;
 }
 
 type ProfileModalProps = {
@@ -116,6 +117,9 @@ const ProfileModal = ({
     }
   };
 
+  // Google-only accounts set a first password without a current one.
+  const hasPassword = currentUserProfile?.hasPassword !== false;
+
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
 
@@ -124,7 +128,7 @@ const ProfileModal = ({
     formData.append("email", emailInputValue);
     formData.append("about", aboutTextAreaValue);
     formData.append("password", passwordInputValue);
-    formData.append("currentPassword", currentPasswordValue);
+    if (hasPassword) formData.append("currentPassword", currentPasswordValue);
 
     if (profilePictureFile) {
       formData.append("profilePicture", profilePictureFile);
@@ -204,22 +208,24 @@ const ProfileModal = ({
         </form>
         <div className="w-full h-fit flex justify-center items-center gap-4">
           <Input
-            label={"New password"}
+            label={hasPassword ? "New password" : "Set a password"}
             name={"password"}
             placeholder="**************"
             type="password"
             value={passwordInputValue}
             onChange={(e) => setPasswordInputValue(e.target.value)}
           />
-          {/* The server requires the current password to set a new one. */}
-          <Input
-            label={"Current password"}
-            name={"currentPassword"}
-            placeholder="**************"
-            type="password"
-            value={currentPasswordValue}
-            onChange={(e) => setCurrentPasswordValue(e.target.value)}
-          />
+          {/* The server requires the current password to change an existing one. */}
+          {hasPassword && (
+            <Input
+              label={"Current password"}
+              name={"currentPassword"}
+              placeholder="**************"
+              type="password"
+              value={currentPasswordValue}
+              onChange={(e) => setCurrentPasswordValue(e.target.value)}
+            />
+          )}
 
           {/*<div className="label-sm text-lms-black-200 font-medium w-full text-right cursor-pointer underline underline-offset-1">
               Change Password

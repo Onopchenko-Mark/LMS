@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginPage from "../login/page";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import api from "@/utils/axiosInstance";
 import "@testing-library/jest-dom";
 
 // Mocking dependencies
@@ -12,6 +13,10 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/context/AuthContext", () => ({
   useAuth: jest.fn(),
 }));
+
+jest.mock("@/utils/axiosInstance", () => ({ get: jest.fn() }));
+const providers = (google: boolean) =>
+  (api.get as jest.Mock).mockResolvedValue({ data: { google } });
 
 describe("LoginPage", () => {
   let mockLogin: jest.Mock;
@@ -28,6 +33,8 @@ describe("LoginPage", () => {
     });
 
     (useRouter as jest.Mock).mockReturnValue({ replace: mockReplace });
+    providers(false);
+    window.history.replaceState(null, "", "/login");
   });
 
   afterEach(() => {
@@ -103,5 +110,25 @@ describe("LoginPage", () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/dashboard");
     });
+  });
+
+  test("shows Continue with Google only when the server offers it", async () => {
+    providers(true);
+    render(<LoginPage />);
+    const link = await screen.findByRole("link", { name: /continue with google/i });
+    expect(link).toHaveAttribute("href", expect.stringMatching(/\/api\/auth\/google$/));
+    expect(api.get).toHaveBeenCalledWith("/auth/providers");
+  });
+
+  test("hides the Google button when the server does not offer it", async () => {
+    render(<LoginPage />);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: /google/i })).not.toBeInTheDocument();
+  });
+
+  test("explains a failed Google sign-in", () => {
+    window.history.replaceState(null, "", "/login?error=google");
+    render(<LoginPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/google sign-in did not work/i);
   });
 });

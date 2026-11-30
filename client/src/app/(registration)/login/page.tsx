@@ -9,12 +9,15 @@ import Link from "next/link";
 import Input from "@/components/Inputs/Input";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
+import GoogleButton from "@/components/Buttons/GoogleButton";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // state for smoother transition to the dashboard and no flickering
   const [redirecting, setRedirecting] = useState(false);
+  // The Google callback sends every failure here as ?error=google.
+  const [googleFailed, setGoogleFailed] = useState(false);
 
   const router = useRouter();
   const { user, loading, login } = useAuth();
@@ -35,6 +38,10 @@ export default function LoginPage() {
       handleAxiosError(error);
     }
   };
+
+  useEffect(() => {
+    setGoogleFailed(new URLSearchParams(window.location.search).get("error") === "google");
+  }, []);
 
   useEffect(() => {
     if (user && !loading) {
@@ -60,6 +67,12 @@ export default function LoginPage() {
         data-testid="login-form"
       >
         <h3 className="w-full text-left">Welcome Back!</h3>
+        {googleFailed && (
+          <p role="alert" className="w-full text-sm text-red-600">
+            Google sign-in did not work. Please try again or log in with your
+            email and password.
+          </p>
+        )}
         <div className="flex flex-col gap-6 w-full">
           <Input
             type="text"
@@ -87,6 +100,7 @@ export default function LoginPage() {
             text={"Log In"}
             appearance={"normal"}
           />
+          <GoogleButton />
         </div>
       </form>
     </div>
