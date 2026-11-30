@@ -35,6 +35,11 @@ Assignment due dates used to be stored as `YYYY-MM-DD` strings. Convert them to 
 cd server && npm run migrate:due-dates               # without Docker
 docker compose exec backend npm run migrate:due-dates # with Docker
 ```
+Course documents now record their course and kind (personal notes were added beside them). Backfill them once (also safe to run again):
+```sh
+cd server && npm run migrate:documents               # without Docker
+docker compose exec backend npm run migrate:documents # with Docker
+```
 
 ### Tests
 ```sh

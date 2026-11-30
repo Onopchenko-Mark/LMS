@@ -36,7 +36,7 @@ export async function createCourse(req, res) {
   await assertTitleFree(req.body.title);
   const course = await CourseModel.create({ ...req.body, instructor: req.user._id });
   // The course's collaborative document shares its id.
-  await DocumentModel.create({ _id: String(course._id), title: "Untitled Document", data: "", owner: String(req.user._id) });
+  await DocumentModel.create({ _id: String(course._id), course: course._id, kind: "course", title: "Untitled Document", data: "" });
   res.status(201).json(course);
 }
 

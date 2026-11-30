@@ -320,8 +320,9 @@ describe("courses feature", () => {
     it("unauthorized user get enrolled courses fail", () => fails(as("anon").get(`${C}/enrolled`), 401, SIGN_IN));
 
     it("each course automatically creates one and only one document", async () => {
-      const docs = await DocumentModel.find({ owner: f.user1.id }).distinct("_id");
-      expect(docs.sort()).to.deep.equal((await managing()).sort());
+      const ids = (await managing()).sort();
+      const docs = await DocumentModel.find({ kind: "course", course: { $in: ids } }, "course").sort({ _id: 1 }).lean();
+      expect(docs.map((d) => [d._id, String(d.course)])).to.deep.equal(ids.map((id) => [id, id]));
     });
   });
 });

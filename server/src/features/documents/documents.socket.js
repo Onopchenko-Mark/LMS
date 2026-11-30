@@ -13,7 +13,6 @@ let server; // the attached Server, for signout
 // Signout: disconnects the sockets of that browser session only; the user's other devices stay.
 export const disconnectSession = (sid) => server?.in(`session:${sid}`).disconnectSockets();
 
-// The course document (_id = course id) is open to every member of its course.
 export function attachSockets(io, session) {
   server = io;
   io.engine.use(session);
@@ -46,17 +45,20 @@ export function attachSockets(io, session) {
 
     socket.on("request-user-info", () => socket.emit("user-info", { id: user.userId, username }));
 
+    // A course document opens for any member of its course, a note for its owner while they are a
+    // member. Anything else, a missing document included, gets the same document-error.
     socket.on("get-document", safe(async (id) => {
       const docId = objectId.parse(id);
-      const course = await CourseModel.findById(docId, "instructor tas students");
-      if (!getCourseRole(course, user.userId)) return socket.emit("document-error", "You do not have access to this document");
-      const doc = await DocumentModel.findById(docId, "data title");
-      if (!doc) return socket.emit("document-not-found");
+      const doc = await DocumentModel.findById(docId, "course kind owner data title");
+      const role = doc && getCourseRole(await CourseModel.findById(doc.course, "instructor tas students"), user.userId);
+      if (!role || (doc.kind !== "course" && String(doc.owner) !== user.userId))
+        return socket.emit("document-error", "You do not have access to this document");
       leave();
       socket.data.docId = docId;
       socket.join(docId);
       presence.join(docId, socket.id, user);
-      socket.emit("load-document", { _id: doc._id, data: doc.data, title: doc.title });
+      const { kind, course, data, title } = doc;
+      socket.emit("load-document", { _id: doc._id, kind, course, role, data, title });
       io.to(docId).emit("active-users", presence.users(docId));
     }));
 
@@ -80,7 +82,7 @@ export function attachSockets(io, session) {
     }));
 
     socket.on("update-title", inDoc(async (docId, value) => {
-      const title = z.string().parse(value);
+      const title = z.string().max(200).parse(value);
       await DocumentModel.updateOne({ _id: docId }, { title });
       io.to(docId).emit("document-title-updated", title);
     }));
