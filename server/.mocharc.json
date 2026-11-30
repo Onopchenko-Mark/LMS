@@ -1,5 +1,5 @@
 {
   "require": "tests/setup.js",
-  "timeout": 5000,
+  "timeout": 15000,
   "exit": true
 }

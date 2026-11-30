@@ -28,7 +28,7 @@ const signup = (req, headers = {}) => {
 };
 const sidOf = (res) => res.headers["set-cookie"]?.find((c) => c.startsWith("lms.sid="));
 const pair = (res) => sidOf(res).split(";")[0];
-const sessionWith = (server, cookie) => request.execute(server).get("/api/session").set("Cookie", cookie);
+const sessionWith = (server, cookie) => request.execute(server).keepOpen().get("/api/session").set("Cookie", cookie);
 
 describe("sessions", () => {
   let server;
@@ -36,22 +36,22 @@ describe("sessions", () => {
   after(() => servers.forEach((s) => s.close()));
 
   it("a session cookie from instance A works on a fresh instance B", async () => {
-    const res = await signup(request.execute(server));
+    const res = await signup(request.execute(server).keepOpen());
     const other = await serve();
     const { status, body } = await sessionWith(other, pair(res));
     expect([status, body.user?.username]).to.deep.equal([200, res.body.username]);
   });
 
   it("cookie is lms.sid, HttpOnly, SameSite=Lax and not Secure outside production", async () => {
-    const cookie = sidOf(await signup(request.execute(server)));
+    const cookie = sidOf(await signup(request.execute(server).keepOpen()));
     expect(cookie).to.match(/HttpOnly/).and.match(/SameSite=Lax/).and.not.match(/; Secure/);
   });
 
   it("production config sets Secure behind a proxy that forwards https", async () => {
     const prod = await serve("production");
-    const plain = await signup(request.execute(prod));
+    const plain = await signup(request.execute(prod).keepOpen());
     expect([plain.status, sidOf(plain)], "control: no cookie over plain http").to.deep.equal([201, undefined]);
-    const https = await signup(request.execute(prod), { "X-Forwarded-Proto": "https" });
+    const https = await signup(request.execute(prod).keepOpen(), { "X-Forwarded-Proto": "https" });
     expect(sidOf(https)).to.match(/; Secure/).and.match(/HttpOnly/).and.match(/SameSite=Lax/);
   });
 
@@ -75,7 +75,7 @@ describe("sessions", () => {
   });
 
   it("GET /integration is gone (JSON 404)", async () => {
-    const res = await request.execute(server).get("/integration");
+    const res = await request.execute(server).keepOpen().get("/integration");
     expect([res.status, res.type]).to.deep.equal([404, "application/json"]);
   });
 });

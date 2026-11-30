@@ -50,7 +50,7 @@ describe("boot split", function () {
   });
 
   it("the courses suite passes after a killed run, and twice in a row", async () => {
-    const killed = await courses((text, child) => text.includes("user2 join public course1") && child.kill("SIGKILL"));
+    const killed = await courses((text, child) => text.includes("PUT updates only course fields") && child.kill("SIGKILL"));
     expect(killed.signal, "control: the first run was killed mid-way").to.equal("SIGKILL");
     for (let i = 0; i < 2; i++) {
       const { code, out } = await courses();

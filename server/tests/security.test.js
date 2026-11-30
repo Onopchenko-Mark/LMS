@@ -458,7 +458,7 @@ describe("security regression (DEFECTS.md)", function () {
   describe("P14 in-memory sessions, insecure cookie, /integration drops the database", () => {
     spec("P14: a session survives a fresh app instance (Mongo-backed store)", async () => {
       const fresh = await freshServer();
-      const res = await request.execute(fresh).get("/api/session").set("Cookie", f.student.cookie);
+      const res = await request.execute(fresh).keepOpen().get("/api/session").set("Cookie", f.student.cookie);
       fresh.close();
       expect([res.status, res.body.user?._id]).to.deep.equal([200, f.student.id]);
     });
