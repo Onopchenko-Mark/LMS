@@ -21,7 +21,7 @@ export function createApp({ session }) {
   // Behind the nginx proxy in production: trust its X-Forwarded-Proto so secure cookies are set.
   if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
   app.use(session);
-  app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
+  app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true, exposedHeaders: ["Content-Disposition"] }));
   app.use(express.json());
 
   app.use("/api", authRouter, noteRouter);

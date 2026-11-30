@@ -113,6 +113,7 @@ describe("gradebook feature", () => {
       const res = await book("instructor", 200, "?format=csv");
       expect(res.headers["content-type"]).to.match(/^text\/csv/);
       expect(res.headers["content-disposition"]).to.equal(`attachment; filename=gradebook-${f.courseId}.csv`);
+      expect(res.headers["access-control-expose-headers"], "the client may read the file name").to.equal("Content-Disposition");
       expect(res.text.split("\r\n")).to.deep.equal([
         '"Student","Email","Status","gb_a1 (/10, 40%)","gb_a2 (/20, 30%)","\'+SUM(1,2) ""q"" (/5, 0%)","gb_a4 (/50, 20%)",' +
           '"Current grade %","Final so far /100","Student view: current grade %","Student view: final so far /100"',
