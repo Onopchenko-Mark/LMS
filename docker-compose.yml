@@ -26,6 +26,8 @@ services:
       # Optional Google login: export these before `docker compose up` to show the button.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Only reachable with `--profile runner`; otherwise Run answers "Code runner unavailable".
+      PISTON_URL: http://piston:2000
     ports:
       - 8080:8080
     depends_on:
@@ -43,5 +45,20 @@ services:
     depends_on:
       - backend
 
+  # Optional code runner: `docker compose --profile runner up`, then install the runtimes once
+  # (see README). Needs x86-64 Linux with privileged containers (not Apple-silicon Macs).
+  piston:
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+    profiles: [runner]
+    platform: linux/amd64
+    privileged: true
+    environment:
+      PISTON_OUTPUT_MAX_SIZE: 65536 # bytes per stream (default 1024)
+    ports:
+      - 127.0.0.1:2000:2000
+    volumes:
+      - piston-packages:/piston/packages
+
 volumes:
   mongo-data:
+  piston-packages:

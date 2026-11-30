@@ -65,3 +65,34 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker compose build
+
+  # Real code execution: the only place it can run (Piston's sandbox needs x86-64 Linux).
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    env:
+      PISTON_URL: http://localhost:2000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Start Piston
+        run: >-
+          docker run -d --name piston --privileged -e PISTON_OUTPUT_MAX_SIZE=65536
+          -v piston-packages:/piston/packages -p 2000:2000
+          ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+      - name: Wait for Piston
+        run: timeout 180 sh -c 'until curl -sf -o /dev/null http://localhost:2000/api/v2/runtimes; do sleep 2; done'
+      - run: npm ci
+      - run: npm run runner:install
+        timeout-minutes: 20
+      - run: npm run test:runner
+      - name: Piston logs
+        if: failure()
+        run: docker logs piston
