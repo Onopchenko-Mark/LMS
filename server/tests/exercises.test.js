@@ -1,7 +1,6 @@
 // Step 10 (exercises feature): members read and only staff see the hidden tests, the instructor
 // writes and only to exercises of the course in the URL (H5), a missing upload is a 400 (RC1),
 // the code types browsers send are accepted, and a failed create writes nothing.
-// Own server: test.js closes the shared one.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

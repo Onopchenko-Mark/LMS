@@ -54,6 +54,8 @@ export function signout(req, res, next) {
   });
 }
 
+export const getStatus = (req, res) => res.json({ authenticated: Boolean(req.session.user) });
+
 // The profile picture is inlined as a data URL (the client renders it directly).
 export async function getSession(req, res) {
   const user = req.session.user && (await UserModel.findById(req.session.user._id));

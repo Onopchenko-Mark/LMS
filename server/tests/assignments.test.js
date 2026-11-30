@@ -5,7 +5,7 @@
 // their own submission (C6), late work is accepted and flagged, files are replaced and removed
 // without orphans. Step 11c (grades): staff list submissions (H8), only the instructor grades,
 // also as multipart and for a student with no submission, and deletes only a former student's
-// submissions in this course (C7) with their files. Own server: test.js closes the shared one.
+// submissions in this course (C7) with their files.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

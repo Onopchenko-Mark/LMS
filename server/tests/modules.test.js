@@ -1,6 +1,6 @@
 // Step 9 (modules feature): members read, the instructor writes, the description can be cleared
 // (RC7), a same-name re-upload replaces the file, deletes leave no File doc or GridFS blob, and
-// the list keeps the course's `modules` order. Own server: test.js closes the shared one.
+// the list keeps the course's `modules` order.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

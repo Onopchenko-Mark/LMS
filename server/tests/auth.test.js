@@ -2,7 +2,7 @@
 // answer 401 when anonymous, course responses carry no hash or saved code at any depth,
 // and the shared middleware chain (requireAuth -> loadCourse -> requireRole -> validate)
 // behaves as specified. Step 6 (auth feature): sign-in input, emails, usernames, profile
-// pictures, password change and rename. Own servers: test.js closes the shared one.
+// pictures, password change and rename. Step 13: the legacy test.js auth flow (user1/user2).
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -195,6 +195,12 @@ describe("auth middleware and user secrets", () => {
       expect(await status(anon().post("/api/signin").send({ email: "auth_pwchange@test.com", password: "newpass99" }))).to.equal(200);
     });
 
+    it("passwords shorter than 8 characters are a 400 at signup and on change", async () => {
+      const res = await anon().post("/api/signup").send({ username: "auth_short", email: "auth_short@test.com", password: "1234567" });
+      expect([res.status, res.body.message]).to.deep.equal([400, "Password must be at least 8 characters"]);
+      expect(await status(f.joiner.agent.patch("/api/users/me").send({ password: "1234567", currentPassword: "pw123456" }))).to.equal(400);
+    });
+
     it("a rename shows up in new announcements", async () => {
       const ins = f.instructor.agent;
       expect(await status(ins.patch("/api/users/me").send({ name: "auth_renamed" }))).to.equal(200);
@@ -207,5 +213,93 @@ describe("auth middleware and user secrets", () => {
       const res = await f.student.agent.post("/api/save-code").send({ code: { $ne: null } });
       expect([res.status, res.body.message]).to.deep.equal([400, "Language and code are required."]);
     });
+  });
+
+  // Order-dependent, as in the old test.js: user1 and user2 sign up, then reuse two agents.
+  // Passwords gained a "pass" suffix for the 8-character minimum.
+  describe("legacy auth flow", () => {
+    const agents = [request.agent(app), request.agent(app)];
+    const MISSING = "Missing required fields";
+    const TAKEN = "User with that email/username already exists";
+    const authenticated = async (agent) => (await agent.get("/api/auth/status")).body.authenticated;
+    const signin = async (agent, email, password) => {
+      const res = await agent.post("/api/signin").send({ email, password });
+      expect([res.status, res.body.email]).to.deep.equal([200, email]);
+      expect(await authenticated(agent)).to.equal(true);
+    };
+    const signout = async (agent) => {
+      const res = await agent.get("/api/signout");
+      expect([res.status, res.body.message]).to.deep.equal([200, "Successfully signed out."]);
+    };
+    // PATCH /users/me as user1; returns the session user afterwards.
+    const update = async (body, status = 200) => {
+      const res = await agents[0].patch("/api/users/me").send(body);
+      expect([res.status, res.body.message]).to.deep.equal([status, status === 200 ? "Profile updated successfully!" : TAKEN]);
+      return (await agents[0].get("/api/session")).body.user;
+    };
+
+    for (const n of [1, 2])
+      it(`register user${n}`, async () => {
+        const res = await anon().post("/api/signup").send({ username: `user${n}`, email: `user${n}@test.com`, password: `user${n}pass` });
+        expect(res.body.username).to.equal(`user${n}`);
+      });
+    for (const [what, body, message] of [
+      ["missing email and password", { username: "userfail" }, MISSING],
+      ["missing username and email", { password: "userfail" }, MISSING],
+      ["missing username and password", { email: "userfail@test.com" }, MISSING],
+      ["missing password", { username: "userfail", email: "userfail@test.com" }, MISSING],
+      ["missing email", { username: "userfail", password: "userfail" }, MISSING],
+      ["missing username", { email: "userfail@test.com", password: "userfail" }, MISSING],
+      ["invalid email", { username: "userfail", email: "userfailattest.com", password: "userfail" }, "Invalid email format."],
+      ["user exists", { username: "userfail", email: "user1@test.com", password: "userfail" }, TAKEN],
+    ])
+      it(`register user fail ${what}`, async () => expect((await anon().post("/api/signup").send(body)).body.message).to.equal(message));
+
+    for (const n of [1, 2]) it(`signin user${n}`, () => signin(agents[n - 1], `user${n}@test.com`, `user${n}pass`));
+    for (const [what, body] of [
+      ["missing email", { password: "userfail" }], ["missing password", { email: "user1@test.com" }],
+      ["invalid email", { email: "user1attest.com" }], ["invalid credentials", { email: "user1@test.com", password: "userfail" }],
+    ])
+      it(`signin user ${what}`, async () => expect((await anon().post("/api/signin").send(body)).body.message).to.equal("Invalid credentials"));
+
+    it("signout everything", async () => {
+      const agent = request.agent(app);
+      await signout(agent);
+      expect(await authenticated(agent)).to.equal(false);
+    });
+    it("signout user1 after signing in", async () => {
+      const agent = request.agent(app);
+      await signin(agent, "user1@test.com", "user1pass");
+      await signout(agent);
+      expect(await authenticated(agent)).to.equal(false);
+    });
+
+    it("update username only", async () => expect((await update({ name: "newuser1" })).username).to.equal("newuser1"));
+    it("update email only", async () => expect((await update({ email: "newuser1@test.com" })).email).to.equal("newuser1@test.com"));
+    it("update about only", async () => expect((await update({ about: "new about me!" })).about).to.equal("new about me!"));
+    it("update password only", async () => {
+      await update({ password: "newuser1", currentPassword: "user1pass" });
+      await signin(agents[0], "newuser1@test.com", "newuser1");
+    });
+    it("restore user1", async () => {
+      const user = await update({ about: "new about me!", email: "user1@test.com", password: "user1pass", currentPassword: "newuser1" });
+      expect(user.about).to.equal("new about me!");
+    });
+    it("update email fail", () => update({ email: "user2@test.com" }, 409));
+    it("update username fail", () => update({ name: "user2" }, 409));
+
+    it("update code", async () =>
+      expect((await agents[0].post("/api/save-code").send({ language: "language1", code: "code1" })).status).to.equal(200));
+    it("update code fail not authenticated", async () => {
+      const res = await anon().post("/api/save-code").send({ code: "code1" });
+      expect([res.status, res.body.message]).to.deep.equal([401, "Unauthorized: Please sign in."]);
+    });
+
+    for (const n of [1, 2])
+      it(`signout user${n}`, async () => {
+        await signout(agents[n - 1]);
+        expect((await agents[n - 1].get("/api/session")).body.error).to.equal("User in not authenticated");
+      });
+    it("close agents", () => agents.forEach((agent) => agent.close()));
   });
 });

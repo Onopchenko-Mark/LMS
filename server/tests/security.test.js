@@ -218,7 +218,6 @@ describe("security regression (DEFECTS.md)", function () {
     await ok(ins.post(`/api/announcements/${f.courseId}`).send({ title: uniq(), content: "x" }));
     f.announcementId = (await ok(ins.get(`/api/announcements/all/${f.courseId}`)))[0]._id;
   });
-  // test.js assumes it owns the test database (e.g. the first public course), so leave it empty.
   after(async () => {
     sockets.forEach((s) => s.close());
     await dropTestDb();

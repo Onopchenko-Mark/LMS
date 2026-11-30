@@ -1,6 +1,6 @@
 // Step 7 (announcements feature): members read, the instructor writes (H4), 404 for a missing
 // announcement or course, 400 for a missing title or content, content can be cleared (RC7),
-// and the course's announcement list stays in sync. Own server: test.js closes the shared one.
+// and the course's announcement list stays in sync. Step 13: the legacy test.js announcement flow.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -98,5 +98,33 @@ describe("announcements feature", () => {
       await ok(call("instructor", "DELETE", `${A}/all/:courseId`));
       expect([await AnnouncementModel.countDocuments({ course: f.courseId }), await courseList()]).to.deep.equal([0, []]);
     });
+  });
+
+  // Order-dependent, as in the old test.js: user1 posts title1 and title2 to course1.
+  describe("legacy announcement flow", () => {
+    const list = () => ok(call("user1", "GET", `${A}/all/:course1`));
+    const first = async () => `${A}/${(await list())[0]._id}`;
+    before(async () => {
+      f.user1 = await newUser("user1");
+      f.course1 = (await ok(call("user1", "POST", "/api/courses", { title: "ann_course1", visibility: "Public", status: "Published" }), 201))._id;
+    });
+
+    for (const n of [1, 2])
+      it(`user1 create announcement${n}`, async () => {
+        const res = await ok(call("user1", "POST", `${A}/:course1`, { title: `title${n}`, content: `content${n}` }), 201);
+        expect(res.message).to.equal("Created announcement");
+      });
+    it("user1 get all announcements", async () =>
+      expect(Object.values(await ok(call("user1", "GET", A)))[0].map((a) => a.title)).to.deep.equal(["title1", "title2"]));
+    it("user1 get announcements for course1", async () => expect((await list()).map((a) => a.title)).to.deep.equal(["title1", "title2"]));
+    it("user1 get announcement1 by id", async () => expect((await ok(call("user1", "GET", await first()))).title).to.equal("title1"));
+    it("user1 edit announcement1", async () => {
+      const edited = await ok(call("user1", "PATCH", await first(), { title: "editedtitle1", content: "editedcontent1" }));
+      expect(edited.title).to.equal("editedtitle1");
+    });
+    it("user1 delete announcement1", async () =>
+      expect((await ok(call("user1", "DELETE", await first()))).message).to.equal("Announcement deleted successfully"));
+    it("user1 delete all announcements for course1", async () =>
+      expect((await ok(call("user1", "DELETE", `${A}/all/:course1`))).message).to.equal("All announcements deleted successfully"));
   });
 });

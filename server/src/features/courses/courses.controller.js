@@ -101,6 +101,6 @@ export async function joinCourse(req, res) {
   if (courseRole)
     throw new HttpError(409, "You cannot join this course as you are already enrolled or you are the instructor.");
   const joined = await CourseModel.findByIdAndUpdate(course._id, { $addToSet: { students: req.user._id } }, { new: true });
-  // Member lists stay unpopulated ids here: test.js:803 counts students, and the client ignores the body.
+  // Member lists stay unpopulated ids here: the courses tests count students, and the client ignores the body.
   res.json({ message: "Successfully enrolled in the course!", course: joined });
 }

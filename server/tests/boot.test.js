@@ -1,5 +1,5 @@
 // Step 1 (boot split): src/app.js has no import side effects, src/index.js boots and
-// fails fast, and the legacy suite reruns cleanly, even after a killed run.
+// fails fast, and an order-dependent suite reruns cleanly, even after a killed run.
 // Child processes use their own database so they never touch this run's data.
 import "mocha";
 import { expect } from "chai";
@@ -21,7 +21,7 @@ function node(args, { extraEnv, until } = {}) {
   child.stderr.on("data", onData);
   return new Promise((resolve) => child.on("close", (code, signal) => resolve({ code, signal, out })));
 }
-const legacy = (until) => node(["node_modules/mocha/bin/mocha.js", "tests/test.js"], { until });
+const courses = (until) => node(["node_modules/mocha/bin/mocha.js", "tests/courses.test.js"], { until });
 
 describe("boot split", function () {
   this.timeout(60000);
@@ -49,11 +49,11 @@ describe("boot split", function () {
     expect([code, out.includes("SESSION_SECRET")]).to.deep.equal([1, true]);
   });
 
-  it("the legacy suite passes after a killed run, and twice in a row", async () => {
-    const killed = await legacy((text, child) => text.includes("user join public courses tests") && child.kill("SIGKILL"));
+  it("the courses suite passes after a killed run, and twice in a row", async () => {
+    const killed = await courses((text, child) => text.includes("user2 join public course1") && child.kill("SIGKILL"));
     expect(killed.signal, "control: the first run was killed mid-way").to.equal("SIGKILL");
     for (let i = 0; i < 2; i++) {
-      const { code, out } = await legacy();
+      const { code, out } = await courses();
       expect(code, out.slice(-2000)).to.equal(0);
     }
   });

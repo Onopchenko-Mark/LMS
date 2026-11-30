@@ -10,7 +10,6 @@ import exerciseRouter from "./features/exercises/exercises.routes.js";
 import assignmentRouter from "./features/assignments/assignments.routes.js";
 import submissionRouter from "./features/assignments/submissions.routes.js";
 import gradeRouter from "./features/assignments/grades.routes.js";
-import authenticationRouter from "../routes/authenticationRouter.js";
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
@@ -20,16 +19,9 @@ export function createApp({ session }) {
   app.use(session);
   app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
   app.use(express.json());
-  // Express 5 leaves req.body undefined without a body; legacy handlers destructure it.
-  // Remove once every route runs validate() (step 13).
-  app.use((req, res, next) => {
-    req.body ??= {};
-    next();
-  });
 
   app.use("/api", authRouter);
   app.use("/api/courses", courseRouter, exerciseRouter);
-  app.use("/api/auth", authenticationRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);
   app.use("/api/modules", moduleRouter);

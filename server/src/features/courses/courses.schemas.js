@@ -19,7 +19,7 @@ const fields = z.object({
 });
 
 export const updateCourseBody = fields.partial();
-// Create may still set status (test.js creates Published courses); the UI leaves the Draft default.
+// Create may still set status (the tests create Published courses); the UI leaves the Draft default.
 export const createCourseBody = updateCourseBody.required({ title: true, visibility: true }).extend({ status: status.optional() });
 export const statusBody = z.object({ status });
 export const studentBody = z.object({ studentId: objectId });

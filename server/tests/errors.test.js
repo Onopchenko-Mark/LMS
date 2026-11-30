@@ -1,8 +1,7 @@
 // Step 2 (Express 5, errors.js): every id param rejects a malformed id with 400 before
 // any handler runs, bad JSON and unknown /api paths get JSON errors, the server survives.
 // The caller instructs a real course, so course-level guards (auth, course exists) pass
-// and a malformed child id reaches its router.param check. Own server: test.js closes
-// the shared one when it closes its agents.
+// and a malformed child id reaches its router.param check.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

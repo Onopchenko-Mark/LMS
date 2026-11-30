@@ -1,6 +1,6 @@
 // Step 5 (courses feature): 401/403 per caller, the Public+Published summary for non-members,
 // PUT ignores status/instructor/students (C1, H9), safe populates (C2), joins only into
-// Published courses, and delete leaves no child documents. Own server: test.js closes the shared one.
+// Published courses, and delete leaves no child documents. Step 13: the legacy test.js course flow.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -144,6 +144,87 @@ describe("courses feature", () => {
       expect(await count(), "control: one of each, three files").to.deep.equal([1, 1, 1, 1, 1, 3, 3, 3, 1, 1]);
       await ok(ins.delete(`/api/courses/${id}`), 204);
       expect(await count()).to.deep.equal([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    });
+  });
+
+  // Order-dependent, as in the old test.js: user1 creates title1-3 (and "title?"), user2 joins.
+  describe("legacy course flow", () => {
+    const C = "/api/courses";
+    const VALID = "17cb4c27783821d9764a1c2d"; // well-formed, matches no document
+    const SIGN_IN = "Unauthorized: Please sign in.";
+    const NOT_ENROLLED = "Student is not enrolled in this course.";
+    const REFUSED = "You cannot join this course as you are already enrolled or you are the instructor.";
+    const fails = async (req, status, message) => expect((await ok(req, status)).message).to.equal(message);
+    const managing = async () => (await ok(as("user1").get(`${C}/managing`), 200)).map((c) => c._id);
+    const course = async (i) => (await managing())[i];
+    const course1 = async () => (await ok(as("anon").get(`${C}/public`), 200)).find((c) => c.title === "title1")._id;
+    const students = (who, method, id, studentId = f.user2.id) => as(who)[method](`${C}/${id}/students`).send({ studentId });
+    before(async () => {
+      for (const who of ["user1", "user2"]) f[who] = await newUser(who);
+    });
+
+    it("user create course", async () => {
+      for (const [n, visibility] of [[1, "Public"], [2, "Private"], [3, "Public"]])
+        await ok(as("user1").post(C).send({ title: `title${n}`, description: `description${n}`, visibility, status: "Published" }), 201);
+    });
+    it("user create course fail duplicate title", () =>
+      fails(as("user1").post(C).send({ title: "title1", description: "description1", visibility: "Public" }), 400, "Course with this title already exists"));
+    it("user create course no description", () => ok(as("user1").post(C).send({ title: "title?", visibility: "Public" }), 201));
+    it("user create course fail unauthorized", () => fails(as("anon").post(C).send({ title: "title?", visibility: "Public" }), 401, SIGN_IN));
+
+    it("get user1 courses", async () => expect(await managing()).to.have.length(4).and.not.include(undefined));
+    it("get user2 with zero courses", async () => expect(await ok(as("user2").get(`${C}/managing`))).to.deep.equal([]));
+    it("get user courses fail unauthorized", () => fails(as("anon").get(`${C}/managing`), 401, SIGN_IN));
+
+    it("update user1 courses", async () => ok(as("user1").put(`${C}/${await course(0)}`).send({ visibility: "Public" }), 200));
+    it("update non existent course fail", () => fails(as("user1").put(`${C}/${VALID}`).send({ visibility: "Public" }), 404, "Course not found"));
+
+    it("user get public courses", async () => expect(await ok(as("user1").get(`${C}/public`), 200)).to.be.an("array"));
+    it("unregistered user get public courses", async () => expect(await ok(as("anon").get(`${C}/public`), 200)).to.be.an("array"));
+    it("user get nonexistent course", () => fails(as("user1").get(`${C}/${VALID}`), 404, "Course not found"));
+
+    it("user delete course3", async () => {
+      const id = await course(2);
+      await ok(as("user1").delete(`${C}/${id}`), 204);
+      await fails(as("user1").get(`${C}/${id}`), 404, "Course not found");
+    });
+    it("user delete non existent course", () => fails(as("user1").delete(`${C}/${VALID}`), 404, "Course not found"));
+    it("unauthorized user delete course", async () => fails(as("anon").delete(`${C}/${await course(0)}`), 401, SIGN_IN));
+
+    it("user1 add user2 to course1", async () =>
+      expect((await ok(students("user1", "post", await course(0)), 200)).students[0]._id).to.equal(f.user2.id));
+    it("user1 add user2 to course1 fail duplicate", async () =>
+      fails(students("user1", "post", await course(0)), 400, "Student already enrolled in this course."));
+    it("user1 add user2 to non existent course fail", () => fails(students("user1", "post", VALID), 404, "Course not found"));
+    it("unauthorized user add user2 to course fail", async () => fails(students("anon", "post", await course(0)), 401, SIGN_IN));
+    it("user1 add non existent user to course fail", async () =>
+      fails(students("user1", "post", await course(0), VALID), 400, "Invalid user."));
+
+    it("user1 remove user2 from course1", async () =>
+      expect((await ok(students("user1", "delete", await course(0)), 200)).students).to.deep.equal([]));
+    it("user1 remove user2 from course1 fail not enrolled", async () => fails(students("user1", "delete", await course(0)), 400, NOT_ENROLLED));
+    it("user1 remove user2 from non existent course fail", () => fails(students("user1", "delete", VALID), 404, "Course not found"));
+    it("unauthorized user remove user2 from course fail", async () => fails(students("anon", "delete", await course(0)), 401, SIGN_IN));
+    it("user1 remove non existent user from course fail", async () =>
+      fails(students("user1", "delete", await course(0), VALID), 400, NOT_ENROLLED));
+
+    it("user2 join public course1", async () =>
+      expect((await ok(as("user2").post(`${C}/${await course1()}/join`), 200)).course.students).to.have.length(1));
+    it("user2 join public course1 fail already enrolled", async () => fails(as("user2").post(`${C}/${await course1()}/join`), 409, REFUSED));
+    it("user1 join public course1 fail is instructor", async () => fails(as("user1").post(`${C}/${await course1()}/join`), 409, REFUSED));
+    it("unauthorized user join public course1 fail", async () =>
+      fails(as("anon").post(`${C}/${await course1()}/join`), 401, "Unauthorized: Please sign in to join a course."));
+    it("user2 join non existent course fail", () => fails(as("user2").post(`${C}/${VALID}/join`), 404, "Course not found."));
+    it("user2 join private course2 fail", async () =>
+      fails(as("user2").post(`${C}/${await course(1)}/join`), 400, "This course is not public and cannot be joined directly."));
+
+    it("user2 get enrolled courses", async () => expect(await ok(as("user2").get(`${C}/enrolled`), 200)).to.be.an("array").with.length(1));
+    it("user1 get enrolled courses", async () => expect(await ok(as("user1").get(`${C}/enrolled`))).to.deep.equal([]));
+    it("unauthorized user get enrolled courses fail", () => fails(as("anon").get(`${C}/enrolled`), 401, SIGN_IN));
+
+    it("each course automatically creates one and only one document", async () => {
+      const docs = await DocumentModel.find({ owner: f.user1.id }).distinct("_id");
+      expect(docs.sort()).to.deep.equal((await managing()).sort());
     });
   });
 });
