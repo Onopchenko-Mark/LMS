@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import toast from "react-hot-toast";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
@@ -57,6 +58,9 @@ const TextEditorPage = () => {
   const { id: docId } = useParams<{ id: string }>();
   const [socketConnection, setSocketConnection] = useState<Socket | null>(null);
   const [title, setTitle] = useState<string>("");
+  // Set when the server refuses the document before it loads (missing, or no access).
+  const [blocked, setBlocked] = useState(false);
+  const loaded = useRef(false);
   // From load-document: whether this is the course document or a private note, and where it belongs
   const [meta, setMeta] = useState<{ kind: "course" | "note"; course: string; role: CourseRole } | null>(null);
 
@@ -131,8 +135,8 @@ const TextEditorPage = () => {
     if (!socketConnection) return;
 
     socketConnection.on("document-error", (errorMessage) => {
-      console.error("Document error:", errorMessage);
-      alert(`Document error: ${errorMessage}`);
+      if (loaded.current) toast.error(errorMessage);
+      else setBlocked(true);
     });
 
     return () => {
@@ -227,6 +231,7 @@ const TextEditorPage = () => {
 
       // Document loading
       socketConnection.once("load-document", (document) => {
+        loaded.current = true;
         quill.setContents(document.data);
         quill.enable();
         setTitle(document.title);
@@ -473,6 +478,17 @@ const TextEditorPage = () => {
     userId,
     userCursors,
   ]);
+
+  if (blocked)
+    return (
+      <div className="w-full h-screen flex flex-col items-center justify-center gap-4 p-page text-center">
+        <h3 className="text-lms-purple-500">This document is not available</h3>
+        <p className="label">It may have been deleted, or you no longer have access to it.</p>
+        <Link href="/dashboard" className="label text-lms-purple-600 hover:underline">
+          Go to your dashboard
+        </Link>
+      </div>
+    );
 
   return (
     <div className="max-w-full container documentEditor">
