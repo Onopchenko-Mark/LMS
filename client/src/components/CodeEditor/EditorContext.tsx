@@ -1,7 +1,7 @@
 "use client";
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { LANGUAGE_CONFIG, EditorFile, ReadMeContent } from "./constants";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -65,24 +65,30 @@ export const EditorContextProvider = ({
   }, [originalExercise, exercise, selectedFile]);
 
   // FUNCTIONS
-  const fetchExercise = async (courseId: string, exerciseId: string) => {
-    try {
-      const response = await api.get(
-        `/courses/${courseId}/exercises/${exerciseId}`
-      );
-      const exercise: Exercise = {
-        ...response.data,
-        courseId: response.data.course,
-        ReadMe: ReadMeContent,
-      };
-      setOriginalExercise(exercise);
-      setExercise(exercise);
-    } catch (error) {
-      handleAxiosError(error);
-      setOriginalExercise(null);
-      setExercise(null);
-    }
-  };
+  // Stable, so the page effect that calls it runs once per exercise (it looped, H7).
+  const fetchExercise = useCallback(
+    async (courseId: string, exerciseId: string) => {
+      try {
+        const response = await api.get(
+          `/courses/${courseId}/exercises/${exerciseId}`
+        );
+        const exercise: Exercise = {
+          ...response.data,
+          courseId: response.data.course,
+          // The server sends the hidden tests to staff only
+          testingCode: response.data.testingCode ?? "",
+          ReadMe: ReadMeContent,
+        };
+        setOriginalExercise(exercise);
+        setExercise(exercise);
+      } catch (error) {
+        handleAxiosError(error);
+        setOriginalExercise(null);
+        setExercise(null);
+      }
+    },
+    []
+  );
 
   const onChange = () => {
     const code = getCode();
@@ -144,7 +150,6 @@ export const EditorContextProvider = ({
       });
 
       const data = await response.json();
-      console.log(data);
       // API-level errors
       if (data.message) {
         setError(data.message);

@@ -32,13 +32,15 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
   const { exercise, fetchExercise, setIsInstructor } = useEditor();
   const router = useRouter();
 
-  // Loads the exercise data when the page loads
+  // Loads the exercise once per course and exercise id; a user change (e.g. logout) does not refetch
+  const courseId = course?._id;
   useEffect(() => {
-    if (course) {
-      fetchExercise(course._id, exerciseId);
-      setIsInstructor(!!user && course.instructor._id === user._id);
-    }
-  }, [course, user, exerciseId, setIsInstructor, fetchExercise]);
+    if (courseId) fetchExercise(courseId, exerciseId);
+  }, [courseId, exerciseId, fetchExercise]);
+
+  useEffect(() => {
+    setIsInstructor(!!user && course?.instructor._id === user._id);
+  }, [course, user, setIsInstructor]);
 
   if (!course) return null;
 
