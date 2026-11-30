@@ -2,10 +2,10 @@ import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { optionalAuth, requireAuth, loadCourse, requireMember, requireInstructor } from "../../middleware/auth.js";
 import * as courses from "./courses.controller.js";
-import { createCourseBody, updateCourseBody, statusBody, studentBody } from "./courses.schemas.js";
+import { createCourseBody, updateCourseBody, statusBody, memberBody } from "./courses.schemas.js";
 
 const router = Router();
-router.param("id", checkObjectId);
+["id", "userId"].forEach((p) => router.param(p, checkObjectId));
 
 const signedIn = requireAuth();
 const instructorOf = [signedIn, loadCourse("id"), requireInstructor];
@@ -21,8 +21,8 @@ router.get("/:id", optionalAuth, loadCourse("id"), memberOrOpen, courses.getCour
 router.put("/:id", instructorOf, validate({ body: updateCourseBody }), courses.updateCourse);
 router.put("/status/:id", instructorOf, validate({ body: statusBody }), courses.updateStatus);
 router.delete("/:id", instructorOf, courses.removeCourse);
-router.post("/:id/students", instructorOf, validate({ body: studentBody }), courses.addStudent);
-router.delete("/:id/students", instructorOf, validate({ body: studentBody }), courses.removeStudent);
+router.post("/:id/members", instructorOf, validate({ body: memberBody }), courses.addMember);
+router.delete("/:id/members/:userId", instructorOf, courses.removeMember);
 router.post("/:id/join", requireAuth("Unauthorized: Please sign in to join a course."),
   loadCourse("id", { notFound: "Course not found." }), courses.joinCourse);
 

@@ -13,7 +13,7 @@ import { session } from "./setup.js";
 const C = "/api/courses/:courseId";
 const ROUTES = [
   "GET /api/courses/:id", "PUT /api/courses/:id", "DELETE /api/courses/:id", "PUT /api/courses/status/:id",
-  "POST /api/courses/:id/students", "DELETE /api/courses/:id/students", "POST /api/courses/:id/join",
+  "POST /api/courses/:id/members", "DELETE /api/courses/:id/members/:userId", "POST /api/courses/:id/join",
   `GET ${C}/exercises`, `POST ${C}/exercises`,
   `GET ${C}/exercises/:exerciseId`, `PATCH ${C}/exercises/:exerciseId`, `DELETE ${C}/exercises/:exerciseId`,
   "POST /api/announcements/:courseId", "GET /api/announcements/all/:courseId", "DELETE /api/announcements/all/:courseId",

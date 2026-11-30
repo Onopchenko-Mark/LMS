@@ -1,4 +1,4 @@
-// Step 7 (announcements feature): members read, the instructor writes (H4), 404 for a missing
+// Step 7 (announcements feature): members read, staff write (H4; TAs since Phase 3 step 4), 404 for a missing
 // announcement or course, 400 for a missing title or content, content can be cleared (RC7),
 // and the course's announcement list stays in sync. Step 13: the legacy test.js announcement flow.
 import "mocha";
@@ -47,8 +47,8 @@ describe("announcements feature", () => {
     for (const [who, method, path, status] of [
       ["student", "GET", "/all/:courseId", 200], ["student", "GET", "/:announcementId", 200], ["ta", "GET", "/:announcementId", 200],
       ["outsider", "GET", "/all/:courseId", 403], ["outsider", "GET", "/:announcementId", 403],
-      ["student", "POST", "/:courseId", 403], ["student", "PATCH", "/:announcementId", 403], ["ta", "PATCH", "/:announcementId", 403],
-      ["student", "DELETE", "/:announcementId", 403], ["outsider", "DELETE", "/all/:courseId", 403],
+      ["student", "POST", "/:courseId", 403], ["student", "PATCH", "/:announcementId", 403], ["outsider", "PATCH", "/:announcementId", 403],
+      ["student", "DELETE", "/:announcementId", 403], ["student", "DELETE", "/all/:courseId", 403], ["outsider", "DELETE", "/all/:courseId", 403],
     ])
       it(`${who} ${method} ${path} -> ${status}`, async () => {
         await ok(call(who, method, A + path, { title: "ann_tampered", content: "x" }), status);
@@ -84,6 +84,15 @@ describe("announcements feature", () => {
       expect(edited).to.include({ title: "ann_1", content: "" });
       expect((await AnnouncementModel.findById(f.announcementId)).content).to.equal("");
       await ok(call("instructor", "PATCH", `${A}/:announcementId`, { title: "" }), 400);
+    });
+
+    it("a TA posts, edits and deletes announcements", async () => {
+      await ok(call("ta", "POST", `${A}/:courseId`, { title: "ann_ta", content: "c" }), 201);
+      const { _id, postedBy } = (await ok(call("ta", "GET", `${A}/all/:courseId`))).find((a) => a.title === "ann_ta");
+      expect(postedBy).to.equal("ann_ta");
+      expect(await ok(call("ta", "PATCH", `${A}/${_id}`, { content: "edited" }))).to.include({ content: "edited" });
+      await ok(call("ta", "DELETE", `${A}/${_id}`));
+      expect([await AnnouncementModel.exists({ _id }), await courseList()]).to.deep.equal([null, [f.announcementId]]);
     });
 
     it("DELETE removes the announcement and its id from the course", async () => {

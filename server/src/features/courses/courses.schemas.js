@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { objectId } from "../../lib/schemas.js";
+import { email } from "../../lib/schemas.js";
 
 // Form inputs send "" for an empty date or difficulty: a date is cleared (null), a difficulty unset.
 const blankTo = (value, schema) => z.preprocess((v) => (v === "" ? value : v), schema);
@@ -22,4 +22,4 @@ export const updateCourseBody = fields.partial();
 // Create may still set status (the tests create Published courses); the UI leaves the Draft default.
 export const createCourseBody = updateCourseBody.required({ title: true, visibility: true }).extend({ status: status.optional() });
 export const statusBody = z.object({ status });
-export const studentBody = z.object({ studentId: objectId });
+export const memberBody = z.object({ email: email("A valid email is required"), role: z.enum(["student", "ta"]) });

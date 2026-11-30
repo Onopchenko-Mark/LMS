@@ -1,6 +1,8 @@
 // Step 5 (courses feature): 401/403 per caller, the Public+Published summary for non-members,
 // PUT ignores status/instructor/students (C1, H9), safe populates (C2), joins only into
 // Published courses, and delete leaves no child documents. Step 13: the legacy test.js course flow.
+// Phase 3 step 4: the instructor adds and removes students and TAs by email, TAs list their
+// courses under My Courses, and TAs cannot write course details, status, content or members.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -22,7 +24,7 @@ const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
 const f = {};
 const as = (who) => (who === "anon" ? request.execute(server).keepOpen() : f[who].agent);
-const fill = (path) => path.replace(/:(\w+)/g, (_, k) => f[k]);
+const fill = (path) => path.replace(/:(\w+)/g, (_, k) => f[k]?.id ?? f[k]);
 // Expects `status`, or any 2xx when omitted; returns the body.
 const ok = async (req, status) => {
   const res = await req;
@@ -49,7 +51,7 @@ describe("courses feature", () => {
     f.draft = await newCourse("draft", "Public", "Draft");
     f.archived = await newCourse("archived", "Public", "Archived");
     await ok(f.student.agent.post(`/api/courses/${f.open}/join`));
-    await CourseModel.updateOne({ _id: f.open }, { tas: [f.ta.id] }); // no route writes tas yet
+    await ok(f.instructor.agent.post(`/api/courses/${f.open}/members`).send({ email: "crs_ta@test.com", role: "ta" }), 201);
   });
   after(() => server.close());
 
@@ -57,11 +59,11 @@ describe("courses feature", () => {
     for (const [who, method, path, status] of [
       ["anon", "PUT", "/:open", 401], ["anon", "PUT", "/status/:open", 401], ["anon", "DELETE", "/:open", 401],
       ["student", "PUT", "/:open", 403], ["student", "PUT", "/status/:open", 403], ["student", "DELETE", "/:open", 403],
-      ["outsider", "POST", "/:open/students", 403], ["outsider", "DELETE", "/:open/students", 403],
+      ["outsider", "POST", "/:open/members", 403], ["outsider", "DELETE", "/:open/members/:student", 403],
       ["anon", "GET", "/:private", 401], ["outsider", "GET", "/:private", 403], ["outsider", "GET", "/:draft", 403],
     ])
       it(`${who} ${method} ${path} -> ${status}`, async () => {
-        const res = await as(who)[method.toLowerCase()](fill(`/api/courses${path}`)).send({ status: "Archived", studentId: f.outsider.id });
+        const res = await as(who)[method.toLowerCase()](fill(`/api/courses${path}`)).send({ status: "Archived", email: "crs_outsider@test.com", role: "ta" });
         expect(res.status, res.text).to.equal(status);
         expect((await CourseModel.findById(f.open)).status).to.equal("Published");
       });
@@ -123,8 +125,6 @@ describe("courses feature", () => {
       expect((await put({ endDate: "" })).endDate).to.equal(null);
     });
 
-    it("the instructor cannot add themself as a student", () =>
-      ok(as("instructor").post(`/api/courses/${f.open}/students`).send({ studentId: f.instructor.id }), 400));
 
     it("a TA joining their own course -> 409", () => ok(as("ta").post(`/api/courses/${f.open}/join`), 409));
 
@@ -132,6 +132,84 @@ describe("courses feature", () => {
       it(`joining the ${course} course -> 400`, async () => {
         await ok(as("outsider").post(`/api/courses/${f[course]}/join`), 400);
         expect((await CourseModel.findById(f[course])).students).to.be.empty;
+      });
+  });
+
+  describe("members and TAs", () => {
+    const members = (id = f.open) => `/api/courses/${id}/members`;
+    const add = (who, email, role = "student", id = f.open) => as(who).post(members(id)).send({ email, role });
+    const remove = (who, userId, id = f.open) => as(who).delete(`${members(id)}/${userId}`);
+    const roster = async () => {
+      const { students, tas } = await CourseModel.findById(f.open);
+      return [students.map(String), tas.map(String)];
+    };
+    const ROSTER = () => [[f.student.id], [f.ta.id]];
+    const roleIn = async (who, id = f.open) => (await ok(as(who).get(`/api/courses/${id}`))).role;
+    before(async () => {
+      f.extra = await newUser("extra");
+    });
+
+    for (const [who, status] of [["anon", 401], ["outsider", 403], ["student", 403], ["ta", 403]])
+      it(`${who} cannot add or remove members -> ${status}`, async () => {
+        await ok(add(who, "crs_extra@test.com", "ta"), status);
+        await ok(remove(who, f.student.id), status);
+        expect(await roster()).to.deep.equal(ROSTER());
+      });
+
+    it("the instructor adds a TA by email in any case, then removes them", async () => {
+      const body = await ok(add("instructor", " CRS_Extra@Test.COM ", "ta"), 201);
+      expect(body.tas.map((u) => [u._id, u.email])).to.deep.equal([[f.ta.id, "crs_ta@test.com"], [f.extra.id, "crs_extra@test.com"]]);
+      expect(leaked(body, ["hash", "savedCode"])).to.be.empty;
+      expect(await roleIn("extra")).to.equal("ta");
+      expect((await ok(remove("instructor", f.extra.id))).tas.map((u) => u._id)).to.deep.equal([f.ta.id]);
+      expect(await roleIn("extra")).to.equal(null);
+    });
+
+    for (const [what, email, role, status] of [
+      ["an unknown email", "crs_nobody@test.com", "student", 404],
+      ["a student as a TA", "crs_student@test.com", "ta", 409],
+      ["a TA as a student", "crs_ta@test.com", "student", 409],
+      ["the instructor", "crs_instructor@test.com", "ta", 409],
+      ["an unknown role", "crs_extra@test.com", "instructor", 400],
+      ["an operator for the email", { $ne: null }, "student", 400],
+    ])
+      it(`adding ${what} -> ${status}`, async () => {
+        await ok(add("instructor", email, role), status);
+        expect(await roster()).to.deep.equal(ROSTER());
+      });
+
+    it("removing the instructor -> 400, a non-member -> 404", async () => {
+      await ok(remove("instructor", f.instructor.id), 400);
+      await ok(remove("instructor", f.outsider.id), 404);
+      expect(await roleIn("instructor")).to.equal("instructor");
+    });
+
+    it("removing a student keeps their submissions", async () => {
+      const id = await newCourse("leaver");
+      await ok(add("instructor", "crs_extra@test.com", "student", id), 201);
+      const asg = await ok(f.instructor.agent.post(`/api/assignments/${id}`).send({ title: "a", total: 10 }));
+      await ok(f.extra.agent.post(`/api/assignments/submit/${id}/${asg._id}`).field("submissionComments", "s"), 201);
+      await ok(remove("instructor", f.extra.id, id));
+      expect([await roleIn("extra", id), await GradeModel.countDocuments({ course: id, student: f.extra.id })]).to.deep.equal([null, 1]);
+    });
+
+    it("My Courses lists taught and assisted courses with the role; the public list hides them", async () => {
+      expect((await ok(as("ta").get("/api/courses/managing"))).map((c) => [c._id, c.role])).to.deep.equal([[f.open, "ta"]]);
+      expect([...new Set((await ok(as("instructor").get("/api/courses/managing"))).map((c) => c.role))]).to.deep.equal(["instructor"]);
+      expect(await ok(as("ta").get("/api/courses/enrolled"))).to.deep.equal([]);
+      for (const [who, listed] of [["ta", false], ["student", false], ["outsider", true]])
+        expect((await ok(as(who).get("/api/courses/public"))).map((c) => c._id).includes(f.open), who).to.equal(listed);
+    });
+
+    for (const [method, path] of [
+      ["PUT", "/api/courses/:open"], ["PUT", "/api/courses/status/:open"], ["DELETE", "/api/courses/:open"],
+      ["POST", "/api/modules/:open"], ["POST", "/api/assignments/:open"], ["POST", "/api/courses/:open/exercises"],
+    ])
+      it(`a TA cannot ${method} ${path} -> 403`, async () => {
+        const body = { title: "crs_by_ta", status: "Archived", total: 10, language: "python" };
+        await ok(as("ta")[method.toLowerCase()](fill(path)).send(body), 403);
+        const course = await CourseModel.findById(f.open);
+        expect([course.title, course.status, course.modules.length, course.assignments.length]).to.deep.equal(["crs_open", "Published", 0, 0]);
       });
   });
 
@@ -168,13 +246,14 @@ describe("courses feature", () => {
     const C = "/api/courses";
     const VALID = "17cb4c27783821d9764a1c2d"; // well-formed, matches no document
     const SIGN_IN = "Unauthorized: Please sign in.";
-    const NOT_ENROLLED = "Student is not enrolled in this course.";
+    const NOT_MEMBER = "This user is not a member of this course.";
     const REFUSED = "You cannot join this course as you are already enrolled or you are the instructor.";
     const fails = async (req, status, message) => expect((await ok(req, status)).message).to.equal(message);
     const managing = async () => (await ok(as("user1").get(`${C}/managing`), 200)).map((c) => c._id);
     const course = async (i) => (await managing())[i];
     const course1 = async () => (await ok(as("anon").get(`${C}/public`), 200)).find((c) => c.title === "title1")._id;
-    const students = (who, method, id, studentId = f.user2.id) => as(who)[method](`${C}/${id}/students`).send({ studentId });
+    const add = (who, id, email = "crs_user2@test.com") => as(who).post(`${C}/${id}/members`).send({ email, role: "student" });
+    const remove = (who, id, userId = f.user2.id) => as(who).delete(`${C}/${id}/members/${userId}`);
     before(async () => {
       for (const who of ["user1", "user2"]) f[who] = await newUser(who);
     });
@@ -208,21 +287,20 @@ describe("courses feature", () => {
     it("unauthorized user delete course", async () => fails(as("anon").delete(`${C}/${await course(0)}`), 401, SIGN_IN));
 
     it("user1 add user2 to course1", async () =>
-      expect((await ok(students("user1", "post", await course(0)), 200)).students[0]._id).to.equal(f.user2.id));
+      expect((await ok(add("user1", await course(0)), 201)).students[0]._id).to.equal(f.user2.id));
     it("user1 add user2 to course1 fail duplicate", async () =>
-      fails(students("user1", "post", await course(0)), 400, "Student already enrolled in this course."));
-    it("user1 add user2 to non existent course fail", () => fails(students("user1", "post", VALID), 404, "Course not found"));
-    it("unauthorized user add user2 to course fail", async () => fails(students("anon", "post", await course(0)), 401, SIGN_IN));
+      fails(add("user1", await course(0)), 409, "This user already has a role in this course."));
+    it("user1 add user2 to non existent course fail", () => fails(add("user1", VALID), 404, "Course not found"));
+    it("unauthorized user add user2 to course fail", async () => fails(add("anon", await course(0)), 401, SIGN_IN));
     it("user1 add non existent user to course fail", async () =>
-      fails(students("user1", "post", await course(0), VALID), 400, "Invalid user."));
+      fails(add("user1", await course(0), "crs_nobody@test.com"), 404, "No user with this email."));
 
     it("user1 remove user2 from course1", async () =>
-      expect((await ok(students("user1", "delete", await course(0)), 200)).students).to.deep.equal([]));
-    it("user1 remove user2 from course1 fail not enrolled", async () => fails(students("user1", "delete", await course(0)), 400, NOT_ENROLLED));
-    it("user1 remove user2 from non existent course fail", () => fails(students("user1", "delete", VALID), 404, "Course not found"));
-    it("unauthorized user remove user2 from course fail", async () => fails(students("anon", "delete", await course(0)), 401, SIGN_IN));
-    it("user1 remove non existent user from course fail", async () =>
-      fails(students("user1", "delete", await course(0), VALID), 400, NOT_ENROLLED));
+      expect((await ok(remove("user1", await course(0)), 200)).students).to.deep.equal([]));
+    it("user1 remove user2 from course1 fail not enrolled", async () => fails(remove("user1", await course(0)), 404, NOT_MEMBER));
+    it("user1 remove user2 from non existent course fail", () => fails(remove("user1", VALID), 404, "Course not found"));
+    it("unauthorized user remove user2 from course fail", async () => fails(remove("anon", await course(0)), 401, SIGN_IN));
+    it("user1 remove non existent user from course fail", async () => fails(remove("user1", await course(0), VALID), 404, NOT_MEMBER));
 
     it("user2 join public course1: the student view, no member ids", async () => {
       const { course: joined } = await ok(as("user2").post(`${C}/${await course1()}/join`), 200);

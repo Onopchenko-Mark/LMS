@@ -46,14 +46,18 @@ export async function listEnrolled(req, res) {
   res.json(await listCourses({ students: req.user._id }, "student"));
 }
 
+// "My Courses": the ones the caller teaches or assists in, each with the caller's role.
 export async function listManaging(req, res) {
-  res.json(await listCourses({ instructor: req.user._id }, "instructor"));
+  const me = req.user._id;
+  const list = await CourseModel.find({ $or: [{ instructor: me }, { tas: me }] }).lean();
+  res.json(list.map((c) => ({ ...c, role: getCourseRole(c, me) })));
 }
 
-// Public+Published courses; a signed-in caller does not see the ones they teach or take.
+// Public+Published courses; a signed-in caller does not see the ones they teach, assist in or take.
 export async function listPublic(req, res) {
   const id = req.user?._id;
-  res.json(await listCourses({ visibility: "Public", status: "Published", ...(id && { instructor: { $ne: id }, students: { $ne: id } }) }, null));
+  const notMine = id && { instructor: { $ne: id }, tas: { $ne: id }, students: { $ne: id } };
+  res.json(await listCourses({ visibility: "Public", status: "Published", ...notMine }, null));
 }
 
 export async function getCourse(req, res) {
@@ -77,20 +81,25 @@ export async function removeCourse(req, res) {
   res.status(204).end();
 }
 
-export async function addStudent(req, res) {
-  const { studentId } = req.body;
-  if (!(await UserModel.exists({ _id: studentId }))) throw new HttpError(400, "Invalid user.");
-  const role = getCourseRole(req.course, studentId);
-  if (role === "student") throw new HttpError(400, "Student already enrolled in this course.");
-  if (role) throw new HttpError(400, "This user already teaches this course.");
-  await CourseModel.updateOne({ _id: req.course._id }, { $addToSet: { students: studentId } });
-  res.json(await courseView(req.course._id, req.courseRole));
+const MEMBER_LISTS = { student: "students", ta: "tas" };
+
+// Adds a user (by email) as a student or TA. One role per course: anyone already in it -> 409.
+export async function addMember(req, res) {
+  const { email, role } = req.body;
+  const user = await UserModel.findOne({ email }, "_id");
+  if (!user) throw new HttpError(404, "No user with this email.");
+  if (getCourseRole(req.course, user._id)) throw new HttpError(409, "This user already has a role in this course.");
+  await CourseModel.updateOne({ _id: req.course._id }, { $addToSet: { [MEMBER_LISTS[role]]: user._id } });
+  res.status(201).json(await courseView(req.course._id, req.courseRole));
 }
 
-export async function removeStudent(req, res) {
-  const { studentId } = req.body;
-  if (getCourseRole(req.course, studentId) !== "student") throw new HttpError(400, "Student is not enrolled in this course.");
-  await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: studentId } });
+// Removes a student or TA; a former student's submissions stay for the gradebook.
+export async function removeMember(req, res) {
+  const { userId } = req.params;
+  const role = getCourseRole(req.course, userId);
+  if (role === "instructor") throw new HttpError(400, "The instructor cannot be removed.");
+  if (!role) throw new HttpError(404, "This user is not a member of this course.");
+  await CourseModel.updateOne({ _id: req.course._id }, { $pull: { [MEMBER_LISTS[role]]: userId } });
   res.json(await courseView(req.course._id, req.courseRole));
 }
 

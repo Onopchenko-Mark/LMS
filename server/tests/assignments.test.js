@@ -443,7 +443,7 @@ describe("grades", () => {
     await del(`/grades/:courseId/${f.student.id}`, 403);
     await ok(call("student", "POST", `/api/courses/${f.otherCourse}/join`));
     await ok(call("student", "POST", `${A}/submit/${f.otherCourse}/${f.otherAsg}`), 201);
-    await ok(call("instructor", "DELETE", "/api/courses/:courseId/students").send({ studentId: f.student.id }));
+    await ok(call("instructor", "DELETE", `/api/courses/:courseId/members/${f.student.id}`));
     f.blobs = await blobsOf({ course: f.courseId, student: f.student.id });
     await del(`/grades/:courseId/${f.gAsg}/${f.gSub._id}`);
     expect((await AssignmentModel.findById(f.gAsg)).grades.map(String)).to.not.include(f.gSub._id);

@@ -78,12 +78,12 @@ describe("auth middleware and user secrets", () => {
     const responses = [
       await anon().get(c), await ins.get(c), await f.student.agent.get(c),
       await ins.put(c).send({ title: "auth_course2" }), await ins.put(`/api/courses/status/${f.courseId}`).send({ status: "Published" }),
-      await f.joiner.agent.post(`${c}/join`), await ins.post(`${c}/students`).send({ studentId: f.outsider.id }),
-      await ins.delete(`${c}/students`).send({ studentId: f.outsider.id }),
+      await f.joiner.agent.post(`${c}/join`), await ins.post(`${c}/members`).send({ email: "auth_outsider@test.com", role: "student" }),
+      await ins.delete(`${c}/members/${f.outsider.id}`),
       await anon().get("/api/courses/public"), await f.student.agent.get("/api/courses/enrolled"), await ins.get("/api/courses/managing"),
     ];
     for (const res of responses) {
-      expect(res.status, res.req.path).to.equal(200);
+      expect(res.status, res.req.path).to.be.within(200, 201);
       expect(keysDeep(res.body).filter((k) => k === "hash" || k === "savedCode"), res.req.path).to.be.empty;
     }
     expect(keysDeep(responses[0].body), "control: users are populated").to.include("username");

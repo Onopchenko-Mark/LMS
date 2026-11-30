@@ -82,7 +82,7 @@ async function newUser() {
   const res = await agent.post("/api/signup").send({ username: name, email: `${name}@test.com`, password: "pw123456" });
   is2xx(res, "fixture: signup");
   const { user } = await ok(agent.get("/api/session"));
-  return { agent, id: user._id, cookie: res.headers["set-cookie"][0].split(";")[0] };
+  return { agent, id: user._id, email: `${name}@test.com`, cookie: res.headers["set-cookie"][0].split(";")[0] };
 }
 async function newCourse(user, visibility = "Public") {
   const { _id } = await ok(user.agent.post("/api/courses").send({ title: uniq(), visibility }));
@@ -261,12 +261,12 @@ describe("security regression (DEFECTS.md)", function () {
       ...leakFree(true),
       body: () => ({ title: uniq(), description: "sec", visibility: "Public", difficulty: "Beginner" }),
     });
-    spec("C2: join (student) and POST/DELETE students (instructor) responses leak nothing", async () => {
+    spec("C2: join (student) and POST/DELETE members (instructor) responses leak nothing", async () => {
       const [joiner, added] = [await newUser(), await newUser()];
       noSecrets(await joiner.agent.post(`/api/courses/${f.courseId}/join`));
-      const students = `/api/courses/${f.courseId}/students`;
-      noSecrets(await f.instructor.agent.post(students).send({ studentId: added.id }), true);
-      noSecrets(await f.instructor.agent.delete(students).send({ studentId: added.id }), true);
+      const members = `/api/courses/${f.courseId}/members`;
+      noSecrets(await f.instructor.agent.post(members).send({ email: added.email, role: "student" }), true);
+      noSecrets(await f.instructor.agent.delete(`${members}/${added.id}`), true);
     });
   });
 
@@ -369,7 +369,7 @@ describe("security regression (DEFECTS.md)", function () {
         B: await GradeModel.countDocuments({ student: victim.id, course: f.otherCourseId }),
       });
       expect(await counts(), "fixture: one submission per course").to.deep.equal({ A: 1, B: 1 });
-      await ok(ib.delete(`/api/courses/${f.otherCourseId}/students`).send({ studentId: victim.id }));
+      await ok(ib.delete(`/api/courses/${f.otherCourseId}/members/${victim.id}`));
       await ib.delete(`/api/assignments/grades/${f.otherCourseId}/${victim.id}`);
       expect(await counts(), "A must survive; B gone is the positive control").to.deep.equal({ A: 1, B: 0 });
     });
