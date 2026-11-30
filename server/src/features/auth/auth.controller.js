@@ -58,13 +58,15 @@ export function signout(req, res, next) {
 
 export const getStatus = (req, res) => res.json({ authenticated: Boolean(req.session.user) });
 
-// The profile picture is inlined as a data URL (the client renders it directly).
+// The profile picture is inlined as a data URL (the client renders it directly). Its type is read
+// from the stored bytes, so older pictures get the right one whatever their file name.
 export async function getSession(req, res) {
   const user = req.session.user && (await UserModel.findById(req.session.user._id).select("+hash"));
   if (!user) return res.status(401).json({ error: "User in not authenticated" });
   const picture = await readFile(new URL(user.profilePicture, PROFILES)).catch(() => null);
   const { _id, username, email, about } = user;
-  const profilePicture = picture && `data:image/jpeg;base64,${picture.toString("base64")}`;
+  const mime = picture && (await fileTypeFromBuffer(picture))?.mime;
+  const profilePicture = picture && `data:${IMAGES.includes(mime) ? mime : "image/jpeg"};base64,${picture.toString("base64")}`;
   res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash) } });
 }
 

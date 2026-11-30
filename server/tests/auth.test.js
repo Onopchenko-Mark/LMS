@@ -9,7 +9,7 @@ import { request } from "chai-http";
 import express from "express";
 import { once } from "events";
 import { createServer } from "http";
-import { readdirSync, unlinkSync } from "fs";
+import { readdirSync, unlinkSync, writeFileSync } from "fs";
 import { z } from "zod";
 import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/middleware/errors.js";
@@ -179,6 +179,21 @@ describe("auth middleware and user secrets", () => {
       const added = pictures().filter((p) => !before.includes(p));
       added.forEach((p) => unlinkSync(new URL(p, PROFILES)));
       expect(added, "the second upload replaced the first").to.have.length(1);
+    });
+
+    it("the session sends the profile picture with its real type, whatever its file name", async () => {
+      const { agent, id } = await newUser("picture");
+      const type = async () => (await agent.get("/api/session")).body.user.profilePicture.split(";")[0];
+      const GIF = Buffer.from("GIF89a");
+      const before = pictures();
+      expect(await type(), "default avatar").to.equal("data:image/png");
+      expect(await status(agent.patch("/api/users/me").attach("profilePicture", GIF, "p.gif"))).to.equal(200);
+      expect(await type()).to.equal("data:image/gif");
+      // An older record: a picture stored under a name without the right extension.
+      writeFileSync(new URL("auth_legacy_picture.jpg", PROFILES), PNG);
+      await UserModel.updateOne({ _id: id }, { profilePicture: "auth_legacy_picture.jpg" });
+      expect(await type()).to.equal("data:image/png");
+      pictures().filter((p) => !before.includes(p)).forEach((p) => unlinkSync(new URL(p, PROFILES)));
     });
 
     it("a password change needs the current password and signs out the user's other sessions", async () => {
