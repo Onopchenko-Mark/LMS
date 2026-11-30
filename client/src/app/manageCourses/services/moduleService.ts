@@ -1,4 +1,4 @@
-import Activity from "@/schema/activity.types";
+import Activity, { ActivityCategory } from "@/schema/activity.types";
 import api from "@/utils/axiosInstance";
 
 // this file is used to manage the modules of a course
@@ -30,15 +30,13 @@ export const addModuleToCourse = async (
   return title;
 };
 
+const ACTIVITY_PATHS: Record<ActivityCategory, string> = { Quiz: "quizzes", Assignment: "assignments", Exercise: "exercises" };
+
 export const deleteActivityFromModule = async (
   courseId: string,
   activity: Activity
 ) => {
-  await api.delete(
-    `/courses/${courseId}/${activity.type.toLowerCase()}s/${
-      activity.content._id
-    }`
-  );
+  await api.delete(`/courses/${courseId}/${ACTIVITY_PATHS[activity.type]}/${activity.content._id}`);
 };
 
 // Upload files to a module

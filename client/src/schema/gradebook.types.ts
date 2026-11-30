@@ -6,7 +6,7 @@ export type GradeTotals = { currentGrade: number | null; finalSoFar: number };
 
 export type GradedItem = {
   _id: string;
-  kind: "assignment";
+  kind: "assignment" | "quiz";
   title: string;
   total: number;
   weight: number;
