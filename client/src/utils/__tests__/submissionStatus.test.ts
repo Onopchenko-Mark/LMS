@@ -1,7 +1,7 @@
-import type Grade from "@/schema/grade.types";
+import type { OwnSubmission } from "@/schema/grade.types";
 import { isPastDue, submissionStatus } from "../submissionStatus";
 
-const grade = (fields: Partial<Grade>) => ({ mark: -1, late: false, ...fields }) as Grade;
+const grade = (fields: Partial<OwnSubmission>) => ({ mark: -1, late: false, locked: false, ...fields }) as OwnSubmission;
 
 describe("submissionStatus", () => {
   it.each([
@@ -10,6 +10,8 @@ describe("submissionStatus", () => {
     [grade({ late: true }), "Submitted late"],
     [grade({ mark: 0 }), "Graded"],
     [grade({ mark: 8, late: true }), "Graded"],
+    [grade({ mark: undefined, locked: true }), "Submitted"],
+    [grade({ mark: undefined, locked: true, late: true }), "Submitted late"],
   ])("%p -> %s", (submission, status) => expect(submissionStatus(submission)).toBe(status));
 });
 

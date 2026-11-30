@@ -4,6 +4,7 @@ import File from "./file.types";
 export default interface Assignment extends BaseActivity {
   total: number;
   weight: number;
+  released: boolean; // students see marks and feedback only once released
   createdAt: Date;
   updatedAt: Date;
   grades?: string[]; // submission ids, staff only

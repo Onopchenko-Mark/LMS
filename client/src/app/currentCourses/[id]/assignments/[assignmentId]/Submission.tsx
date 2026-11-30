@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
 import Assignment from "@/schema/assignment.types";
 import StoredFile from "@/schema/file.types";
-import Grade from "@/schema/grade.types";
+import { OwnSubmission } from "@/schema/grade.types";
 import api from "@/utils/axiosInstance";
 import { formatDateTime as when } from "@/utils/dueDate";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -33,16 +33,17 @@ type SubmissionProps = {
 };
 
 // The student's own submission: a submit or resubmit form (added files, the comment replaced)
-// until it is graded, then the mark and feedback the server sends. None yet is a 404, not an error.
+// until it is graded (locked), then the mark and feedback once the assignment is released. None yet
+// is a 404, not an error.
 const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
   const base = `/assignments/submit/${courseId}/${assignment._id}`;
-  const [submission, setSubmission] = useState<Grade | null>(null);
+  const [submission, setSubmission] = useState<OwnSubmission | null>(null);
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const show = useCallback((data: Grade) => {
+  const show = useCallback((data: OwnSubmission) => {
     setSubmission(data);
     setComment(data.submissionComments);
     setFiles([]);
@@ -51,7 +52,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
   const load = useCallback(
     () =>
       api
-        .get<Grade>(base)
+        .get<OwnSubmission>(base)
         .then(({ data }) => show(data))
         .catch((error) => {
           if (!isAxiosError(error) || error.response?.status !== 404) handleAxiosError(error);
@@ -70,6 +71,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
 
   const status = submissionStatus(submission);
   const graded = status === "Graded" ? submission : null;
+  const locked = !!submission?.locked;
   const overdue = !submission && isPastDue(assignment.dueDate);
   const turnsLate = !!submission && !submission.late && isPastDue(assignment.dueDate);
   const changed = files.length > 0 || comment !== (submission?.submissionComments ?? "");
@@ -83,8 +85,8 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
     setSaving(true);
     try {
       const { data } = submission
-        ? await api.patch<Grade>(`${base}/${submission._id}`, form, MULTIPART)
-        : await api.post<Grade>(base, form, MULTIPART);
+        ? await api.patch<OwnSubmission>(`${base}/${submission._id}`, form, MULTIPART)
+        : await api.post<OwnSubmission>(base, form, MULTIPART);
       show(data);
       toast.success(submission ? "Submission updated" : "Assignment submitted");
     } catch (error) {
@@ -124,7 +126,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
             {submission.late && <span className="text-red-500"> (late)</span>}
           </p>
           {!!submission.submissionFiles.length && (
-            <FileChips files={submission.submissionFiles} onView={onView} onRemove={graded ? undefined : removeFile} />
+            <FileChips files={submission.submissionFiles} onView={onView} onRemove={locked ? undefined : removeFile} />
           )}
         </>
       )}
@@ -135,13 +137,17 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
           <p className="label-bold">
             Mark: {graded.mark} / {assignment.total}
           </p>
-          {graded.feedbackComments.map(({ _id, comment, date }) => (
+          {graded.feedbackComments?.map(({ _id, comment, date }) => (
             <p key={_id} className="label-sm whitespace-pre-wrap">
               {comment} <span className="text-lms-black-300">({when(date)})</span>
             </p>
           ))}
-          {!!graded.feedbackFiles.length && <FileChips files={graded.feedbackFiles} onView={onView} />}
+          {!!graded.feedbackFiles?.length && <FileChips files={graded.feedbackFiles} onView={onView} />}
         </div>
+      ) : locked ? (
+        <p className="label-sm text-lms-black-300 pt-4 border-t border-white/50">
+          Your submission is being graded. Your mark and feedback will appear here once they are released.
+        </p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4">
           <FileUpload files={files} setFiles={setFiles} maxFiles={MAX_FILES} />

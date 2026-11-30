@@ -21,3 +21,8 @@ export default interface Grade {
   feedbackFiles: File[];
   feedbackDate: string;
 }
+
+type Feedback = "mark" | "feedbackComments" | "feedbackFiles" | "feedbackDate";
+// The student's own submission: locked once graded; until the assignment is released the server
+// leaves out the mark and feedback.
+export type OwnSubmission = Omit<Grade, Feedback> & Partial<Pick<Grade, Feedback>> & { locked: boolean };
