@@ -1052,34 +1052,8 @@ describe("test announcement", async () => {
 /**
  * assignment router
  */
-//TODO yet to be implemented
+// Assignment CRUD: tests/assignments.test.js. Submissions and grades: steps 11b and 11c.
 describe("test assignment", async () => {
-  it("user1 create assignment1 for course1", async () => {
-    // await agents[0].get("/api/courses/managing").then(async (res) => {
-    //   expect(res.status).to.equal(200);
-    //   let courses = res.body;
-    //   let course1Id = courses[0]._id;
-    //   await agents[0]
-    //     .post("/api/assignments/" + course1Id)
-    //     .send({title: "title1", description: "description1", total: "total"})
-    //     .then(async (res) => {
-    //       console.log(res.body);
-    //       expect(res.status).to.equal(201);
-    //       expect(res.body.message).to.equal(
-    //         "All announcements deleted successfully"
-    //       );
-    //     });
-    // });
-  });
-  it("user1 get file for display", async () => {});
-  it("user1 get file for download", async () => {});
-  it("user1 get assignment1 by id", async () => {});
-  it("user1 get all assignments from course1", async () => {});
-  it("user1 edit assignment1", async () => {});
-  it("user1 replace files in assignment1", async () => {});
-  it("user1 delete file by id from assignment1", async () => {});
-  it("user1 delete assignment1", async () => {});
-  it("user1 delete all assignments from course1", async () => {});
   it("user2 submit for assignment1 ", async () => {});
   it("user1 get all submissions for assignment1", async () => {});
   it("user1 give feedback to a submission for assignment1", async () => {});
