@@ -83,6 +83,7 @@ export async function remove(req, res) {
 
 // One attempt per student; the unique index answers a concurrent second start with 409.
 export async function start(req, res) {
+  if (!req.quiz.questions.length) throw new HttpError(409, "This quiz has no questions yet.");
   if (await QuizAttemptModel.exists(mine(req))) throw new HttpError(409, "You have already started this quiz.");
   const { startedAt } = await QuizAttemptModel.create({ ...mine(req), course: req.course._id, startedAt: new Date() });
   res.status(201).json({ startedAt, questions: toQuizDto(req.quiz, "questions").questions });

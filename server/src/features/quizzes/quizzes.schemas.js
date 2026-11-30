@@ -20,8 +20,10 @@ const fields = {
   questions: z.array(question, "Send the questions as a list.").min(1, "A quiz needs at least one question."),
 };
 
+// The questions may come later, from the quiz editor; a student cannot start a quiz without any.
 export const createBody = z.object({
   ...fields,
+  questions: fields.questions.default([]),
   description: fields.description.default(""),
   dueDate: dueDate.default(null),
   weight: fields.weight.default(0),

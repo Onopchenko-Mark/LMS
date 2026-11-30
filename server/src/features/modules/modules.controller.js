@@ -4,7 +4,7 @@ import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
 import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 
-const POPULATE = [{ path: "files" }, { path: "activities.content", select: "title course _id language" }];
+const POPULATE = [{ path: "files" }, { path: "activities.content", select: "title course _id language dueDate" }];
 const toModuleDto = (module) => ({ ...module.toObject(), files: module.files.map(toFileDto) });
 const storeFiles = (req, module) =>
   Promise.all((req.files ?? []).map((file) => uploadFile(req.user._id, file, { type: "module", refId: module._id })));

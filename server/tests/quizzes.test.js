@@ -94,7 +94,7 @@ describe("quizzes feature", () => {
       expect(await ok(call("instructor", "GET", ONE))).to.include({ title: "qz_1", total: 5, weight: 20, timeLimit: 10, released: false });
       expect((await CourseModel.findById(f.courseId)).quizzes.map(String)).to.deep.equal([f.quizId]);
       const [module] = await ok(call("alice", "GET", "/api/modules/:courseId"));
-      expect(module.activities.map((a) => [a.type, a.content.title])).to.deep.equal([["Quiz", "qz_1"]]);
+      expect(module.activities.map((a) => [a.type, a.content.title, typeof a.content.dueDate])).to.deep.equal([["Quiz", "qz_1", "string"]]);
       expect(JSON.stringify(module)).to.not.include("qz_q1");
     });
 
@@ -119,6 +119,14 @@ describe("quizzes feature", () => {
         expect((await createQuiz(body, 400)).message).to.equal(message);
       expect((await createQuiz({ moduleId: VALID }, 404)).message).to.equal("Module not found");
       expect(await QuizModel.countDocuments({ course: f.courseId })).to.equal(1);
+    });
+
+    it("questions are optional on create, but a quiz without any cannot be started", async () => {
+      const empty = await createQuiz({ title: "qz_empty", weight: 0, questions: undefined });
+      expect([empty.questions, empty.total]).to.deep.equal([[], 0]);
+      expect((await start("alice", empty._id, 409)).message).to.equal("This quiz has no questions yet.");
+      expect(await QuizAttemptModel.countDocuments({ quiz: empty._id })).to.equal(0);
+      await ok(call("instructor", "DELETE", at(empty._id)));
     });
 
     it("assignment and quiz weights share one budget of 100", async () => {
