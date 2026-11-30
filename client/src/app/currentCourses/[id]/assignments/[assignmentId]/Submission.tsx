@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
+import { useCourseContext } from "@/context/CourseContext";
 import Assignment from "@/schema/assignment.types";
 import StoredFile from "@/schema/file.types";
 import { OwnSubmission } from "@/schema/grade.types";
@@ -42,6 +43,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
+  const { refreshDeadlines } = useCourseContext();
 
   const show = useCallback((data: OwnSubmission) => {
     setSubmission(data);
@@ -88,6 +90,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
         ? await api.patch<OwnSubmission>(`${base}/${submission._id}`, form, MULTIPART)
         : await api.post<OwnSubmission>(base, form, MULTIPART);
       show(data);
+      refreshDeadlines();
       toast.success(submission ? "Submission updated" : "Assignment submitted");
     } catch (error) {
       fail(error);
@@ -100,6 +103,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
     try {
       await api.delete(`${base}/${submission._id}/${file._id}`);
       setSubmission((s) => s && { ...s, submissionFiles: s.submissionFiles.filter(({ _id }) => _id !== file._id) });
+      refreshDeadlines(); // the last file gone with no comment leaves nothing handed in
     } catch (error) {
       fail(error);
     }

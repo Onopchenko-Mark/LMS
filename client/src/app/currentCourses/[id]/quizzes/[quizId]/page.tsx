@@ -33,7 +33,7 @@ const getAttempt = (url: string) =>
 // correct answers once visible (released or past due). Staff get a link to the results.
 const QuizPage = () => {
   const { quizId } = useParams<{ quizId: string }>();
-  const { course, role } = useCourseContext();
+  const { course, role, refreshDeadlines } = useCourseContext();
   const courseId = course?._id;
   const url = `/courses/${courseId}/quizzes/${quizId}`;
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -57,7 +57,8 @@ const QuizPage = () => {
   const finish = useCallback(() => {
     setClosed(true);
     load();
-  }, [load]);
+    refreshDeadlines();
+  }, [load, refreshDeadlines]);
 
   const start = async () => {
     setConfirming(false);

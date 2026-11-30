@@ -39,7 +39,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (user && !loading) {
       setRedirecting(true);
-      router.replace("/currentCourses");
+      router.replace("/dashboard");
     }
   }, [user, loading, router]);
 

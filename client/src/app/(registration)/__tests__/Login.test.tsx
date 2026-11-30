@@ -101,7 +101,7 @@ describe("LoginPage", () => {
     render(<LoginPage />);
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith("/currentCourses");
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard");
     });
   });
 });

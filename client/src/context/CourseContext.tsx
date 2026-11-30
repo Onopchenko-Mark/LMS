@@ -18,6 +18,8 @@ type CourseContextType = {
   setCurrentModule: React.Dispatch<React.SetStateAction<Module | null>>;
   loadingModules: boolean;
   updateCourseModule: (moduleId: string) => Promise<void>;
+  deadlinesVersion: number; // bumped by refreshDeadlines after the student hands work in
+  refreshDeadlines: () => void;
 };
 
 const CourseContext = createContext<CourseContextType | null>(null);
@@ -35,6 +37,8 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
   const [loadingCourse, setLoadingCourse] = useState<boolean>(true);
   const [loadingModules, setLoadingModules] = useState(true);
   const [currentModule, setCurrentModule] = useState<Module | null>(null);
+  const [deadlinesVersion, setDeadlinesVersion] = useState(0);
+  const refreshDeadlines = useCallback(() => setDeadlinesVersion((v) => v + 1), []);
 
   const fetchModules = useCallback(async (courseId: string) => {
     setLoadingModules(true);
@@ -103,6 +107,8 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
         setCurrentModule,
         loadingModules,
         updateCourseModule,
+        deadlinesVersion,
+        refreshDeadlines,
       }}
     >
       {children}

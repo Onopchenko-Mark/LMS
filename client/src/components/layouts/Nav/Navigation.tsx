@@ -1,6 +1,7 @@
 "use client";
 import IconButton from "@/components/Buttons/IconButton";
 import {
+  LayoutDashboard as DashboardIcon,
   ChartBarBig as ManageCoursesIcon,
   Book as CoursesInIcon,
   Compass as ExploreCoursesIcon,
@@ -20,6 +21,12 @@ import toast from "react-hot-toast";
 import Image from "next/image";
 
 const NavElements: Record<string, NavElementProps> = {
+  dashboard: {
+    label: "Dashboard",
+    Icon: DashboardIcon,
+    active: false,
+    url: "/dashboard",
+  },
   in: {
     label: "My Enrollments",
     Icon: CoursesInIcon,
@@ -45,6 +52,7 @@ type NavElementUrl = (typeof NavElements)[keyof typeof NavElements]["url"];
 
 // Maps a page that the user is on to the corresponding navigation menu to highlight it
 const pagesMap: Record<NavElementUrl, NavElementNames> = {
+  "/dashboard": "dashboard",
   "/currentCourses": "in",
   "/manageCourses": "manage",
   "/exploreCourses": "explore",
@@ -52,7 +60,7 @@ const pagesMap: Record<NavElementUrl, NavElementNames> = {
 
 const Navigation = () => {
   const [collapsed, setCollapsed] = useState(true);
-  const [selected, setSelected] = useState<NavElementNames>("in");
+  const [selected, setSelected] = useState<NavElementNames>("dashboard");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [username, setUsername] = useState<string>("");
@@ -67,20 +75,7 @@ const Navigation = () => {
 
   const navElementOrder: NavElementNames[] = collapsed
     ? [selected]
-    : ["in", "manage", "explore"];
-
-  const onNavElementClick = (element: NavElementNames) => {
-    setSelected(element);
-    router.push(
-      `/${
-        element === "in"
-          ? "currentCourses"
-          : element === "manage"
-          ? "manageCourses"
-          : "exploreCourses"
-      }`
-    );
-  };
+    : ["dashboard", "in", "manage", "explore"];
 
   // Function to fetch user profile
   const fetchUserProfile = async () => {
@@ -151,7 +146,7 @@ const Navigation = () => {
           <IconButton icon="settings" onClick={() => setIsProfileOpen(true)} />
         </div>
         {/* NAVIGATION OPTIONS */}
-        <div className="w-[16vw] h-fit relative justify-end items-end gap-3 inline-flex flex-col">
+        <div className="w-fit min-w-[16vw] h-fit relative justify-end items-end gap-3 inline-flex flex-col">
           <nav className="absolute -left-8 top-0 cursor-pointer">
             {collapsed ? (
               <ChevronUp
@@ -173,7 +168,7 @@ const Navigation = () => {
               Icon={NavElements[element].Icon}
               label={NavElements[element].label}
               active={selected === element}
-              onClick={() => onNavElementClick(element)}
+              onClick={() => setSelected(element)}
               url={NavElements[element].url}
             />
           ))}

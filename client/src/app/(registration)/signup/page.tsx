@@ -30,7 +30,7 @@ export default function SignupForm() {
   useEffect(() => {
     if (user && !loading) {
       setRedirecting(true);
-      router.replace("/currentCourses");
+      router.replace("/dashboard");
     }
   }, [user, loading, router]);
 

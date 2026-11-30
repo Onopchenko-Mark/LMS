@@ -7,6 +7,8 @@ import {
 } from "@/context/CourseContext";
 import ErrorScreen from "@/components/layouts/ErrorScreen";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import DeadlineList from "@/components/DeadlineList";
+import useDeadlines from "@/hooks/useDeadlines";
 import { pageToInfo } from "./constants";
 import CourseNav from "./CourseNav";
 
@@ -42,8 +44,9 @@ const CourseStudentViewContent = ({
   children: React.ReactNode;
 }) => {
   // The tab comes from the URL (/currentCourses/:id/:tab), so a refresh keeps the right heading
-  const selected = usePathname().split("/")[3];
-  const { course, loadingCourse } = useCourseContext();
+  const pathname = usePathname();
+  const selected = pathname.split("/")[3];
+  const { course, role, loadingCourse } = useCourseContext();
 
   if (!loadingCourse && !course)
     return <ErrorScreen text={"Couldn't load course info"} />;
@@ -61,7 +64,23 @@ const CourseStudentViewContent = ({
         <CourseNav selected={selected} />
         {/* Page Content */}
         <div className="flex w-full flex-col gap-4 items-start">{children}</div>
+        {course && role === "student" && <CourseDeadlines courseId={course._id} />}
       </main>
     </div>
+  );
+};
+
+// The course's next 5 deadlines, reloaded when a course page calls refreshDeadlines.
+const CourseDeadlines = ({ courseId }: { courseId: string }) => {
+  const deadlines = useDeadlines(courseId, 60, useCourseContext().deadlinesVersion);
+  return (
+    <aside className="flex min-w-0 flex-col gap-4">
+      <div className="label-bold">Upcoming</div>
+      {deadlines ? (
+        <DeadlineList deadlines={deadlines.slice(0, 5)} empty="Nothing due soon" />
+      ) : (
+        <LoadingSpinner text="Loading..." className="flex flex-col items-center gap-2 py-4" />
+      )}
+    </aside>
   );
 };

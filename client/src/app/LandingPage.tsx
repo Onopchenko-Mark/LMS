@@ -1,7 +1,9 @@
 "use client";
 import SearchBar from "@/components/Inputs/SearchBar";
 import FloatingText from "./FloatingText";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { Course } from "@/schema/course.types";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
@@ -11,8 +13,15 @@ const LandingPage = () => {
   const [search, setSearch] = useState("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
   const { courses, loadingCourses } = useLoadCourses({ coursesType: "public" });
+  const { user } = useAuth();
+  const router = useRouter();
 
-  console.log(courses);
+  // Signed-in users start on their dashboard
+  useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
+
+  if (user) return <LoadingSpinner text="Opening your dashboard..." />;
   // TODO: replace with skeleton loading
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
