@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useState, useEffect } from "react";
 import { Course } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -35,19 +35,7 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
   const [loadingModules, setLoadingModules] = useState(true);
   const [currentModule, setCurrentModule] = useState<Module | null>(null);
 
-  const fetchCourse = async (id: string) => {
-    setLoadingCourse(true);
-    try {
-      const response = await api.get(`/courses/${id}`);
-      setCourse(response.data);
-      fetchModules(response.data._id);
-    } catch (error) {
-      handleAxiosError(error);
-    }
-    setLoadingCourse(false);
-  };
-
-  const fetchModules = async (courseId: string) => {
+  const fetchModules = useCallback(async (courseId: string) => {
     setLoadingModules(true);
     try {
       const response = await api.get(`/modules/${courseId}`);
@@ -62,7 +50,22 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
       handleAxiosError(error);
     }
     setLoadingModules(false);
-  };
+  }, []);
+
+  const fetchCourse = useCallback(
+    async (id: string) => {
+      setLoadingCourse(true);
+      try {
+        const response = await api.get(`/courses/${id}`);
+        setCourse(response.data);
+        fetchModules(response.data._id);
+      } catch (error) {
+        handleAxiosError(error);
+      }
+      setLoadingCourse(false);
+    },
+    [fetchModules]
+  );
 
   const updateCourseModule = async (moduleId: string) => {
     if (!course) return;
@@ -85,7 +88,7 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
   // Fetch course when provider mounts
   useEffect(() => {
     fetchCourse(id);
-  }, [id]);
+  }, [fetchCourse, id]);
 
   return (
     <CourseContext.Provider

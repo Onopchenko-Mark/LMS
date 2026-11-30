@@ -43,6 +43,8 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
           <h3 className="text-white p-4 bg-white/40 rounded shadow-medium border border-white/80 backdrop-blur-lg">
             {file.filename}
           </h3>
+          {/* Uploaded image of unknown size, served by the API; next/image adds nothing here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={fileUrl}
             alt={file.filename}
