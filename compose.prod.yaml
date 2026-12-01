@@ -1,0 +1,77 @@
+# Production stack: the frontend and backend images from GHCR with the Piston code runner,
+# served through the server's shared reverse proxy (set up by the portfolio-server repository),
+# which must be running first: it creates the external "proxy" network. The database is MongoDB
+# Atlas. Every setting comes from .env.prod (template: .env.prod.example):
+#
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d
+#
+# Only the two app containers join the proxy network; Piston is reachable from this project
+# alone, and nothing publishes a host port. The images' own healthchecks decide when a container
+# is healthy (backend: /api/health, frontend: /).
+
+name: lms-prod
+
+services:
+  backend:
+    image: ghcr.io/onopchenko-mark/lms-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      NODE_ENV: production
+      SERVER_PORT: 8080
+      FRONTEND_URL: https://${APP_HOST:?Set APP_HOST}
+      SERVER_PUBLIC_URL: https://${API_HOST:?Set API_HOST}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      MONGO_URI_PROD: ${MONGO_URI_PROD:?Set MONGO_URI_PROD}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PISTON_URL: http://lms-piston:2000
+      VIRTUAL_HOST: ${API_HOST}
+      VIRTUAL_PORT: 8080
+      LETSENCRYPT_HOST: ${API_HOST}
+    volumes:
+      - profiles:/usr/src/app/images/profiles
+    networks:
+      default:
+        # Other projects on the proxy network may have their own "backend" service
+        aliases: [lms-backend]
+      proxy:
+
+  frontend:
+    image: ghcr.io/onopchenko-mark/lms-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      VIRTUAL_HOST: ${APP_HOST}
+      VIRTUAL_PORT: 3000
+      LETSENCRYPT_HOST: ${APP_HOST}
+    networks: [default, proxy]
+
+  # Runs exercise code in isolate sandboxes, which need a privileged container. The runtimes
+  # live in the packages volume (installed once, see README). Each run is also capped per
+  # request by the backend (timeouts, 256 MB); a request asking for more is refused.
+  piston:
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+    restart: unless-stopped
+    privileged: true
+    mem_limit: 700m
+    environment:
+      PISTON_MAX_CONCURRENT_JOBS: 2 # more wait in Piston's queue
+      PISTON_COMPILE_MEMORY_LIMIT: 256000000
+      PISTON_RUN_MEMORY_LIMIT: 256000000
+      PISTON_MAX_FILE_SIZE: 1000000
+      PISTON_OUTPUT_MAX_SIZE: 65536 # bytes per stream
+    volumes:
+      - piston_packages:/piston/packages
+    networks:
+      default:
+        aliases: [lms-piston]
+
+volumes:
+  profiles:
+  piston_packages:
+
+networks:
+  proxy:
+    external: true

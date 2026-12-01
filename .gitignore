@@ -31,3 +31,4 @@ node_modules/
 # Local environment files (see .env.example)
 .env
 .env.local
+.env.prod
