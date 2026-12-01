@@ -1,5 +1,5 @@
-# LMS
-A learning management system for programming courses: instructors run courses with modules, assignments, quizzes and coding exercises; students hand in work and follow their grades and deadlines. It started as a team project for UTSC CSCC01 (Software Engineering).
+# CourseNest
+CourseNest is a learning management system for programming courses: instructors run courses with modules, assignments, quizzes and coding exercises; students hand in work and follow their grades and deadlines. It started as a team project for UTSC CSCC01 (Software Engineering); this repository keeps its original name, LMS.
 
 ## Features
 - **Courses and modules:** instructors create courses (draft, published, archived; public or private) and organise them into modules they can reorder. Students join public courses and can leave a course.
