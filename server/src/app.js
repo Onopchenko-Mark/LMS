@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import mongoose from "mongoose";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import authRouter from "./features/auth/auth.routes.js";
 import courseRouter from "./features/courses/courses.routes.js";
@@ -20,6 +21,11 @@ export function createApp({ session }) {
   const app = express();
   // Behind the nginx proxy in production: trust its X-Forwarded-Proto so secure cookies are set.
   if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+  // Container healthcheck: before the session, so it never reads or writes the session store.
+  app.get("/api/health", (req, res) => {
+    const ok = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+    res.status(ok ? 200 : 503).json({ ok });
+  });
   app.use(session);
   app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true, exposedHeaders: ["Content-Disposition"] }));
   app.use(express.json());
