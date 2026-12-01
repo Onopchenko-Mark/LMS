@@ -10,6 +10,7 @@ import { createServer } from "http";
 import { createApp } from "../src/app.js";
 import { session } from "./setup.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
+import { MAX_UPLOAD } from "../src/middleware/upload.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -106,7 +107,7 @@ describe("files feature", () => {
 
   describe("module uploads", () => {
     it("an oversize file -> 413 (errors.js)", async () => {
-      const big = Buffer.alloc(16 * 1024 * 1024 + 1);
+      const big = Buffer.alloc(MAX_UPLOAD + 1);
       const res = await f.instructor.agent.patch(`/api/modules/editFiles/${f.courseId}/${f.moduleId}`).attach("files", big, "big.bin");
       expect([res.status, res.body.message]).to.deep.equal([413, "File too large"]);
     });

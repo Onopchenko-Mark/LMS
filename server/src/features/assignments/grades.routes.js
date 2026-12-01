@@ -10,7 +10,7 @@ import { gradeBody } from "./assignments.schemas.js";
 // instructor deletes them. Multer runs after those checks.
 const router = Router();
 ["courseId", "assignmentId", "submissionId", "studentId"].forEach((p) => router.param(p, checkObjectId));
-const files = upload({ maxSize: 16 * 1024 * 1024 }).array("files", 5);
+const files = upload().array("files", 5);
 const staff = [requireAuth(), loadCourse(), requireStaff];
 const instructor = [requireAuth(), loadCourse(), requireInstructor];
 

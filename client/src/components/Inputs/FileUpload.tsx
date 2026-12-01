@@ -1,5 +1,6 @@
 "use client";
 import { Accept, useDropzone } from "react-dropzone";
+import toast from "react-hot-toast";
 import {
   FileBox as FileIcon,
   Image as ImageIcon,
@@ -12,6 +13,9 @@ const extensionToMimeType: Record<string, string> = {
   py: "text/x-python-script",
   java: "text/x-java-source",
 };
+
+// The production proxy refuses request bodies over 10 MB (the server allows 9 MB per file).
+const MAX_UPLOAD_MB = 9;
 
 type FileUploadProps = {
   files: File[];
@@ -32,6 +36,9 @@ const FileUpload: React.FC<FileUploadProps> = ({
       const mimeType = extensionToMimeType[extension as string] || file.type;
       return new File([file], file.name, { type: mimeType });
     });
+    const total = [...files, ...acceptedFiles].reduce((sum, f) => sum + f.size, 0);
+    if (total > MAX_UPLOAD_MB * 1024 * 1024)
+      return toast.error(`Files can add up to at most ${MAX_UPLOAD_MB} MB per upload.`);
     setFiles((prev) => [...prev, ...acceptedFiles]);
   };
 

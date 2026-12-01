@@ -8,7 +8,7 @@ import { createBody, orderBody, updateBody } from "./modules.schemas.js";
 const router = Router();
 ["courseId", "moduleId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 router.use(requireAuth());
-const files = upload({ maxSize: 16 * 1024 * 1024 }).array("files", 5);
+const files = upload().array("files", 5);
 const member = [loadCourse(), requireMember];
 const instructor = [loadCourse(), requireInstructor];
 

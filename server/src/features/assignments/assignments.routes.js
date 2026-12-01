@@ -8,7 +8,7 @@ import { createBody, releaseBody, updateBody } from "./assignments.schemas.js";
 // Mounted at /api/assignments before the submit and grades routers; those paths never match these.
 const router = Router();
 ["courseId", "assignmentId", "fileId"].forEach((p) => router.param(p, checkObjectId));
-const multipart = upload({ maxSize: 16 * 1024 * 1024 });
+const multipart = upload();
 const files = multipart.array("files", 5);
 const member = [requireAuth(), loadCourse(), requireMember];
 const instructor = [requireAuth(), loadCourse(), requireInstructor];

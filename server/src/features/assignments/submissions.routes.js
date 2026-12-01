@@ -11,7 +11,7 @@ import { submissionBody } from "./assignments.schemas.js";
 // Staff use grades/*.
 const router = Router();
 ["courseId", "assignmentId", "submissionId", "fileId"].forEach((p) => router.param(p, checkObjectId));
-const files = upload({ maxSize: 16 * 1024 * 1024 }).array("files", 5);
+const files = upload().array("files", 5);
 const body = validate({ body: submissionBody });
 const student = [requireAuth(), loadCourse(), requireRole("student"), loadAssignment];
 const own = [student, submissions.loadOwn];
