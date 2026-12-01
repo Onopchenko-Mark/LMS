@@ -29,6 +29,7 @@ jobs:
         env:
           NEXT_PUBLIC_SERVER_URL: ${{ vars.NEXT_PUBLIC_SERVER_URL }}
           NEXT_PUBLIC_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+          NEXT_PUBLIC_DEMO: ${{ vars.NEXT_PUBLIC_DEMO }}
         run: |
           ok=true
           for v in NEXT_PUBLIC_SERVER_URL NEXT_PUBLIC_SOCKET_URL; do
@@ -37,6 +38,10 @@ jobs:
               ok=false
             fi
           done
+          if [[ ! $NEXT_PUBLIC_DEMO =~ ^(true|false)$ ]]; then
+            echo "::error::Repository variable NEXT_PUBLIC_DEMO must be true or false"
+            ok=false
+          fi
           [ "$ok" = true ]
 
   # The full CI run for this commit: nothing is published unless it passes
