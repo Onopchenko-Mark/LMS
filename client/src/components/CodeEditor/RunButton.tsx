@@ -12,26 +12,12 @@ const RunButton = () => {
   return (
     <button
       type="button"
-      className="h-fit w-fit rounded-lg bg-lms-purple-500 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 disabled:cursor-wait disabled:hover:scale-100 cursor-pointer py-2 px-3"
+      className="flex h-9 items-center gap-2 rounded-lg bg-lms-purple-500 px-3 text-sm font-medium text-white transition-colors hover:bg-lms-purple-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-80"
       onClick={runCode}
       disabled={isRunning}
     >
-      <div className="relative flex items-center gap-2">
-        {isRunning ? (
-          <>
-            <Loader2 className="animate-spin text-white/70" size={16} />
-            <div className="label-sm text-white">Executing...</div>
-          </>
-        ) : (
-          <>
-            <Play
-              className="transition-transform hover:scale-110 text-white"
-              size={16}
-            />
-            <div className="label-sm text-white">Run Code</div>
-          </>
-        )}
-      </div>
+      {isRunning ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} />}
+      {isRunning ? "Running..." : "Run code"}
     </button>
   );
 };

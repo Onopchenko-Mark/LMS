@@ -18,20 +18,9 @@ const SaveButton = () => {
   if (selectedFile === "ReadMe") return null;
 
   return (
-    <div
-      className="h-fit w-fit rounded-lg bg-gray-800/50 shadow-medium border border-white/50 backdrop-blur-lg flex justify-center items-center transition hover:scale-105 hover:brightness-105 active:scale-95 cursor-pointer py-2 px-3"
-      onClick={handleSave}
-    >
-      <div className="relative flex items-center gap-2">
-        <Save
-          className="transition-transform hover:scale-110 text-white"
-          size={16}
-        />
-        <div className="label-sm text-white">
-          Save {selectedFile === "description" ? "Description" : "Code"}
-        </div>
-      </div>
-    </div>
+    <button type="button" className="flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-white/80 ring-1 ring-white/15 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500" onClick={handleSave}>
+      <Save size={16} /> Save {selectedFile === "description" ? "description" : "code"}
+    </button>
   );
 };
 
