@@ -82,9 +82,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: server/package-lock.json
+      # Same limits as compose.prod.yaml
       - name: Start Piston
         run: >-
           docker run -d --name piston --privileged -e PISTON_OUTPUT_MAX_SIZE=65536
+          -e PISTON_MAX_CONCURRENT_JOBS=2 -e PISTON_MAX_FILE_SIZE=1000000
+          -e PISTON_COMPILE_MEMORY_LIMIT=256000000 -e PISTON_RUN_MEMORY_LIMIT=256000000
           -v piston-packages:/piston/packages -p 2000:2000
           ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
       - name: Wait for Piston
