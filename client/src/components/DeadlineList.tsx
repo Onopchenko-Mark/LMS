@@ -11,7 +11,8 @@ const CHIPS: Record<DeadlineStatus, [string, string]> = {
 
 type DeadlineListProps = { deadlines: Deadline[]; empty: string; showCourse?: boolean };
 
-// One card per deadline, linking to the item: title, status chip, and "due in 2 days" style label.
+// One card per deadline, linking to the item: the title on its own line (narrow columns never split
+// a word to make room for the chip), then the "due in 2 days" style label and the status chip.
 const DeadlineList = ({ deadlines, empty, showCourse = false }: DeadlineListProps) => {
   if (!deadlines.length) return <p className="label-sm">{empty}</p>;
   return (
@@ -21,17 +22,17 @@ const DeadlineList = ({ deadlines, empty, showCourse = false }: DeadlineListProp
         const due = relativeDue(d.dueDate);
         return (
           <li key={d._id}>
-            <Link href={d.url} className="flex flex-col gap-1 rounded-lg bg-white px-4 py-3 shadow-small hover:shadow-medium">
-              <span className="flex items-start justify-between gap-2">
-                <span className="label-bold min-w-0 break-words">
-                  {d.title}
-                  {d.kind === "quiz" && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
+            <Link href={d.url} className="flex flex-col gap-2 rounded-lg bg-white px-4 py-3 shadow-small hover:shadow-medium">
+              <span className="label-bold [overflow-wrap:anywhere]">
+                {d.title}
+                {d.kind === "quiz" && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
+              </span>
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="label-sm">
+                  {showCourse && `${d.course.title} - `}
+                  <span className={due.endsWith("overdue") ? "text-red-500" : ""}>{due}</span>
                 </span>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${colors}`}>{label}</span>
-              </span>
-              <span className="label-sm break-words">
-                {showCourse && `${d.course.title} - `}
-                <span className={due.endsWith("overdue") ? "text-red-500" : ""}>{due}</span>
               </span>
             </Link>
           </li>

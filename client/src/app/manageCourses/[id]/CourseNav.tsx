@@ -1,5 +1,6 @@
 "use client";
 import NavElement from "@/components/layouts/Nav/NavElement";
+import { CourseNavList } from "@/components/layouts/CourseShell";
 import { useCourseContext } from "@/context/CourseContext";
 import { INSTRUCTOR_COURSE_PAGES } from "./constants";
 import { FileText as DocumentIcon } from "lucide-react";
@@ -14,7 +15,7 @@ const CourseNav = ({ selected }: { selected?: string }) => {
   );
 
   return (
-    <div className="flex gap-3 w-full overflow-x-auto pb-2 max-lg:[&>*]:shrink-0 max-lg:[&>*]:w-auto lg:flex-col lg:gap-6 lg:items-start lg:pb-0">
+    <CourseNavList>
       {pages.map(([name, info]) => (
         <NavElement
           key={name}
@@ -30,7 +31,7 @@ const CourseNav = ({ selected }: { selected?: string }) => {
         active={false}
         url={`/textEditor/${course?._id}`}
       />
-    </div>
+    </CourseNavList>
   );
 };
 

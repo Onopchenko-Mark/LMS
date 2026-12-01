@@ -73,7 +73,7 @@ const GradebookPage = () => {
   ];
 
   return (
-    <div className="col-span-2 min-w-0 flex flex-col gap-8">
+    <div className="w-full min-w-0 flex flex-col gap-8">
       <section className="min-w-0 w-full flex flex-col gap-4 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
         <div className="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center gap-4">
           <p className="label-sm">

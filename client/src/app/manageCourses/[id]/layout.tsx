@@ -8,7 +8,7 @@ import {
   useCourseContext,
 } from "@/context/CourseContext";
 import Button from "@/components/Buttons/Button";
-import { INSTRUCTOR_COURSE_PAGES } from "./constants";
+import CourseShell from "@/components/layouts/CourseShell";
 import { usePathname, useRouter } from "next/navigation";
 import api from "@/utils/axiosInstance"; // Import your axios instance
 import toast from "react-hot-toast"; // You might want to use toast for success messages
@@ -73,8 +73,10 @@ const CourseInstructorViewContent = ({
   const router = useRouter();
 
   const { course, role } = useCourseContext();
-  // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right heading
-  const selected = usePathname().split("/")[3];
+  // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right tab active;
+  // a quiz opens from its module
+  const tab = usePathname().split("/")[3];
+  const selected = tab === "quizzes" ? "modules" : tab;
   const courseId = course?._id; // Extract the course ID from the course object
   const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
@@ -126,26 +128,11 @@ const CourseInstructorViewContent = ({
   };
 
   return (
-    <div className="p-page flex flex-col gap-8">
-      <h2>{course?.title}</h2>
-      <div className="flex flex-col gap-0 items-start">
-        <h3 className="text-lms-purple-600">
-          {INSTRUCTOR_COURSE_PAGES[selected]?.title}
-        </h3>
-        <div className="label-sm">
-          {INSTRUCTOR_COURSE_PAGES[selected]?.description}
-        </div>
-      </div>
-      <main className="w-full flex flex-col gap-8 lg:grid lg:grid-cols-[1fr_3fr_1fr]">
-        {/* Course Nav */}
-        <CourseNav selected={selected} />
-        {/* Page Content */}
+    <>
+      <CourseShell title={course?.title} nav={<CourseNav selected={selected} />}>
         {children}
-      </main>
-
-      {statusUpdateError && (
-        <div className="text-red-500">{statusUpdateError}</div>
-      )}
+        {statusUpdateError && <div className="text-red-500">{statusUpdateError}</div>}
+      </CourseShell>
 
       {role !== "instructor" ? null : course?.status === "Archived" || course?.status === "Draft" ? (
         <Button
@@ -183,6 +170,6 @@ const CourseInstructorViewContent = ({
           />
         </div>
       ) : null}
-    </div>
+    </>
   );
 };

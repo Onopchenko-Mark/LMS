@@ -48,7 +48,7 @@ h2 {
 }
 
 h3 {
-  @apply text-3xl font-medium font-inter tracking-tighter text-lms-black-600;
+  @apply text-2xl sm:text-3xl font-medium font-inter tracking-tighter text-lms-black-600;
 }
 
 .label-sm {
@@ -64,6 +64,10 @@ h3 {
 }
 
 /* UTILITY STYLES */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -78,4 +82,9 @@ h3 {
 
 .button-hover-effect {
   @apply transition-all duration-300 ease-in-out hover:brightness-110 hover:scale-105;
+}
+
+/* Keep the page width the same whether or not a page is tall enough to scroll */
+html {
+  scrollbar-gutter: stable;
 }

@@ -2,19 +2,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import NavElement from "@/components/layouts/Nav/NavElement";
+import { CourseNavList } from "@/components/layouts/CourseShell";
 import Button from "@/components/Buttons/Button";
 import Modal from "@/components/layouts/Modal";
 import { CoursePages } from "./constants";
 import { useCourseContext } from "@/context/CourseContext";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { FileText as DocumentIcon } from "lucide-react";
+import { FileText as DocumentIcon, LogOut } from "lucide-react";
 
 const CourseNav = ({ selected }: { selected?: string }) => {
   const { course, role } = useCourseContext();
 
   return (
-    <div className="flex gap-3 w-full overflow-x-auto pb-2 max-lg:[&>*]:shrink-0 max-lg:[&>*]:w-auto lg:flex-col lg:gap-6 lg:items-start lg:pb-0">
+    <CourseNavList>
       {Object.entries(CoursePages).map(([name, info]) => (
         <NavElement
           key={name}
@@ -31,7 +32,7 @@ const CourseNav = ({ selected }: { selected?: string }) => {
         url={`/textEditor/${course?._id}`}
       />
       {course && role === "student" && <LeaveCourse courseId={course._id} title={course.title} />}
-    </div>
+    </CourseNavList>
   );
 };
 
@@ -57,7 +58,14 @@ const LeaveCourse = ({ courseId, title }: { courseId: string; title: string }) =
 
   return (
     <>
-      <Button text="Leave course" appearance="hollow" onClick={() => setConfirming(true)} />
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="flex h-12 w-full items-center gap-3 rounded-lg px-4 label text-lms-black-200 transition-colors hover:bg-white/60 hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500 lg:mt-4"
+      >
+        <LogOut size={20} className="shrink-0" />
+        <span className="truncate">Leave course</span>
+      </button>
       {confirming && (
         <Modal
           title="Leave course?"

@@ -170,6 +170,7 @@ const Navigation = () => {
               active={selected === element}
               onClick={() => setSelected(element)}
               url={NavElements[element].url}
+              className="min-w-[16vw]"
             />
           ))}
         </div>
