@@ -33,10 +33,10 @@ const CreateCourseCard: React.FC<CreateCourseCardProps> = ({ course }) => {
         <div className="w-full h-fit flex-col justify-start items-start gap-6 flex px-8 py-6">
           <div className="flex w-full justify-between items-start gap-4">
             <div className="h-fit flex-col justify-start items-start flex gap-2">
-              <h3 className="text-lms-purple-500 text-wrap break-words whitespace-normal break-all">
+              <h3 className="text-lms-purple-500 [overflow-wrap:anywhere]">
                 {title ? title : "Course Title"}
               </h3>
-              <div className="label-sm text-lms-black-200 text-wrap break-words whitespace-normal break-all">
+              <div className="label-sm text-lms-black-200 [overflow-wrap:anywhere]">
                 {croppedDescription ? croppedDescription : "Course Description"}
               </div>
             </div>

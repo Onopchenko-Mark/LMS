@@ -28,10 +28,10 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
         {/* TITLE SECTION */}
         <div className="flex flex-col w-full items-start">
           <div className="h-fit flex-col justify-start items-start flex gap-2">
-            <h3 className="text-lms-purple-500 text-wrap break-words whitespace-normal break-all">
+            <h3 className="text-lms-purple-500 [overflow-wrap:anywhere]">
               {title}
             </h3>
-            <div className="label-sm text-lms-black-200 text-wrap break-words whitespace-normal break-all">
+            <div className="label-sm text-lms-black-200 [overflow-wrap:anywhere]">
               {croppedDescription}
             </div>
           </div>
