@@ -4,7 +4,12 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
-EXPOSE 8080
-RUN chown -R node /usr/src/app
+# The code stays root-owned and read-only; only profile pictures are written. In production a
+# named volume is mounted on images/profiles: Docker fills an empty named volume from the image
+# (files and owner), so a fresh one starts with defaultAvatar.png and is writable by node.
+RUN chown node:node images/profiles
 USER node
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:8080/api/health || exit 1
 CMD ["node", "src/index.js"]
