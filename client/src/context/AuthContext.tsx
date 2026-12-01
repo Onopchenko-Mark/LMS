@@ -22,6 +22,9 @@ type AuthContextType = {
   logout: () => void;
 };
 
+// Pages that work signed out: a missing session there is not an error.
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/privacy"];
+
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -84,7 +87,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(response.data.user);
       /* eslint-disable @typescript-eslint/no-explicit-any */
     } catch (error: any) {
-      if (["/", "/login", "/signup"].includes(pathname)) setUser(null);
+      if (PUBLIC_PATHS.includes(pathname)) setUser(null);
       // If session fails then send back to login page
       else if (error.response && error.response.status === 401) {
         router.push("/login");

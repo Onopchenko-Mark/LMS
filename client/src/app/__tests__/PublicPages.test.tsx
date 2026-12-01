@@ -1,0 +1,60 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import LandingPage from "../LandingPage";
+import Privacy from "../privacy/page";
+import { useAuth } from "@/context/AuthContext";
+import useLoadCourses from "@/hooks/useLoadCourses";
+
+const replace = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn() }));
+jest.mock("@/hooks/useLoadCourses", () => jest.fn());
+jest.mock("@/components/CourseCards/Card", () => function Card({ course }: { course: { title: string } }) {
+  return <p>{course.title}</p>;
+});
+
+const signedIn = (user: object | null) => (useAuth as jest.Mock).mockReturnValue({ user });
+
+beforeEach(() => (useLoadCourses as jest.Mock).mockReturnValue({ courses: [], loadingCourses: true }));
+
+describe("LandingPage", () => {
+  it("describes CourseNest and links privacy, log in and sign up while courses load", () => {
+    signedIn(null);
+    render(<LandingPage />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("CourseNest");
+    for (const name of ["For instructors", "For TAs", "For students"])
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    expect(screen.getByText("Loading courses...")).toBeInTheDocument();
+    const footer = screen.getByRole("navigation", { name: "Footer" });
+    expect([...footer.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/privacy", "/login", "/signup"]);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("tells an empty catalogue apart from a search with no match", () => {
+    signedIn(null);
+    (useLoadCourses as jest.Mock).mockReturnValue({ courses: [{ _id: "c1", title: "Intro" }], loadingCourses: false });
+    render(<LandingPage />);
+    expect(screen.getByText("Intro")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/Find a public course/), { target: { value: "zzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByText("No public courses match your search.")).toBeInTheDocument();
+  });
+
+  it("sends a signed-in user to the dashboard", () => {
+    signedIn({ _id: "u1", username: "ann" });
+    render(<LandingPage />);
+    expect(replace).toHaveBeenCalledWith("/dashboard");
+  });
+});
+
+describe("Privacy", () => {
+  it("has the policy sections, the effective date and the contact link", () => {
+    render(<Privacy />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Privacy Policy");
+    expect(screen.getByText("Effective date: December 1, 2026")).toBeInTheDocument();
+    for (const name of ["Who runs CourseNest", "What CourseNest stores", "Google sign-in", "Cookies", "Demo accounts"])
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    const contact = screen.getAllByRole("link", { name: "privacy@coursenest.dev" });
+    expect(contact).toHaveLength(3);
+    expect(contact[0]).toHaveAttribute("href", "mailto:privacy@coursenest.dev");
+  });
+});

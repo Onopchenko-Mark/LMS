@@ -87,6 +87,12 @@ export default function SignupForm() {
           <GoogleButton />
         </div>
       </form>
+      <Link
+        href="/privacy"
+        className="justify-self-center w-fit text-sm text-lms-black-300 underline underline-offset-1"
+      >
+        Privacy policy
+      </Link>
     </div>
   );
 }
