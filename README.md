@@ -16,6 +16,22 @@ CourseNest is a learning management system for programming courses: instructors 
 
 Stack: Next.js 15, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
 
+## Demo
+When the frontend is built with `NEXT_PUBLIC_DEMO=true`, the login page offers "Try the demo" with two shared accounts (password `coursenest-demo` for both, public by design):
+
+| Button | Email | Role |
+| --- | --- | --- |
+| Instructor | `instructor@demo.coursenest.dev` | Instructor of "Intro to Programming (Demo)" |
+| Student | `student@demo.coursenest.dev` | A student in it |
+
+The course also has a TA (`ta@demo.coursenest.dev`, same password) and six classmates who cannot sign in, so the gradebook looks real: four modules with files, announcements, a released and an unreleased graded assignment and an upcoming one, a past quiz with attempts and an upcoming one, a coding exercise per language and the shared course document. Due dates are relative to the day it is seeded. Demo accounts cannot change their username, email or password or delete or leave courses (403); everything else works, including a profile picture.
+
+`npm run demo:seed` (in `server/`, on the database for `NODE_ENV`) creates the demo when there are no demo users. `npm run demo:reset` deletes everything the demo users touched (the courses they teach with all their content, their submissions, quiz attempts, notes, memberships in other courses, sessions and profile pictures, then the users) and seeds again. Demo data is found by the users' `demo` flag: the courses demo users teach are deleted with everything in them (including other users' work there); outside those courses only the demo users' own records are removed. The demo course is private, so other users cannot join it from Explore. Production runs the reset every night (see [Demo accounts](#demo-accounts) below). With the Docker dev stack:
+```sh
+NEXT_PUBLIC_DEMO=true docker compose up -d --build   # the login page shows "Try the demo"
+docker compose exec backend npm run demo:seed        # or demo:reset to start over
+```
+
 ## Running locally
 
 ### With Docker (recommended)
@@ -113,9 +129,9 @@ Only one deploy runs at a time, and a running deploy is never cancelled. `deploy
    ```
    Leave the values unquoted (`backup.sh` reads `MONGO_URI_PROD` literally).
 5. **GitHub.** In the repository settings:
-   - Under Secrets and variables > Actions > Variables, add `NEXT_PUBLIC_SERVER_URL` and `NEXT_PUBLIC_SOCKET_URL`, both `https://api.coursenest.dev` (no trailing slash). The release stops within seconds if one is missing or malformed.
+   - Under Secrets and variables > Actions > Variables, add `NEXT_PUBLIC_SERVER_URL` and `NEXT_PUBLIC_SOCKET_URL`, both `https://api.coursenest.dev` (no trailing slash). The release stops within seconds if one is missing or malformed. Add `NEXT_PUBLIC_DEMO` = `true` to show the demo buttons on the login page (see [Demo](#demo)).
    - Under Environments, create `production` (optionally limited to `main` and `v*` tags) with the secrets `DEPLOY_HOST` (the static IP), `DEPLOY_USER` (`deploy`), `DEPLOY_SSH_KEY` (the whole private key file `lms-deploy`) and `DEPLOY_KNOWN_HOSTS` (the line `add-app.sh` printed). Then delete the private key from your machine; a new pair can always be added with `add-app.sh`.
-6. **First release.** Run Actions > Release on `main` with "deploy" ticked. Certificates are issued within a minute or two of the containers starting.
+6. **First release.** Run Actions > Release on `main` with "deploy" ticked. Certificates are issued within a minute or two of the containers starting. Then create the demo accounts right away (see [Demo accounts](#demo-accounts)).
 7. **Google sign-in (optional).** In the OAuth client, add the redirect URI `https://api.coursenest.dev/api/auth/google/callback`; on the consent screen, set the home page `https://coursenest.dev`, the privacy policy `https://coursenest.dev/privacy` and the authorized domain `coursenest.dev`. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.prod`, then deploy again.
 
 ### Deploying and rolling back
@@ -133,7 +149,7 @@ docker run --rm -i --env-file <(grep '^MONGO_URI_PROD=' .env.prod) \
 The backups cover the database (with uploaded files, which are in GridFS) but not profile pictures, and they sit on the server's disk: copy them off now and then, or turn on Lightsail's automatic snapshots.
 
 ### Demo accounts
-The demo accounts are reset every night at 04:00 by `npm run demo:reset` in the backend container (`journalctl -t lms-demo-reset` shows its output). To reset them now, as `deploy` in `/srv/lms`: `docker compose -f compose.prod.yaml --env-file .env.prod exec backend npm run demo:reset`.
+The demo accounts (see [Demo](#demo)) are reset every night at 04:00 by `npm run demo:reset` in the backend container (`journalctl -t lms-demo-reset` shows its output). Create them straight after the first deploy rather than waiting for that run, because sign-up does not verify email addresses and anyone who registers a demo address first makes every seed fail. To create or reset them now, as `deploy` in `/srv/lms`: `docker compose -f compose.prod.yaml --env-file .env.prod exec backend npm run demo:reset`.
 
 ### Memory
 The server has 2 GB of memory (plus 2 GB swap) shared with another app, so every container is capped: backend 384 MB, frontend 256 MB and Piston 700 MB. Piston runs at most 2 jobs at once (more wait in its queue), each with 256 MB, a time limit and 64 KB of output per stream, and each user may start 10 runs a minute. `docker stats --no-stream` shows the actual use. To turn the code runner off, set `PISTON_URL=` (empty) in `.env.prod` and run `docker compose -f compose.prod.yaml --env-file .env.prod up -d --scale piston=0` in `/srv/lms`: "Run" then answers "Code runner is not configured" and Piston's memory is free. Later deploys keep it off until `PISTON_URL=http://lms-piston:2000` is restored.
