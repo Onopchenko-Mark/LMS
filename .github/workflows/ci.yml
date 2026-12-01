@@ -4,10 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The Release workflow runs it before building the production images
+  workflow_call:
 
+# A new push to a pull request cancels its older run; other runs are not interrupted. Called from
+# Release, github.workflow is "Release", so a release never shares a group with a CI run
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
