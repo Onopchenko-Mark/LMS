@@ -26,7 +26,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      PISTON_URL: http://lms-piston:2000
+      PISTON_URL: ${PISTON_URL:-}
       VIRTUAL_HOST: ${API_HOST}
       VIRTUAL_PORT: 8080
       LETSENCRYPT_HOST: ${API_HOST}
@@ -49,8 +49,8 @@ services:
     networks: [default, proxy]
 
   # Runs exercise code in isolate sandboxes, which need a privileged container. The runtimes
-  # live in the packages volume (installed once, see README). Each run is also capped per
-  # request by the backend (timeouts, 256 MB); a request asking for more is refused.
+  # live in the packages volume (deploy/deploy.sh installs missing ones). Each run is also
+  # capped per request by the backend (timeouts, 256 MB); a request asking for more is refused.
   piston:
     image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
     restart: unless-stopped
