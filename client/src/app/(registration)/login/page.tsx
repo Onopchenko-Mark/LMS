@@ -10,6 +10,7 @@ import Input from "@/components/Inputs/Input";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import GoogleButton from "@/components/Buttons/GoogleButton";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/constants/demo";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -22,10 +23,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, loading, login } = useAuth();
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const signIn = async (email: string, password: string) => {
     try {
-      e.preventDefault();
-
       if (loading || redirecting) return;
 
       await login(email, password);
@@ -37,6 +36,11 @@ export default function LoginPage() {
     } catch (error) {
       handleAxiosError(error);
     }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    signIn(email, password);
   };
 
   useEffect(() => {
@@ -103,6 +107,23 @@ export default function LoginPage() {
           <GoogleButton />
         </div>
       </form>
+      {process.env.NEXT_PUBLIC_DEMO === "true" && (
+        <section aria-label="Try the demo" className="flex flex-col gap-2 w-[80vw] sm:w-80 lg:w-[20vw]">
+          <h4 className="label-bold">Try the demo</h4>
+          <div className="flex gap-2">
+            {DEMO_ACCOUNTS.map(({ role, email }) => (
+              <Button
+                key={role}
+                text={role}
+                appearance="hollow"
+                className="flex-1"
+                onClick={() => signIn(email, DEMO_PASSWORD)}
+              />
+            ))}
+          </div>
+          <p className="text-sm text-lms-black-300">Demo data resets every night.</p>
+        </section>
+      )}
       <Link
         href="/privacy"
         className="justify-self-center w-fit text-sm text-lms-black-300 underline underline-offset-1"

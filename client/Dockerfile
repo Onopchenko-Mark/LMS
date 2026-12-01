@@ -10,6 +10,8 @@ COPY . .
 # and an image works only for the API host it was built with.
 ARG NEXT_PUBLIC_SERVER_URL
 ARG NEXT_PUBLIC_SOCKET_URL
+# "true" shows the demo sign-in buttons on the login page
+ARG NEXT_PUBLIC_DEMO
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

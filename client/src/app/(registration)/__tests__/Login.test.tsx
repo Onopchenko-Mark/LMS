@@ -126,6 +126,28 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("link", { name: /google/i })).not.toBeInTheDocument();
   });
 
+  test("hides the demo when NEXT_PUBLIC_DEMO is not true", () => {
+    render(<LoginPage />);
+    expect(screen.queryByText(/try the demo/i)).not.toBeInTheDocument();
+  });
+
+  test("signs in as a demo account when NEXT_PUBLIC_DEMO is true", async () => {
+    process.env.NEXT_PUBLIC_DEMO = "true";
+    try {
+      render(<LoginPage />);
+      const demo = screen.getByRole("region", { name: /try the demo/i });
+      expect(demo).toHaveTextContent(/demo data resets every night/i);
+      fireEvent.click(screen.getByRole("button", { name: "Student" }));
+      fireEvent.click(screen.getByRole("button", { name: "Instructor" }));
+      await waitFor(() => {
+        expect(mockLogin).toHaveBeenCalledWith("student@demo.coursenest.dev", "coursenest-demo");
+        expect(mockLogin).toHaveBeenCalledWith("instructor@demo.coursenest.dev", "coursenest-demo");
+      });
+    } finally {
+      delete process.env.NEXT_PUBLIC_DEMO;
+    }
+  });
+
   test("explains a failed Google sign-in", () => {
     window.history.replaceState(null, "", "/login?error=google");
     render(<LoginPage />);
