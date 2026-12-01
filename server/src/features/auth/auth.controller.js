@@ -74,6 +74,9 @@ export async function updateMe(req, res) {
   const { name, email, about, password, currentPassword } = req.body;
   const user = await UserModel.findById(req.user._id).select("+hash");
   if (!user) throw new HttpError(404, "User not found.");
+  // Demo accounts are shared: nobody may lock the others out of them.
+  if (user.demo && [name, email, password].some((v) => v !== undefined))
+    throw new HttpError(403, "Demo accounts cannot change their username, email or password.");
   await assertFree({ username: name, email }, user._id);
   // A Google-only user sets a first password without one; after that the current one is required.
   if (password && user.hash && !(await bcrypt.compare(currentPassword ?? "", user.hash)))

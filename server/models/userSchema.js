@@ -20,6 +20,7 @@ const userSchema = new Schema({
     required: false,
     select: false, // opt in with +savedCode
   },
+  demo: Boolean, // a shared demo account (scripts/demo.js): reset nightly, cannot change its sign-in details
   savedLanguage: {
     // Optionally, store the language associated with the code
     type: String,

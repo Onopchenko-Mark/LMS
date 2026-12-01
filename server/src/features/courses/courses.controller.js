@@ -76,7 +76,9 @@ export async function updateStatus(req, res) {
   res.json(await CourseModel.findByIdAndUpdate(req.course._id, { status: req.body.status }, { new: true }));
 }
 
+// The demo course must survive until the nightly reset, which also deletes demo users' own courses.
 export async function removeCourse(req, res) {
+  if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot delete courses.");
   await deleteCourse(req.course._id);
   res.status(204).end();
 }
@@ -111,6 +113,7 @@ const CANNOT_LEAVE = {
 // A student leaves; their submissions, quiz attempts and notes stay (the gradebook lists them as
 // withdrawn) and rejoining a public course makes them a normal student again.
 export async function leaveCourse(req, res) {
+  if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot leave courses.");
   if (CANNOT_LEAVE[req.courseRole]) throw new HttpError(403, CANNOT_LEAVE[req.courseRole]);
   await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: req.user._id } });
   res.status(204).end();
