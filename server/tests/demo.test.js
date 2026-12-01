@@ -51,7 +51,7 @@ describe("demo accounts", () => {
     const COLLECTIONS = ["users", "courses", "modules", "announcements", "assignments", "grades", "quizzes", "quizattempts",
       "exercises", "documents", "files", "fs.files", "sessions"];
     const counts = async () => Object.fromEntries(await Promise.all(COLLECTIONS.map(async (c) => [c, await db.collection(c).countDocuments()])));
-    const SEEDED = { users: 9, courses: 1, modules: 4, announcements: 3, assignments: 3, grades: 13, quizzes: 2, quizattempts: 7,
+    const SEEDED = { users: 9, courses: 3, modules: 10, announcements: 3, assignments: 3, grades: 13, quizzes: 2, quizattempts: 7,
       exercises: 3, documents: 1, files: 3, "fs.files": 3, sessions: 0 };
     const PICTURE = "demo_test_picture.png";
 
@@ -61,8 +61,10 @@ describe("demo accounts", () => {
     it("seed, reset, seed: same demo data each time, recreated by reset; other data survives", async () => {
       expect((await demo("seed")).stdout).to.match(/^Demo course created: [0-9a-f]{24}\n$/);
       expect(await counts()).to.deep.equal(SEEDED);
-      const { _id: demoCourse, visibility } = await db.collection("courses").findOne();
+      const { _id: demoCourse, visibility } = await db.collection("courses").findOne({ title: "Intro to Programming (Demo)" });
       expect(visibility, "other users cannot join it").to.equal("Private");
+      expect(await db.collection("courses").countDocuments({ visibility: "Public", status: "Published", students: [] }),
+        "courses to find in Explore").to.equal(2);
       expect(await db.collection("grades").countDocuments({ feedbackDate: { $gt: new Date() } }), "feedback dated in the future").to.equal(0);
       const student = await db.collection("users").findOne({ email: "student@demo.coursenest.dev" });
       expect(await bcrypt.compare("coursenest-demo", student.hash), "the public password").to.equal(true);
@@ -93,7 +95,7 @@ describe("demo accounts", () => {
       expect(existsSync(new URL(PICTURE, PROFILES)), "the demo user's picture is deleted").to.equal(false);
 
       expect((await demo("seed")).stdout).to.equal("Demo data already exists\n");
-      expect((await counts()).courses).to.equal(2);
+      expect((await counts()).courses).to.equal(4);
     });
   });
 });

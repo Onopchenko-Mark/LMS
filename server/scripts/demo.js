@@ -128,6 +128,17 @@ const EXERCISES = [
     testingCode: 'class Tests {\n  static void run() {\n    if (Main.sum(new int[] {1, 2, 3}) != 6) throw new AssertionError("sum failed");\n    System.out.println("all tests passed");\n  }\n}' },
 ];
 
+// Public courses by the demo instructor that the demo student has not joined, so Explore has
+// something to join. Anyone can join them; reset deletes them with everything in them.
+const EXPLORE = [
+  { title: "Data Structures in Python (Demo)", difficulty: "Intermediate", prerequisites: ["python"],
+    description: "Lists, dictionaries, stacks, queues and trees, and when to reach for each one.",
+    modules: ["Week 1: Lists and dictionaries", "Week 2: Stacks and queues", "Week 3: Trees"] },
+  { title: "Web Basics: HTML, CSS and JavaScript (Demo)", difficulty: "Beginner", prerequisites: ["javascript"],
+    description: "Build and style a small website, then make it interactive.",
+    modules: ["Week 1: HTML structure", "Week 2: Styling with CSS", "Week 3: Your first script"] },
+];
+
 const NOTES = [
   { insert: "Shared course notes" }, { insert: "\n", attributes: { header: 1 } },
   { insert: "Anyone in the course can edit this page live. Add questions for office hours below.\n" },
@@ -185,6 +196,13 @@ async function seed() {
   await Promise.all(modules.map((m) => m.save()));
   await course.updateOne({ modules: idsOf(modules), announcements: idsOf(announcements), assignments: idsOf(assignments),
     quizzes: idsOf(quizzes), exercises: idsOf(exercises) });
+
+  for (const { modules: titles, ...spec } of EXPLORE) {
+    const extra = await CourseModel.create({ ...spec, visibility: "Public", status: "Published", instructor,
+      startDate: day(7), endDate: day(90) });
+    const extraModules = await ModuleModel.create(titles.map((title) => ({ course: extra._id, title })));
+    await extra.updateOne({ modules: idsOf(extraModules) });
+  }
   return course;
 }
 
