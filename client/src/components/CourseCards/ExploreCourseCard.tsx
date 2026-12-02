@@ -5,6 +5,7 @@ import { CommonCardProps } from "./Card";
 import handleAxiosError from "@/utils/handleAxiosError";
 import api from "@/utils/axiosInstance";
 import { useRouter } from "next/navigation";
+import { saveIntent } from "@/utils/signInIntent";
 
 const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
   const { _id, description, prerequisites, price, difficulty, title } = course;
@@ -17,6 +18,8 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
         router.replace("/currentCourses"); // to redirect
       }, 5); // Delay (adjust as needed)
     } catch (error) {
+      // Signed out: the join goes through once they have signed in.
+      if ((error as { signedOut?: boolean }).signedOut) saveIntent({ join: _id });
       handleAxiosError(error);
     }
   };

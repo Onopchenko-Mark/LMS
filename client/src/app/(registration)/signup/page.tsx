@@ -10,6 +10,7 @@ import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
 import GoogleButton from "@/components/Buttons/GoogleButton";
+import { hasIntent } from "@/utils/signInIntent";
 
 export default function SignupForm() {
   const [username, setUsername] = useState("");
@@ -31,7 +32,8 @@ export default function SignupForm() {
   useEffect(() => {
     if (user && !loading) {
       setRedirecting(true);
-      router.replace("/dashboard");
+      // AuthProvider carries on with a pending intent instead.
+      if (!hasIntent()) router.replace("/dashboard");
     }
   }, [user, loading, router]);
 
@@ -87,6 +89,12 @@ export default function SignupForm() {
           <GoogleButton />
         </div>
       </form>
+      <p className="text-sm text-lms-black-300">
+        Already have an account?{" "}
+        <Link href="/login" className="underline underline-offset-1">
+          Log in
+        </Link>
+      </p>
       <Link
         href="/privacy"
         className="justify-self-center w-fit text-sm text-lms-black-300 underline underline-offset-1"

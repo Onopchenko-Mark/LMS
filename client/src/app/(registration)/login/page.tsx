@@ -10,6 +10,7 @@ import Input from "@/components/Inputs/Input";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import GoogleButton from "@/components/Buttons/GoogleButton";
+import { hasIntent } from "@/utils/signInIntent";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/constants/demo";
 
 export default function LoginPage() {
@@ -50,7 +51,8 @@ export default function LoginPage() {
   useEffect(() => {
     if (user && !loading) {
       setRedirecting(true);
-      router.replace("/dashboard");
+      // AuthProvider carries on with a pending intent instead.
+      if (!hasIntent()) router.replace("/dashboard");
     }
   }, [user, loading, router]);
 
@@ -107,6 +109,12 @@ export default function LoginPage() {
           <GoogleButton />
         </div>
       </form>
+      <p className="text-sm text-lms-black-300">
+        New here?{" "}
+        <Link href="/signup" className="underline underline-offset-1">
+          Create an account
+        </Link>
+      </p>
       {process.env.NEXT_PUBLIC_DEMO === "true" && (
         <section aria-label="Try the demo" className="flex flex-col gap-2 w-[80vw] sm:w-80 lg:w-[20vw]">
           <h4 className="label-bold">Try the demo</h4>
