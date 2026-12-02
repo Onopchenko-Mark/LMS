@@ -70,7 +70,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = async () => {
     setLoading(true);
     try {
-      await api.get("/signout");
+      // A JSON body: the server refuses sign-out without one (no cross-site form can send it).
+      await api.post("/signout", {});
       setUser(null);
       toast.success("Logout success!");
       router.push("/login");

@@ -32,11 +32,24 @@ async function freeUsername(email) {
 }
 
 // By Google id, else link the account with that (verified) email, else a new password-less user.
+// Linking proves the email, so it drops any password set by whoever registered it unverified.
+// Shared demo accounts never link (their password is public and must keep working).
 export async function googleUser({ sub, email }) {
   email = email.toLowerCase();
   const user = await UserModel.findOne({ googleId: sub });
   if (user) return { user };
-  const linked = await UserModel.findOneAndUpdate({ email, googleId: { $exists: false } }, { googleId: sub }, { new: true });
+  const linked = await UserModel.findOneAndUpdate(
+    { email, googleId: { $exists: false }, demo: { $ne: true } },
+    { $set: { googleId: sub }, $unset: { hash: 1 } },
+    { new: true },
+  );
   if (linked) return { user: linked, linked: true };
-  return { user: await UserModel.create({ googleId: sub, email, username: await freeUsername(email) }) };
+  // freeUsername can lose a race with another new user; the unique index catches it, so pick again.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return { user: await UserModel.create({ googleId: sub, email, username: await freeUsername(email) }) };
+    } catch (err) {
+      if (err.code !== 11000 || !err.keyPattern?.username || attempt >= 3) throw err;
+    }
+  }
 }

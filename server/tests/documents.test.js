@@ -1,6 +1,8 @@
 // Step 12 (document sockets): only signed-in course members open a course document (C4), the id is
 // validated ({$ne: null}), bad input answers document-error and never crashes (H10), and signout
-// disconnects that browser session's sockets only. Own server with Socket.IO attached.
+// disconnects that browser session's sockets only. Signing out elsewhere (password change, Google
+// link) drops the other sessions' sockets, a member who leaves or is removed leaves the document,
+// and a rename reaches open documents. Own server with Socket.IO attached.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -11,6 +13,7 @@ import { Server } from "socket.io";
 import { io as connect } from "socket.io-client";
 import { createApp } from "../src/app.js";
 import { attachSockets } from "../src/features/documents/documents.socket.js";
+import { google } from "../src/features/auth/google.service.js";
 import { DocumentModel } from "../models/documentSchema.js";
 import { session } from "./setup.js";
 
@@ -41,6 +44,17 @@ const openDoc = async (cookie, id = f.courseId) => {
   s.emit("get-document", id);
   return [s, await first(s, "load-document", "document-error")];
 };
+// Resolves with the usernames of the first active-users list on `s` that passes `test`.
+const usersUntil = (s, test) => new Promise((resolve) => {
+  const on = (list) => {
+    const names = list.map((u) => u.username);
+    if (!test(names)) return;
+    s.off("active-users", on);
+    resolve(names);
+  };
+  s.on("active-users", on);
+});
+const cookieOf = (res) => res.headers["set-cookie"].find((c) => c.startsWith("lms.sid=")).split(";")[0];
 
 describe("document sockets", () => {
   before(async () => {
@@ -91,13 +105,113 @@ describe("document sockets", () => {
     expect((await first(a, "active-users"))[1].map((u) => u.username)).to.deep.equal(["doc_instructor"]);
   });
 
+  it("a password change disconnects the user's sockets on other sessions only", async () => {
+    const me = await newUser("pwsock");
+    expect((await me.agent.post(`/api/courses/${f.courseId}/join`)).status).to.equal(200);
+    const otherCookie = cookieOf(await request.agent(server).post("/api/signin").send({ email: "doc_pwsock@test.com", password: "pw123456" }));
+    const [mine] = await openDoc(me.cookie);
+    const [theirs] = await openDoc(otherCookie);
+    const [bystander] = await openDoc(f.student.cookie);
+    expect((await me.agent.patch("/api/users/me").send({ password: "newpass99", currentPassword: "wrong" })).status).to.equal(403);
+    expect(theirs.connected, "a refused change drops nothing").to.equal(true);
+    const dropped = first(theirs, "disconnect");
+    expect((await me.agent.patch("/api/users/me").send({ password: "newpass99", currentPassword: "pw123456" })).status).to.equal(200);
+    expect((await dropped)[1]).to.equal("io server disconnect");
+    expect([mine.connected, bystander.connected]).to.deep.equal([true, true]);
+    mine.emit("get-document", f.courseId);
+    expect((await first(mine, "load-document", "document-error"))[0]).to.equal("load-document");
+    const [ev, err] = await first(open(otherCookie), "connect", "connect_error");
+    expect([ev, err.message]).to.deep.equal(["connect_error", "unauthorized"]);
+  });
+
+  it("linking a Google account disconnects the squatter's sockets", async () => {
+    const saved = { GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET };
+    const realVerify = google.verifyCode;
+    Object.assign(process.env, { GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
+    try {
+      const squatter = await newUser("gsquat");
+      expect((await squatter.agent.post(`/api/courses/${f.courseId}/join`)).status).to.equal(200);
+      const [s] = await openDoc(squatter.cookie);
+      const [bystander] = await openDoc(f.student.cookie);
+      const dropped = first(s, "disconnect");
+      const owner = request.agent(server);
+      const params = new URL((await owner.get("/api/auth/google").redirects(0)).headers.location).searchParams;
+      google.verifyCode = async () => ({ sub: "g-doc-squat", email: "doc_gsquat@test.com", email_verified: true, nonce: params.get("nonce") });
+      const res = await owner.get("/api/auth/google/callback").query({ code: "c", state: params.get("state") }).redirects(0);
+      expect(res.headers.location).to.equal(`${process.env.FRONTEND_URL}/dashboard`);
+      expect((await dropped)[1]).to.equal("io server disconnect");
+      expect(bystander.connected).to.equal(true);
+      expect((await openDoc(cookieOf(res)))[1][0], "the owner's new session opens it").to.equal("load-document");
+    } finally {
+      google.verifyCode = realVerify;
+      for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it("a rename updates open documents at once; a stale session joins under the current name", async () => {
+    const renamer = await newUser("renamer");
+    expect((await renamer.agent.post(`/api/courses/${f.courseId}/join`)).status).to.equal(200);
+    const stale = cookieOf(await request.agent(server).post("/api/signin").send({ email: "doc_renamer@test.com", password: "pw123456" }));
+    await openDoc(renamer.cookie);
+    const [watcher] = await openDoc(f.student.cookie);
+    const renamed = usersUntil(watcher, (names) => names.includes("doc_renamed"));
+    expect((await renamer.agent.patch("/api/users/me").send({ name: "doc_renamed" })).status).to.equal(200);
+    expect(await renamed).to.not.include("doc_renamer");
+    const joined = usersUntil(watcher, (names) => names.filter((n) => n === "doc_renamed").length === 2);
+    const [c, [ev]] = await openDoc(stale);
+    expect(ev).to.equal("load-document");
+    expect(await joined).to.not.include("doc_renamer");
+    c.emit("request-user-info");
+    expect((await first(c, "user-info"))[1].username).to.equal("doc_renamed");
+  });
+
+  it("a student who leaves and a removed TA leave the open document but stay connected", async () => {
+    const leaver = await newUser("leaver");
+    const ta = await newUser("ta");
+    expect((await leaver.agent.post(`/api/courses/${f.courseId}/join`)).status).to.equal(200);
+    expect((await f.instructor.agent.post(`/api/courses/${f.courseId}/members`).send({ email: "doc_ta@test.com", role: "ta" })).status).to.equal(201);
+    const [inst] = await openDoc(f.instructor.cookie);
+    const both = usersUntil(inst, (names) => names.includes("doc_leaver") && names.includes("doc_ta"));
+    const [l] = await openDoc(leaver.cookie);
+    const [t] = await openDoc(ta.cookie);
+    await both;
+    const instSeen = [];
+    for (const ev of ["document-revoked", "receive-changes", "document-title-updated"]) inst.on(ev, (...a) => instSeen.push([ev, ...a]));
+    expect((await f.instructor.agent.post(`/api/courses/${f.courseId}/leave`)).status, "a refused leave evicts nothing").to.equal(403);
+
+    const revoked = Promise.all([first(l, "document-revoked"), first(t, "document-revoked")]);
+    const gone = usersUntil(inst, (names) => !names.includes("doc_leaver") && !names.includes("doc_ta"));
+    expect((await leaver.agent.post(`/api/courses/${f.courseId}/leave`)).status).to.equal(204);
+    const taId = (await ta.agent.get("/api/session")).body.user._id;
+    expect((await f.instructor.agent.delete(`/api/courses/${f.courseId}/members/${taId}`)).status).to.equal(200);
+    await revoked;
+    await gone;
+
+    const stored = await DocumentModel.findById(f.courseId, "-_id title data").lean();
+    const leaked = [];
+    for (const s of [l, t]) {
+      s.on("receive-changes", (c) => leaked.push(c));
+      s.emit("send-changes", { ops: [{ insert: "x" }] });
+      s.emit("save-document", { ops: [{ insert: "vandal\n" }] });
+      s.emit("update-title", "vandal");
+    }
+    inst.emit("send-changes", { ops: [{ insert: "after" }] });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(await DocumentModel.findById(f.courseId, "-_id title data").lean()).to.deep.equal(stored);
+    expect([leaked, instSeen]).to.deep.equal([[], []]);
+    expect([l.connected, t.connected]).to.deep.equal([true, true]);
+    l.emit("get-document", f.courseId);
+    expect(await first(l, "load-document", "document-error")).to.deep.equal(["document-error", "You do not have access to this document"]);
+  });
+
   it("signout disconnects that session's sockets only", async () => {
     const other = request.agent(server);
     const res = await other.post("/api/signin").send({ email: "doc_instructor@test.com", password: "pw123456" });
     const [mine] = await openDoc(f.instructor.cookie);
     const [theirs] = await openDoc(res.headers["set-cookie"][0].split(";")[0]);
     const dropped = first(mine, "disconnect");
-    await f.instructor.agent.get("/api/signout");
+    await f.instructor.agent.post("/api/signout").send({});
     expect((await dropped)[1]).to.equal("io server disconnect");
     expect(theirs.connected).to.equal(true);
   });

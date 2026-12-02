@@ -224,6 +224,117 @@ describe("auth middleware and user secrets", () => {
       expect(list.find((a) => a.title === "auth_renamed_ann").postedBy).to.equal("auth_renamed");
     });
 
+    it("a rename reaches announcements posted from the user's other sessions", async () => {
+      const other = request.agent(app);
+      expect(await status(other.post("/api/signin").send({ email: "auth_instructor@test.com", password: "pw123456" }))).to.equal(200);
+      expect(await status(f.instructor.agent.patch("/api/users/me").send({ name: "auth_renamed2" }))).to.equal(200);
+      expect(await status(other.post(`/api/announcements/${f.courseId}`).send({ title: "auth_other_ann", content: "x" }))).to.equal(201);
+      const list = (await other.get(`/api/announcements/all/${f.courseId}`)).body;
+      expect(list.find((a) => a.title === "auth_other_ann").postedBy).to.equal("auth_renamed2");
+      expect(list.find((a) => a.title === "auth_ann").postedBy, "older ones keep their byline").to.equal("auth_instructor");
+    });
+
+    it("an email change needs the current password; re-sending your own email does not", async () => {
+      const { agent } = await newUser("emailchange");
+      for (const currentPassword of [undefined, "wrong"]) {
+        const res = await agent.patch("/api/users/me").send({ email: "auth_emailchange2@test.com", about: "x", currentPassword });
+        expect([res.status, res.body.message]).to.deep.equal([403, "Current password is incorrect"]);
+      }
+      expect((await agent.get("/api/session")).body.user).to.include({ email: "auth_emailchange@test.com", about: "Hello!" });
+      expect(await status(agent.patch("/api/users/me").send({ email: " AUTH_EmailChange@test.com " }))).to.equal(200);
+      expect(await status(agent.patch("/api/users/me").send({ email: "", about: "y" }))).to.equal(200);
+      expect(await status(agent.patch("/api/users/me").send({ email: "auth_emailchange2@test.com", currentPassword: "pw123456" }))).to.equal(200);
+      expect((await agent.get("/api/session")).body.user.email).to.equal("auth_emailchange2@test.com");
+      expect(await status(anon().post("/api/signin").send({ email: "auth_emailchange2@test.com", password: "pw123456" }))).to.equal(200);
+    });
+
+    describe("passwords are capped at 72 UTF-8 bytes (what bcrypt hashes)", () => {
+      const cyr = (n) => "\u0436".repeat(n); // 2 bytes each
+      const TOO_LONG = [400, "Password must be at most 72 bytes"];
+
+      it("at signup", async () => {
+        for (const password of [cyr(37), "a".repeat(73), "\u{1F600}".repeat(19)]) {
+          const res = await anon().post("/api/signup").send({ username: "auth_long1", email: "auth_long1@test.com", password });
+          expect([res.status, res.body.message]).to.deep.equal(TOO_LONG);
+        }
+        expect(await UserModel.exists({ email: "auth_long1@test.com" })).to.equal(null);
+        for (const [n, password] of [[2, cyr(36)], [3, "a".repeat(72)]]) {
+          const body = { username: `auth_long${n}`, email: `auth_long${n}@test.com`, password };
+          expect(await status(anon().post("/api/signup").send(body))).to.equal(201);
+          expect(await status(anon().post("/api/signin").send(body))).to.equal(200);
+        }
+        expect(await status(anon().post("/api/signin").send({ email: "auth_long2@test.com", password: cyr(35) + "\u0437" }))).to.equal(401);
+      });
+
+      it("on change, keeping the old password", async () => {
+        const { agent } = await newUser("longpw");
+        const res = await agent.patch("/api/users/me").send({ password: cyr(37), currentPassword: "pw123456" });
+        expect([res.status, res.body.message]).to.deep.equal(TOO_LONG);
+        expect(await status(agent.patch("/api/users/me").send({ password: "", about: "z" }))).to.equal(200);
+        expect(await status(anon().post("/api/signin").send({ email: "auth_longpw@test.com", password: "pw123456" }))).to.equal(200);
+      });
+    });
+
+    describe("usernames are unique in the database too", () => {
+      const TAKEN = "User with that email/username already exists";
+      before(() => UserModel.createIndexes()); // setup.js dropped the database after the models built them
+
+      it("a sign-up or rename that loses the race is the usual 409 and stores nothing", async () => {
+        const dup = await UserModel.create({ username: "auth_student", email: "auth_dup@test.com", hash: "x" }).catch((e) => e);
+        expect(dup.code).to.equal(11000);
+        const realExists = UserModel.exists;
+        UserModel.exists = async () => null; // the other request has not committed yet
+        try {
+          const res = await anon().post("/api/signup").send({ username: "auth_student", email: "auth_race@test.com", password: "pw123456" });
+          expect([res.status, res.body.message]).to.deep.equal([409, TAKEN]);
+          const rename = await f.outsider.agent.patch("/api/users/me").send({ name: "auth_student" });
+          expect([rename.status, rename.body.message]).to.deep.equal([409, TAKEN]);
+        } finally {
+          UserModel.exists = realExists;
+        }
+        expect(await UserModel.countDocuments({ username: "auth_student" })).to.equal(1);
+        expect(await UserModel.exists({ email: "auth_race@test.com" })).to.equal(null);
+        expect((await UserModel.findById(f.outsider.id)).username).to.equal("auth_outsider");
+      });
+
+      it("concurrent sign-ups with one username: one 201, one 409; case still differs", async () => {
+        const up = (username, email) => anon().post("/api/signup").send({ username, email, password: "pw123456" });
+        const both = await Promise.all([up("auth_race2", "auth_race2a@test.com"), up("auth_race2", "auth_race2b@test.com")]);
+        expect(both.map((r) => r.status).sort()).to.deep.equal([201, 409]);
+        expect(await UserModel.countDocuments({ username: "auth_race2" })).to.equal(1);
+        expect(await status(up("auth_Race2", "auth_race2c@test.com"))).to.equal(201);
+      });
+    });
+
+    it("a whitespace-only About is unchanged and the rest of the update applies", async () => {
+      const { agent, id } = await newUser("blankabout");
+      expect(await status(agent.patch("/api/users/me").send({ about: "kept" }))).to.equal(200);
+      const res = await agent.patch("/api/users/me").send({ name: "auth_blankabout2", about: "   " });
+      expect([res.status, res.body.message]).to.deep.equal([200, "Profile updated successfully!"]);
+      expect(await status(agent.patch("/api/users/me").send({ about: " \n\t " }))).to.equal(200);
+      expect((await agent.get("/api/session")).body.user).to.include({ about: "kept", username: "auth_blankabout2" });
+      const before = pictures();
+      expect(await status(agent.patch("/api/users/me").field("about", "   ").attach("profilePicture", PNG, "p.png"))).to.equal(200);
+      const added = pictures().filter((p) => !before.includes(p));
+      expect(added).to.deep.equal([(await UserModel.findById(id).lean()).profilePicture]);
+      added.forEach((p) => unlinkSync(new URL(p, PROFILES)));
+    });
+
+    it("a failed save removes the newly written picture", async () => {
+      const { agent } = await newUser("savefail");
+      const before = pictures();
+      const realSave = UserModel.prototype.save;
+      UserModel.prototype.save = async () => {
+        throw Object.assign(new Error("dup"), { code: 11000 });
+      };
+      try {
+        expect(await status(agent.patch("/api/users/me").attach("profilePicture", PNG, "p.png"))).to.equal(409);
+      } finally {
+        UserModel.prototype.save = realSave;
+      }
+      expect(pictures()).to.deep.equal(before);
+    });
+
     it("save-code needs a language and a code string", async () => {
       const res = await f.student.agent.post("/api/save-code").send({ code: { $ne: null } });
       expect([res.status, res.body.message]).to.deep.equal([400, "Language and code are required."]);
@@ -243,7 +354,7 @@ describe("auth middleware and user secrets", () => {
       expect(await authenticated(agent)).to.equal(true);
     };
     const signout = async (agent) => {
-      const res = await agent.get("/api/signout");
+      const res = await agent.post("/api/signout").send({});
       expect([res.status, res.body.message]).to.deep.equal([200, "Successfully signed out."]);
     };
     // PATCH /users/me as user1; returns the session user afterwards.
@@ -290,7 +401,8 @@ describe("auth middleware and user secrets", () => {
     });
 
     it("update username only", async () => expect((await update({ name: "newuser1" })).username).to.equal("newuser1"));
-    it("update email only", async () => expect((await update({ email: "newuser1@test.com" })).email).to.equal("newuser1@test.com"));
+    it("update email only", async () =>
+      expect((await update({ email: "newuser1@test.com", currentPassword: "user1pass" })).email).to.equal("newuser1@test.com"));
     it("update about only", async () => expect((await update({ about: "new about me!" })).about).to.equal("new about me!"));
     it("update password only", async () => {
       await update({ password: "newuser1", currentPassword: "user1pass" });

@@ -1,7 +1,8 @@
 // Phase 3 step 8 (Google login): OAuth 2 code flow with a session state and nonce. The token
 // exchange (google.verifyCode) is replaced here, so no request reaches Google. Covers the
 // providers flag, the 404s without credentials, state/nonce/verified-email checks, find by
-// googleId, linking by email, creation with a unique username, and password-less accounts.
+// googleId, linking by email (which removes the old password), creation with a unique username,
+// password-less accounts, and a Google-linked account keeping its email.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -92,7 +93,7 @@ describe("Google login", () => {
     const { agent, location } = await googleLogin({ sub: "g-new", email: "GG_New@test.com" });
     expect(location).to.equal(DASHBOARD);
     const user = await me(agent);
-    expect(user).to.include({ username: "gg_new1", email: "gg_new@test.com", hasPassword: false });
+    expect(user).to.include({ username: "gg_new1", email: "gg_new@test.com", hasPassword: false, hasGoogle: true });
     expect(user).to.not.have.any.keys("hash", "googleId");
 
     const again = await googleLogin({ sub: "g-new", email: "gg_changed@test.com" });
@@ -101,15 +102,92 @@ describe("Google login", () => {
     expect(await UserModel.countDocuments({ googleId: "g-new" })).to.equal(1);
   });
 
-  it("links a verified email to the existing account, which keeps its password but loses its other sessions", async () => {
+  it("a username taken between freeUsername and create is picked again", async () => {
+    await UserModel.createIndexes(); // setup.js dropped the database after the models built them
+    await UserModel.create({ username: "gg_race", email: "gg_race_other@test.com", hash: "x" });
+    const realExists = UserModel.exists;
+    let calls = 0;
+    UserModel.exists = function (...args) {
+      return calls++ === 0 ? Promise.resolve(null) : realExists.apply(this, args); // the first check misses the other user
+    };
+    try {
+      const { agent, location } = await googleLogin({ sub: "g-race", email: "gg_race@test.com" });
+      expect(location).to.equal(DASHBOARD);
+      expect(await me(agent)).to.include({ username: "gg_race1", email: "gg_race@test.com" });
+    } finally {
+      UserModel.exists = realExists;
+    }
+  });
+
+  it("links a verified email to the existing account, removing its password and its other sessions", async () => {
     const pw = anon();
     expect((await pw.post("/api/signup").send({ username: "gg_link", email: "gg_link@test.com", password: "pw123456" })).status).to.equal(201);
     const { _id } = await me(pw);
     const { agent, location } = await googleLogin({ sub: "g-link", email: "gg_link@test.com" });
     expect(location).to.equal(DASHBOARD);
-    expect(await me(agent)).to.include({ _id, username: "gg_link", hasPassword: true });
+    expect(await me(agent)).to.include({ _id, username: "gg_link", hasPassword: false, hasGoogle: true });
+    expect((await UserModel.findById(_id).select("+hash")).hash).to.equal(undefined);
     expect((await pw.get("/api/session")).status).to.equal(401);
-    expect((await anon().post("/api/signin").send({ email: "gg_link@test.com", password: "pw123456" })).status).to.equal(200);
+    const old = await anon().post("/api/signin").send({ email: "gg_link@test.com", password: "pw123456" });
+    expect([old.status, old.body.message]).to.deep.equal([401, "Invalid credentials"]);
+    // The owner sets a password without knowing the old one, and keeps it on later Google sign-ins.
+    expect((await agent.patch("/api/users/me").send({ password: "owner-pass" })).status).to.equal(200);
+    const again = await googleLogin({ sub: "g-link", email: "gg_link@test.com" });
+    expect(await me(again.agent)).to.include({ _id, hasPassword: true });
+    expect((await anon().post("/api/signin").send({ email: "gg_link@test.com", password: "owner-pass" })).status).to.equal(200);
+  });
+
+  it("never links a shared demo account", async () => {
+    await UserModel.create({ username: "gg_demo", email: "gg_demo@test.com", hash: "x", demo: true });
+    const { result } = await captureErrors(() => googleLogin({ sub: "g-demo", email: "gg_demo@test.com" }));
+    expect(result.location).to.equal(FAIL);
+    const demo = await UserModel.findOne({ email: "gg_demo@test.com" }).select("+hash");
+    expect([demo.hash, demo.googleId]).to.deep.equal(["x", undefined]);
+  });
+
+  it("a session alone cannot repoint a password account's email to link a Google account", async () => {
+    const victim = anon();
+    expect((await victim.post("/api/signup").send({ username: "gg_victim", email: "gg_victim@test.com", password: "pw123456" })).status).to.equal(201);
+    expect((await victim.patch("/api/users/me").send({ email: "gg_attacker@test.com" })).status).to.equal(403);
+    const { agent } = await googleLogin({ sub: "g-attacker", email: "gg_attacker@test.com" });
+    expect((await me(agent)).username).to.not.equal("gg_victim");
+    expect((await victim.get("/api/session")).status).to.equal(200);
+    expect((await UserModel.findOne({ email: "gg_victim@test.com" })).googleId).to.equal(undefined);
+  });
+
+  it("a Google-linked account cannot change its email, but can resend its own", async () => {
+    const NO = [403, "Accounts that use Google sign-in cannot change their email."];
+    const { agent } = await googleLogin({ sub: "g-mail", email: "gg_mail@test.com" });
+    const res = await agent.patch("/api/users/me").send({ email: "gg_mail_new@test.com", about: "x" });
+    expect([res.status, res.body.message]).to.deep.equal(NO);
+    expect(await me(agent)).to.include({ email: "gg_mail@test.com", about: "Hello!" });
+    expect((await agent.patch("/api/users/me").send({ email: " GG_Mail@test.com ", name: "gg_mail_renamed" })).status).to.equal(200);
+    expect((await agent.patch("/api/users/me").send({ email: "", about: "hi" })).status).to.equal(200);
+    await UserModel.create({ username: "gg_mail_taken", email: "gg_mail_taken@test.com", hash: "x" });
+    const taken = await agent.patch("/api/users/me").send({ email: "gg_mail_taken@test.com" });
+    expect([taken.status, taken.body.message], "403, not 409").to.deep.equal(NO);
+
+    // Linked by email: the same rule, even with the (former) password.
+    expect((await anon().post("/api/signup").send({ username: "gg_lk", email: "gg_lk@test.com", password: "pw123456" })).status).to.equal(201);
+    const linked = await googleLogin({ sub: "g-lk", email: "gg_lk@test.com" });
+    const move = await linked.agent.patch("/api/users/me").send({ email: "gg_lk2@test.com", currentPassword: "pw123456" });
+    expect([move.status, move.body.message]).to.deep.equal(NO);
+  });
+
+  it("another Google account cannot squat a verified address", async () => {
+    const attacker = await googleLogin({ sub: "g-att", email: "gg_att@test.com" });
+    expect((await attacker.agent.patch("/api/users/me").send({ email: "gg_vic@test.com" })).status).to.equal(403);
+    const victim = await googleLogin({ sub: "g-vic", email: "gg_vic@test.com" });
+    expect(victim.location).to.equal(DASHBOARD);
+    const user = await me(victim.agent);
+    expect(user.email).to.equal("gg_vic@test.com");
+    expect(user._id).to.not.equal((await me(attacker.agent))._id);
+  });
+
+  it("a password account reports hasGoogle false", async () => {
+    const pw = anon();
+    expect((await pw.post("/api/signup").send({ username: "gg_plain", email: "gg_plain@test.com", password: "pw123456" })).status).to.equal(201);
+    expect(await me(pw)).to.include({ hasPassword: true, hasGoogle: false });
   });
 
   it("never links an email already linked to another Google account", async () => {

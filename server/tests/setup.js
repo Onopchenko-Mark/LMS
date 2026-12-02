@@ -7,6 +7,7 @@ import { createServer } from "http";
 import { connectToDatabase, disconnectFromDatabase, dropDatabase } from "../src/config/db.js";
 import { createSessionMiddleware } from "../src/config/session.js";
 import { createApp } from "../src/app.js";
+import { resetRateLimits } from "../src/lib/rateLimit.js";
 
 if (process.env.NODE_ENV !== "test") throw new Error("tests need NODE_ENV=test (they drop the database)");
 export const client = await connectToDatabase();
@@ -19,6 +20,9 @@ export const server = createServer(createApp({ session })).listen(0, "127.0.0.1"
 await once(server, "listening");
 
 export const mochaHooks = {
+  beforeEach() {
+    resetRateLimits(); // per-IP auth limits would otherwise accumulate across the whole suite
+  },
   async afterAll() {
     server.close();
     await dropDatabase();

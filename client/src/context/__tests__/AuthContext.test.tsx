@@ -78,3 +78,23 @@ describe("AuthProvider after signing in", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 });
+
+describe("AuthProvider logout", () => {
+  const LogOut = () => {
+    const { logout } = useAuth();
+    return <button onClick={logout}>out</button>;
+  };
+
+  it("posts JSON to /signout and goes to the login page", async () => {
+    cleanup();
+    pathname = "/dashboard";
+    (api.get as jest.Mock).mockResolvedValue({ data: { user: { username: "sam" } } });
+    (api.post as jest.Mock).mockResolvedValue({});
+    render(<AuthProvider><LogOut /></AuthProvider>);
+    await act(async () => screen.getByText("out").click());
+    expect(api.post).toHaveBeenCalledWith("/signout", {});
+    expect(api.get).not.toHaveBeenCalledWith("/signout");
+    expect(toast.success).toHaveBeenCalledWith("Logout success!");
+    expect(push).toHaveBeenCalledWith("/login");
+  });
+});

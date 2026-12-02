@@ -10,7 +10,11 @@ const CODE = "Language and code are required.";
 const blank = (schema) => z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
 
 const username = z.string(required).trim().min(1, "Username is required").max(50);
-const password = z.string(required).min(8, "Password must be at least 8 characters").max(72);
+// bcrypt hashes only the first 72 bytes of the UTF-8 encoding, so the cap is in bytes, not characters.
+const password = z
+  .string(required)
+  .min(8, "Password must be at least 8 characters")
+  .refine((s) => Buffer.byteLength(s, "utf8") <= 72, "Password must be at most 72 bytes");
 const newEmail = email(missingOr("Invalid email format."));
 
 export const signupBody = z.object({ username, email: newEmail, password });
@@ -19,7 +23,8 @@ export const signinBody = z.object({ email: email(CREDENTIALS), password: z.stri
 export const profileBody = z.object({
   name: blank(username),
   email: blank(newEmail),
-  about: blank(z.string().trim().max(1000)),
+  // Whitespace only is unchanged too: the model requires a non-empty about.
+  about: blank(z.string().trim().max(1000).transform((v) => v || undefined)),
   password: blank(password),
   currentPassword: blank(z.string()),
 });

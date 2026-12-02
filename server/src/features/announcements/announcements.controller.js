@@ -1,5 +1,7 @@
 import { AnnouncementModel } from "../../../models/courseSchemas/announcementSchema.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
+import { UserModel } from "../../../models/userSchema.js";
+import { HttpError } from "../../lib/http-error.js";
 
 // The course keeps an `announcements` id list (GET /api/courses/:id populates it); keep it in sync.
 const syncCourse = (courseId, update) => CourseModel.updateOne({ _id: courseId }, update);
@@ -17,7 +19,10 @@ export async function listForCourse(req, res) {
 }
 
 export async function create(req, res) {
-  const { _id } = await AnnouncementModel.create({ ...req.body, postedBy: req.user.username, course: req.course._id });
+  // The session's username can be stale after a rename on another device; the database is current.
+  const me = await UserModel.findById(req.user._id, "username");
+  if (!me) throw new HttpError(404, "User not found.");
+  const { _id } = await AnnouncementModel.create({ ...req.body, postedBy: me.username, course: req.course._id });
   await syncCourse(req.course._id, { $push: { announcements: _id } });
   res.status(201).json({ message: "Created announcement" });
 }
