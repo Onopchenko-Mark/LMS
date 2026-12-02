@@ -1,5 +1,4 @@
 "use client";
-import IconButton from "@/components/Buttons/IconButton";
 import { Plus } from "lucide-react";
 import Input from "@/components/Inputs/Input";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import FileUpload from "@/components/Inputs/FileUpload";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { addModuleToCourse } from "../../../../services/moduleService";
 import { useCourseContext } from "@/context/CourseContext";
+import Modal from "@/components/layouts/Modal";
 
 const AddModuleButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,6 +42,7 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
   const [moduleTitle, setModuleTitle] = useState("");
   const [moduleDescription, setModuleDescription] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const { course, fetchCourse } = useCourseContext();
 
@@ -49,6 +50,8 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
 
     try {
       const addedModuleTitle = await addModuleToCourse(
@@ -62,50 +65,42 @@ const AddModuleModal: React.FC<AddModuleModalProps> = ({ setIsModalOpen }) => {
       setIsModalOpen(false);
     } catch (error) {
       handleAxiosError(error);
+      setSaving(false);
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
-      style={{
-        background:
-          "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",
-      }}
-    >
-      <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
-        <IconButton
-          onClick={() => setIsModalOpen(false)}
-          icon={"close"}
-          className="absolute top-4 right-4"
+    <Modal title="New Module" closeModal={() => setIsModalOpen(false)}>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full h-fit flex flex-col gap-4 items-center"
+      >
+        <Input
+          type="text"
+          name="name"
+          placeholder={"Module Name"}
+          label={"Name"}
+          required
+          value={moduleTitle}
+          onChange={(e) => setModuleTitle(e.target.value)}
         />
-        <h3 className="w-full text-center">New Module</h3>
-        <form
-          onSubmit={handleSubmit}
-          className="w-full h-fit flex flex-col gap-4 items-center"
-        >
-          <Input
-            type="text"
-            name="name"
-            placeholder={"Module Name"}
-            label={"Name"}
-            required
-            value={moduleTitle}
-            onChange={(e) => setModuleTitle(e.target.value)}
-          />
-          <Input
-            type="textarea"
-            label={"Module Description"}
-            name={"about"}
-            placeholder={"Module Description"}
-            rows={3}
-            value={moduleDescription}
-            onChange={(e) => setModuleDescription(e.target.value)}
-          />
-          <FileUpload files={files} setFiles={setFiles} />
-        </form>
-        <Button onClick={handleSubmit} text="Add Module" appearance="normal" />
-      </div>
-    </div>
+        <Input
+          type="textarea"
+          label={"Module Description"}
+          name={"about"}
+          placeholder={"Module Description"}
+          rows={3}
+          value={moduleDescription}
+          onChange={(e) => setModuleDescription(e.target.value)}
+        />
+        <FileUpload files={files} setFiles={setFiles} />
+        <Button
+          type="submit"
+          text={saving ? "Saving..." : "Add Module"}
+          appearance="normal"
+          disabled={saving}
+        />
+      </form>
+    </Modal>
   );
 };

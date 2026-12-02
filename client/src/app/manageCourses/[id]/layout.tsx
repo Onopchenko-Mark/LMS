@@ -15,6 +15,8 @@ import toast from "react-hot-toast"; // You might want to use toast for success 
 import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
 import { manageRedirect } from "@/utils/courseRole";
 
+type CourseStatus = "Published" | "Draft" | "Archived";
+
 type CourseInstructorViewPageProps = {
   params: Promise<{ id: string }>;
   children: React.ReactNode;
@@ -78,10 +80,9 @@ const CourseInstructorViewContent = ({
   const tab = usePathname().split("/")[3];
   const selected = tab === "quizzes" ? "modules" : tab;
   const courseId = course?._id; // Extract the course ID from the course object
-  const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
-  const [statusUpdateError, setStatusUpdateError] = useState<string | null>(
-    null
-  );
+  // The status being requested, so only the clicked button shows progress
+  const [pendingStatus, setPendingStatus] = useState<CourseStatus | null>(null);
+  const statusUpdateLoading = pendingStatus !== null;
 
   const handleSetToDraft = async () => {
     await updateCourseStatus("Draft");
@@ -95,35 +96,19 @@ const CourseInstructorViewContent = ({
     await updateCourseStatus("Published");
   };
 
-  const updateCourseStatus = async (
-    newStatus: "Published" | "Draft" | "Archived"
-  ) => {
-    if (!courseId) {
-      setStatusUpdateError("Course not loaded yet. Try again.");
-      return;
-    }
-
-    setStatusUpdateLoading(true);
-    setStatusUpdateError(null);
-
+  // A failure is reported by the toast only, so nothing stale stays on the other tabs
+  const updateCourseStatus = async (newStatus: CourseStatus) => {
+    // The status buttons render only once the course is loaded.
+    if (!courseId) return;
+    setPendingStatus(newStatus);
     try {
-      const response = await api.put(`/courses/status/${courseId}`, {
-        status: newStatus,
-      });
-
-      if (response.status === 200) {
-        toast.success(`Course status updated to ${newStatus} successfully!`);
-        router.push("/manageCourses");
-      } else {
-        handleAxiosError({ response });
-        setStatusUpdateError(`Failed to update course status to ${newStatus}.`);
-      }
-      /* eslint-disable @typescript-eslint/no-explicit-any */
-    } catch (error: any) {
+      await api.put(`/courses/status/${courseId}`, { status: newStatus });
+      toast.success(`Course status updated to ${newStatus} successfully!`);
+      router.push("/manageCourses");
+    } catch (error) {
       handleAxiosError(error);
-      setStatusUpdateError(error.message || "An unexpected error occurred.");
     } finally {
-      setStatusUpdateLoading(false);
+      setPendingStatus(null);
     }
   };
 
@@ -131,7 +116,6 @@ const CourseInstructorViewContent = ({
     <>
       <CourseShell title={course?.title} nav={<CourseNav selected={selected} />}>
         {children}
-        {statusUpdateError && <div className="text-red-500">{statusUpdateError}</div>}
       </CourseShell>
 
       {role !== "instructor" ? null : course?.status === "Archived" || course?.status === "Draft" ? (
@@ -157,13 +141,13 @@ const CourseInstructorViewContent = ({
       ) : course?.status === "Published" ? (
         <div className="fixed bottom-4 right-4 flex gap-2 z-50">
           <Button
-            text={statusUpdateLoading ? "Setting to Draft..." : "Set to Draft"}
+            text={pendingStatus === "Draft" ? "Setting to Draft..." : "Set to Draft"}
             appearance={"normal"}
             onClick={handleSetToDraft}
             disabled={statusUpdateLoading}
           />
           <Button
-            text={statusUpdateLoading ? "Archiving..." : "Set to Archived"}
+            text={pendingStatus === "Archived" ? "Archiving..." : "Set to Archived"}
             appearance={"normal"}
             onClick={handleSetToArchived}
             disabled={statusUpdateLoading}

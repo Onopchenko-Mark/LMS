@@ -149,7 +149,7 @@ const ProfileModal = ({
       </div>
       <div className="self-stretch h-fit flex-col justify-start items-center gap-4 flex">
         <div className="flex-col justify-start items-start gap-2 flex">
-          <div className="w-[200px] h-[200px] rounded-full overflow-hidden">
+          <div className="w-40 h-40 sm:w-[200px] sm:h-[200px] max-w-full rounded-full overflow-hidden">
             {profilePicturePreview ? (
               <Image
                 src={profilePicturePreview} // base64 image source
@@ -211,7 +211,7 @@ const ProfileModal = ({
             onChange={(e) => setAboutTextAreaValue(e.target.value)}
           />
         </form>
-        <div className="w-full h-fit flex justify-center items-center gap-4">
+        <div className="w-full h-fit flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-4">
           <Input
             label={hasPassword ? "New password" : "Set a password"}
             name={"password"}
