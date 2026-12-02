@@ -10,8 +10,9 @@ export interface InitialCourseInfo {
   description: string;
   price: string;
   difficulty?: "Beginner" | "Intermediate" | "Advanced";
-  startDate?: string;
-  endDate?: string;
+  // ISO date-times from the server, "YYYY-MM-DD" while edited, null once cleared
+  startDate?: string | null;
+  endDate?: string | null;
   prerequisites: string[];
   visibility: "Public" | "Private";
 }

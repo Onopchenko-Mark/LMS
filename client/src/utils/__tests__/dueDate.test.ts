@@ -1,4 +1,4 @@
-import { dueLabel, formatDateTime, isPastDue, toDueIso, toLocalInput } from "../dueDate";
+import { dueLabel, formatDateTime, isPastDue, toDateInput, toDueIso, toLocalInput } from "../dueDate";
 
 describe("due date helpers", () => {
   const due = "2026-12-03T10:15:00.000Z";
@@ -32,4 +32,11 @@ describe("due date helpers", () => {
     expect(isPastDue(due, at)).toBe(false);
     expect(isPastDue(due, new Date(at.getTime() + 1))).toBe(true);
   });
+
+  it.each([
+    ["2026-01-10T00:00:00.000Z", "2026-01-10"],
+    ["2026-01-10T23:59:00.000Z", "2026-01-10"],
+    ["2026-01-10", "2026-01-10"],
+  ])("a course date %p shows as the UTC calendar day", (date, day) => expect(toDateInput(date)).toBe(day));
+  it.each([undefined, null, ""])("%p is no course date", (empty) => expect(toDateInput(empty)).toBe(""));
 });

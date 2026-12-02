@@ -10,6 +10,10 @@ export function toLocalInput(due?: string | null): string {
 }
 export const toDueIso = (local: string) => (local ? new Date(local).toISOString() : "");
 
+// <input type="date"> takes "YYYY-MM-DD". Course dates are stored as UTC midnight of the chosen
+// day, so the UTC calendar date is the date the instructor picked. "" means no date.
+export const toDateInput = (date?: string | null) => (date ? date.slice(0, 10) : "");
+
 export const isPastDue = (due?: string | null, now = new Date()) => !!due && new Date(due) < now;
 
 // "Dec 3, 2026, 11:59 PM" in the viewer's time zone.
