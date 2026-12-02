@@ -1,10 +1,16 @@
-import { screen, render } from "@testing-library/react";
+import { screen, render, fireEvent, waitFor } from "@testing-library/react";
+import toast from "react-hot-toast";
+import api from "@/utils/axiosInstance";
 import Card from "../Card";
 import { Course } from "@/schema/course.types";
 import { User } from "@/schema/user.types";
 import { formatDateTime } from "@/utils/dueDate";
 
+jest.mock("@/utils/axiosInstance", () => ({ __esModule: true, default: { delete: jest.fn() } }));
+jest.mock("react-hot-toast", () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
+
 const updatedAt = new Date().toISOString();
+const longTitle = "IntroductionToDistributedSystemsAndCloudComputing2026";
 
 const mockCourse: Course = {
   _id: "1",
@@ -73,5 +79,76 @@ describe("ManageCard", () => {
     rerender(<Card course={{ ...mockCourse, role: "ta" }} type="manage" />);
     expect(screen.getByText("TA")).toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("uses the singular for a course with one student and hides the count on a draft", () => {
+    const oneUser: User = { _id: "u1", username: "testUser1", email: "", about: "about me section" };
+    const { rerender } = render(<Card course={{ ...mockCourse, students: [oneUser] }} type="manage" />);
+    expect(screen.getByText("1 student")).toBeInTheDocument();
+    expect(screen.queryByText("1 students")).not.toBeInTheDocument();
+
+    rerender(<Card course={{ ...mockCourse, status: "Draft", students: [oneUser] }} type="manage" />);
+    expect(screen.queryByText(/student/)).not.toBeInTheDocument();
+  });
+
+  it("wraps a long unbroken title and keeps the TA pill at its size", () => {
+    render(<Card course={{ ...mockCourse, role: "ta", title: longTitle }} type="manage" />);
+    const title = screen.getByRole("heading", { name: longTitle });
+    expect(title).toHaveClass("[overflow-wrap:anywhere]", "min-w-0");
+    expect(title.parentElement).toHaveClass("min-w-0");
+    expect(screen.getByText("TA")).toHaveClass("shrink-0");
+  });
+
+  describe("deleting a course", () => {
+    const openDialog = (onDelete = jest.fn()) => {
+      render(<Card course={{ ...mockCourse, role: "instructor" }} type="manage" onDelete={onDelete} />);
+      fireEvent.click(screen.getByRole("button", { name: "Delete course Test Course" }));
+      return onDelete;
+    };
+
+    it("labels the trigger as deleting the course, not closing", () => {
+      render(<Card course={{ ...mockCourse, role: "instructor" }} type="manage" />);
+      expect(screen.getByRole("button", { name: "Delete course Test Course" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "close" })).not.toBeInTheDocument();
+    });
+
+    it("names the course in the confirmation and warns it cannot be undone", () => {
+      openDialog();
+      expect(screen.getByRole("heading", { name: "Delete course?" })).toBeInTheDocument();
+      expect(screen.getAllByText("Test Course")).toHaveLength(2);
+      expect(screen.getByText(/cannot be undone/i)).toBeInTheDocument();
+    });
+
+    it("Cancel and the close button close the dialog without deleting", () => {
+      openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("heading", { name: "Delete course?" })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Delete course Test Course" }));
+      fireEvent.click(screen.getByRole("button", { name: "close" }));
+      expect(screen.queryByRole("heading", { name: "Delete course?" })).not.toBeInTheDocument();
+      expect(api.delete).not.toHaveBeenCalled();
+    });
+
+    it("deletes, toasts and notifies the parent", async () => {
+      (api.delete as jest.Mock).mockResolvedValue({});
+      const onDelete = openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Delete course" }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Course deleted"));
+      expect(api.delete).toHaveBeenCalledTimes(1);
+      expect(api.delete).toHaveBeenCalledWith("/courses/1");
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("heading", { name: "Delete course?" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the dialog open when the delete fails", async () => {
+      (api.delete as jest.Mock).mockRejectedValue(new Error("x"));
+      const onDelete = openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Delete course" }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(onDelete).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "Delete course?" })).toBeInTheDocument();
+    });
   });
 });

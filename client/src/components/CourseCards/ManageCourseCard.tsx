@@ -8,8 +8,9 @@ import api from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "../Buttons/Button";
-import { formatDateTime } from "@/utils/dueDate";
 import Modal from "../layouts/Modal";
+import { formatDateTime } from "@/utils/dueDate";
+import { plural } from "@/utils/quiz";
 
 const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
@@ -22,11 +23,9 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const handleDelete = async () => {
     try {
       await api.delete(`/courses/${_id}`);
-      toast.success("Successfully Delete the Course!");
+      toast.success("Course deleted");
       setDeleteModalOpen(false);
-      if (onDelete) {
-        onDelete();
-      }
+      onDelete?.();
     } catch (error) {
       handleAxiosError(error);
     }
@@ -37,16 +36,22 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
       {/* INTERACTION ICONS */}
       {!isTa && (
         <div className="flex flex-col gap-2 items-center absolute top-4 right-4">
-          <IconButton icon={"close"} onClick={() => setDeleteModalOpen(true)} />
+          <IconButton
+            icon="trash"
+            ariaLabel={`Delete course ${title}`}
+            onClick={() => setDeleteModalOpen(true)}
+          />
         </div>
       )}
 
       {/* TITLE SECTION */}
-      <div className="h-fit flex-col justify-start items-start flex">
-        <div className="flex gap-2 items-center">
-          <h3 className="text-lms-black-600">{title}</h3>
+      <div className="min-w-0 h-fit flex-col justify-start items-start flex">
+        <div className="flex min-w-0 gap-2 items-center">
+          <h3 className="min-w-0 text-lms-black-600 [overflow-wrap:anywhere]">
+            {title}
+          </h3>
           {isTa && (
-            <span className="label-sm px-2 rounded-full bg-purple-100 text-lms-purple-600">
+            <span className="shrink-0 label-sm px-2 rounded-full bg-purple-100 text-lms-purple-600">
               TA
             </span>
           )}
@@ -83,7 +88,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
           /> */}
         {course.status === "Published" && (
           <DetailsRow
-            text={`${students.length ? students.length : "No"} students`}
+            text={students.length ? plural(students.length, "student") : "No students"}
             icon="students"
           />
         )}
@@ -105,16 +110,22 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
 
       {deleteModalOpen && (
         <Modal
-          title="Do you confirm the deletion?"
+          title="Delete course?"
           closeModal={() => setDeleteModalOpen(false)}
+          footer={
+            <>
+              <Button text="Cancel" appearance="hollow" onClick={() => setDeleteModalOpen(false)} />
+              <Button text="Delete course" onClick={handleDelete} />
+            </>
+          }
         >
-          <div className="flex flex-row gap-6 justify-center">
-            <Button
-              text="Cancel"
-              appearance="hollow"
-              onClick={() => setDeleteModalOpen(false)}
-            />
-            <Button text="Delete" appearance="normal" onClick={handleDelete} />
+          <div className="label text-center [overflow-wrap:anywhere]">
+            Are you sure you want to delete the course{" "}
+            <span className="label-bold">{title}</span>? Its modules,
+            assignments, quizzes, coding exercises, announcements, student
+            submissions, grades and files are deleted with it.
+            <br />
+            This action cannot be undone!
           </div>
         </Modal>
       )}

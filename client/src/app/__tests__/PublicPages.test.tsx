@@ -57,6 +57,23 @@ describe("LandingPage", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("searches the public courses when the search is submitted with Enter", () => {
+    signedIn(null);
+    (useLoadCourses as jest.Mock).mockReturnValue({ courses: [{ _id: "c1", title: "Intro" }], loadingCourses: false });
+    render(<LandingPage />);
+    fireEvent.change(screen.getByPlaceholderText(/Find a public course/), { target: { value: "zzz" } });
+    fireEvent.submit(screen.getByRole("search"));
+    expect(screen.getByText('No public courses match "zzz"')).toBeInTheDocument();
+  });
+
+  it("styles the hero pills with the label class", () => {
+    signedIn(null);
+    render(<LandingPage />);
+    const pill = screen.getByText("Code runs on the server");
+    expect(pill).toHaveClass("label");
+    expect(pill).not.toHaveClass("label-reg");
+  });
+
   it("sends a signed-in user to the dashboard", () => {
     signedIn({ _id: "u1", username: "ann" });
     const { container } = render(<LandingPage />);

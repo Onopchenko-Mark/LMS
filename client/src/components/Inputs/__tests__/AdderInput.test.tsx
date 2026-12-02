@@ -24,6 +24,31 @@ describe("Adder Input", () => {
       expect(objs[1]).toHaveTextContent("test2");
       expect(objs[2]).toHaveTextContent("test3");
     });
+
+    it("uses the label text style and outlines the whole pill on focus", () => {
+      render(
+        <Input
+          type="adder"
+          label="TestInput"
+          name="test"
+          className="w-full"
+          handleAddObject={() => {}}
+          handleRemoveObject={() => {}}
+          objects={[]}
+        />
+      );
+
+      const input = screen.getByRole("textbox");
+      expect(input).toHaveClass("label");
+      expect(input).not.toHaveClass("label-reg");
+      expect(input.parentElement).toHaveClass(
+        "focus-within:outline",
+        "focus-within:outline-2",
+        "focus-within:outline-offset-2",
+        "focus-within:outline-lms-purple-500",
+        "w-full"
+      );
+    });
   });
 
   describe("Functionality", () => {

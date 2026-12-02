@@ -6,30 +6,32 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import api from "@/utils/axiosInstance";
 import { useRouter } from "next/navigation";
 import { saveIntent } from "@/utils/signInIntent";
+import { useRef, useState } from "react";
+import toast from "react-hot-toast";
 
 const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
   const { _id, description, prerequisites, price, difficulty, title } = course;
   const router = useRouter();
+  const [joining, setJoining] = useState(false);
+  const joiningRef = useRef(false); // set synchronously so a second click in the same frame is ignored
 
-  const enroll = async (_id: string) => {
+  const enroll = async (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault(); // the link only carries the button style; "#" is not a destination
+    if (joiningRef.current) return;
+    joiningRef.current = true;
+    setJoining(true);
     try {
       await api.post(`courses/${_id}/join`);
-      setTimeout(() => {
-        router.replace("/currentCourses"); // to redirect
-      }, 5); // Delay (adjust as needed)
+      toast.success(`You joined ${title}`);
+      // Stay in the joining state: the page is navigating away.
+      router.replace("/currentCourses");
     } catch (error) {
       // Signed out: the join goes through once they have signed in.
       if ((error as { signedOut?: boolean }).signedOut) saveIntent({ join: _id });
       handleAxiosError(error);
+      joiningRef.current = false;
+      setJoining(false);
     }
-  };
-
-  const handleEnrollClick = (
-    _id: string,
-    event: React.MouseEvent<HTMLAnchorElement>
-  ) => {
-    event.preventDefault(); // Prevent default link behavior
-    enroll(_id);
   };
 
   return (
@@ -80,9 +82,10 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
         {/* BUTTON SECTION */}
         <LinkButton
           className="whitespace-nowrap"
-          text={"Enrol Now"}
-          href={"#"} // Provide a valid href (hash link)
-          onClick={(event) => handleEnrollClick(_id, event)} // Pass event to handler
+          text={joining ? "Joining..." : "Enrol Now"}
+          href={"#"}
+          disabled={joining}
+          onClick={enroll}
         />
       </div>
     </>
