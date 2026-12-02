@@ -1,18 +1,28 @@
 # Builds both production images, pushes them to GHCR tagged with the commit SHA and "latest",
-# then deploys that SHA to the production server over SSH. Run it from the Actions tab, or push
-# a v* tag. See "Deploy to production" in README.md for the repository variables and the
-# production environment's secrets it needs.
+# then deploys that SHA to the production server over SSH. It runs on every push to main (main
+# is protected, so that is a merged pull request), on a v* tag, or from the Actions tab. See
+# "Deploy to production" in README.md for the repository variables and the production
+# environment's secrets it needs.
 name: Release
 
 on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    # A push to main that changes only documentation is not released
+    paths-ignore: ["**.md"]
   workflow_dispatch:
     inputs:
       deploy:
         description: Deploy to the production server after building
         type: boolean
         default: true
-  push:
-    tags: ["v*"]
+
+# One release at a time, in the order they were started, so an older commit is never deployed
+# over a newer one. A running release is never cancelled; of those waiting, only the newest runs
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions: {}
 
@@ -110,10 +120,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-    # One deploy at a time; a running deploy is never cancelled
-    concurrency:
-      group: production-deploy
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
