@@ -5,6 +5,9 @@ import { email } from "../../lib/schemas.js";
 const blankTo = (value, schema) => z.preprocess((v) => (v === "" ? value : v), schema);
 const date = blankTo(null, z.coerce.date().nullable());
 const status = z.enum(["Published", "Draft", "Archived"]);
+const prerequisite = z.string().trim()
+  .min(1, "A prerequisite cannot be empty.")
+  .max(30, "A prerequisite is at most 30 characters.");
 
 // The editable fields. Never instructor, students, tas or content arrays.
 const fields = z.object({
@@ -13,7 +16,7 @@ const fields = z.object({
   visibility: z.enum(["Public", "Private"]),
   price: z.coerce.number().min(0),
   difficulty: blankTo(undefined, z.enum(["Beginner", "Intermediate", "Advanced"]).optional()),
-  prerequisites: z.array(z.string().trim()),
+  prerequisites: z.array(prerequisite).max(10, "A course has at most 10 prerequisites."),
   startDate: date,
   endDate: date,
 });

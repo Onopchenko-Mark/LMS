@@ -181,14 +181,14 @@ const CreateCoursePage = () => {
                 "Please add all the prerequisites that are required to take this course, i.e. 'JavaScript', 'React', 'Node.js'"
               }
               value={prerequisite}
+              maxLength={30}
               onChange={(e) => setPrerequisite(e.target.value)}
               handleAddObject={() => {
-                if (prerequisite === "" || prerequisite in course.prerequisites)
+                // The server allows at most 10 prerequisites of 1-30 characters.
+                const p = prerequisite.trim();
+                if (!p || course.prerequisites.includes(p) || course.prerequisites.length >= 10)
                   return;
-                updateCourse("prerequisites", [
-                  ...course.prerequisites,
-                  prerequisite,
-                ]);
+                updateCourse("prerequisites", [...course.prerequisites, p]);
                 setPrerequisite("");
               }}
               objects={course.prerequisites}

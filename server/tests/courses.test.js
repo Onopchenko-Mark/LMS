@@ -124,6 +124,28 @@ describe("courses feature", () => {
     ])
       it(`PUT with ${what} -> 400`, () => ok(as("instructor").put(`/api/courses/${f.open}`).send(body), 400));
 
+    for (const [what, prerequisites, message] of [
+      ["11 prerequisites", Array(11).fill("x"), "A course has at most 10 prerequisites."],
+      ["a 31-character prerequisite", ["x".repeat(31)], "A prerequisite is at most 30 characters."],
+      ["a blank prerequisite", ["   "], "A prerequisite cannot be empty."],
+    ])
+      it(`create or PUT with ${what} -> 400`, async () => {
+        const title = `crs_pre_${what}`;
+        const create = await ok(as("outsider").post("/api/courses").send({ title, visibility: "Public", prerequisites }), 400);
+        expect(create.message).to.equal(message);
+        expect(await CourseModel.exists({ title })).to.equal(null);
+        const before = [...(await CourseModel.findById(f.open)).prerequisites];
+        expect((await ok(as("instructor").put(`/api/courses/${f.open}`).send({ prerequisites }), 400)).message).to.equal(message);
+        expect([...(await CourseModel.findById(f.open)).prerequisites]).to.deep.equal(before);
+      });
+
+    it("create keeps 10 trimmed prerequisites of up to 30 characters", async () => {
+      const prerequisites = [" Python ", "x".repeat(30), ...Array.from({ length: 8 }, (_, i) => `p${i}`)];
+      const body = await ok(as("outsider").post("/api/courses").send({ title: "crs_pre10", visibility: "Public", prerequisites }), 201);
+      expect(body.prerequisites).to.have.length(10);
+      expect(body.prerequisites[0]).to.equal("Python");
+    });
+
     it("PUT can clear the end date while a start date is set", async () => {
       const put = (body) => ok(as("instructor").put(`/api/courses/${f.open}`).send(body), 200);
       await put({ startDate: "2026-12-01", endDate: "2026-12-20" });
