@@ -51,8 +51,8 @@ describe("demo accounts", () => {
     const COLLECTIONS = ["users", "courses", "modules", "announcements", "assignments", "grades", "quizzes", "quizattempts",
       "exercises", "documents", "files", "fs.files", "sessions"];
     const counts = async () => Object.fromEntries(await Promise.all(COLLECTIONS.map(async (c) => [c, await db.collection(c).countDocuments()])));
-    const SEEDED = { users: 9, courses: 3, modules: 10, announcements: 3, assignments: 3, grades: 13, quizzes: 2, quizattempts: 7,
-      exercises: 3, documents: 1, files: 3, "fs.files": 3, sessions: 0 };
+    const SEEDED = { users: 9, courses: 3, modules: 10, announcements: 7, assignments: 7, grades: 13, quizzes: 4, quizattempts: 7,
+      exercises: 6, documents: 3, files: 9, "fs.files": 9, sessions: 0 };
     const PICTURE = "demo_test_picture.png";
 
     before(() => db.dropDatabase());
@@ -63,8 +63,15 @@ describe("demo accounts", () => {
       expect(await counts()).to.deep.equal(SEEDED);
       const { _id: demoCourse, visibility } = await db.collection("courses").findOne({ title: "Intro to Programming (Demo)" });
       expect(visibility, "other users cannot join it").to.equal("Private");
-      expect(await db.collection("courses").countDocuments({ visibility: "Public", status: "Published", students: [] }),
-        "courses to find in Explore").to.equal(2);
+      const explore = await db.collection("courses").find({ visibility: "Public", status: "Published", students: [] }).toArray();
+      expect(explore.length, "courses to find in Explore").to.equal(2);
+      for (const { _id, title } of explore) {
+        const modules = await db.collection("modules").find({ course: _id }).toArray();
+        expect(modules.every((m) => m.description && m.files.length && m.activities.length), `${title}: no blank module`).to.equal(true);
+        expect(await db.collection("documents").countDocuments({ _id: String(_id) }), `${title}: course document`).to.equal(1);
+        for (const c of ["assignments", "quizzes"])
+          expect(await db.collection(c).countDocuments({ course: _id, dueDate: { $lte: new Date() } }), `${title}: overdue ${c}`).to.equal(0);
+      }
       expect(await db.collection("grades").countDocuments({ feedbackDate: { $gt: new Date() } }), "feedback dated in the future").to.equal(0);
       const student = await db.collection("users").findOne({ email: "student@demo.coursenest.dev" });
       expect(await bcrypt.compare("coursenest-demo", student.hash), "the public password").to.equal(true);
