@@ -12,7 +12,8 @@ import { useCourseContext } from "@/context/CourseContext";
 
 export interface CodeEditorState {
   exercise: Exercise | undefined | null;
-  output: string;
+  // null until a run succeeds; "" when it printed nothing
+  output: string | null;
   isRunning: boolean;
   isFileEdited: boolean;
   error: string | null;
@@ -57,7 +58,7 @@ export const EditorContextProvider = ({
   const [isFileEdited, setIsFileEdited] = useState(false);
   const [selectedFile, setSelectedFile] = useState<EditorFile>("starterCode");
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [output, setOutput] = useState<string>("");
+  const [output, setOutput] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [monaco, setMonaco] = useState<Monaco | null>(null);
   const [editor, setEditor] = useState<editor.IStandaloneCodeEditor | null>(
@@ -112,8 +113,12 @@ export const EditorContextProvider = ({
 
   const revertChanges = () => {
     if (!editor || !originalExercise) return;
-    editor.setValue(originalExercise[selectedFile]);
-    setExercise(originalExercise);
+    const original = originalExercise[selectedFile];
+    editor.setValue(original);
+    // Only the selected file: other files keep their unsaved edits
+    setExercise((prevExercise) =>
+      prevExercise ? { ...prevExercise, [selectedFile]: original } : null
+    );
     setIsFileEdited(false);
   };
 
@@ -134,10 +139,11 @@ export const EditorContextProvider = ({
     }
 
     setIsRunning(true);
-    setOutput("");
+    setOutput(null);
     setError(null);
 
-    // The server joins the code with the stored other file (the hidden tests for students)
+    // The server joins the code with the stored other file (the hidden tests for students,
+    // who get back only the verdict, never the program's output)
     try {
       const { data } = await api.post<RunResult>(
         `/courses/${exercise.courseId}/exercises/${exercise._id}/run`,
@@ -192,6 +198,10 @@ export const EditorContextProvider = ({
           [selectedFile]: codeToSave,
         };
       });
+      // The saved text is the new baseline for "(edited)" and Revert
+      setOriginalExercise((prev) =>
+        prev ? { ...prev, [selectedFile]: codeToSave } : prev
+      );
     } catch (error) {
       handleAxiosError(error);
     }
@@ -218,6 +228,7 @@ export const EditorContextProvider = ({
           description,
         };
       });
+      setOriginalExercise((prev) => (prev ? { ...prev, description } : prev));
     } catch (error) {
       handleAxiosError(error);
     }
