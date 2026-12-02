@@ -10,9 +10,9 @@ describe("isStaff", () => {
 
 describe("canOpenManageTab", () => {
   it("lets the instructor open every tab and a TA only grading, announcements and content", () => {
-    const tabs = ["details", "modules", "announcements", "assignments", "grades", "members", "exercises", "quizzes", "notes", undefined];
+    const tabs = ["details", "modules", "announcements", "assignments", "grades", "members", "exercises", "quizzes", undefined];
     expect(tabs.map((tab) => canOpenManageTab("instructor", tab))).toEqual(tabs.map(() => true));
-    expect(tabs.map((tab) => canOpenManageTab("ta", tab))).toEqual([false, true, true, true, true, false, true, true, true, false]);
+    expect(tabs.map((tab) => canOpenManageTab("ta", tab))).toEqual([false, true, true, true, true, false, true, true, false]);
     expect(canOpenManageTab("student", "modules")).toBe(false);
   });
 });
@@ -29,10 +29,9 @@ describe("manageRedirect", () => {
 });
 
 describe("documentBackUrl", () => {
-  it("sends a note to the Notes tab and the course document to the course, staff to the manage side", () => {
-    expect(documentBackUrl("c1", "note", "student")).toBe("/currentCourses/c1/notes");
-    expect(documentBackUrl("c1", "course", "student")).toBe("/currentCourses/c1/modules");
-    expect(documentBackUrl("c1", "note", "ta")).toBe("/manageCourses/c1/notes");
-    expect(documentBackUrl("c1", "course", "instructor")).toBe("/manageCourses/c1/modules");
+  it("sends the course document back to the course, staff to the manage side", () => {
+    expect(documentBackUrl("c1", "student")).toBe("/currentCourses/c1/modules");
+    expect(documentBackUrl("c1", "ta")).toBe("/manageCourses/c1/modules");
+    expect(documentBackUrl("c1", "instructor")).toBe("/manageCourses/c1/modules");
   });
 });

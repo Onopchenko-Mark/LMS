@@ -74,8 +74,8 @@ const LeaveCourse = ({ courseId, title }: { courseId: string; title: string }) =
         >
           <p className="label text-center">
             You will lose access to <span className="label-bold">{title}</span>. Your submissions, quiz attempts and
-            grades are kept, and the instructor still sees them in the gradebook as withdrawn. Your notes are kept but
-            stay closed until you rejoin; a public course can be joined again at any time.
+            grades are kept, and the instructor still sees them in the gradebook as withdrawn. A public course can be
+            joined again at any time.
           </p>
         </Modal>
       )}

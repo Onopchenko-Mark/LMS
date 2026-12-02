@@ -74,10 +74,6 @@ describe("demo accounts", () => {
       const { insertedId: realCourse } = await db.collection("courses").insertOne(
         { title: "Real course", instructor: real, students: [real, student._id], tas: [], visibility: "Public" });
       await db.collection("courses").insertOne({ title: "Made by a demo user", instructor: student._id, visibility: "Private" });
-      await db.collection("documents").insertMany([
-        { _id: "real_note", kind: "note", course: realCourse, owner: real },
-        { _id: "demo_note", kind: "note", course: realCourse, owner: student._id },
-      ]);
       await db.collection("sessions").insertMany([
         { _id: "real_session", session: JSON.stringify({ user: { _id: String(real) } }) },
         { _id: "demo_session", session: JSON.stringify({ user: { _id: String(student._id) } }) },
@@ -86,11 +82,10 @@ describe("demo accounts", () => {
       await db.collection("users").updateOne({ _id: student._id }, { $set: { profilePicture: PICTURE } });
 
       expect((await demo("reset")).stdout).to.match(/^Demo course created: /);
-      const kept = { users: 1, courses: 1, documents: 1, sessions: 1 };
+      const kept = { users: 1, courses: 1, sessions: 1 };
       expect(await counts()).to.deep.equal(Object.fromEntries(COLLECTIONS.map((c) => [c, SEEDED[c] + (kept[c] ?? 0)])));
       expect(await db.collection("courses").findOne({ _id: demoCourse }), "the demo course was recreated").to.equal(null);
       expect((await db.collection("courses").findOne({ _id: realCourse })).students).to.deep.equal([real]);
-      expect(await db.collection("documents").distinct("_id", { kind: "note" })).to.deep.equal(["real_note"]);
       expect(await db.collection("sessions").distinct("_id")).to.deep.equal(["real_session"]);
       expect(existsSync(new URL(PICTURE, PROFILES)), "the demo user's picture is deleted").to.equal(false);
 

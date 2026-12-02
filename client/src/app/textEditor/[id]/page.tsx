@@ -61,8 +61,8 @@ const TextEditorPage = () => {
   // Set when the server refuses the document before it loads (missing, or no access).
   const [blocked, setBlocked] = useState(false);
   const loaded = useRef(false);
-  // From load-document: whether this is the course document or a private note, and where it belongs
-  const [meta, setMeta] = useState<{ kind: "course" | "note"; course: string; role: CourseRole } | null>(null);
+  // From load-document: the caller's role in the course, which decides where the back link goes
+  const [role, setRole] = useState<CourseRole>();
 
   const editorRef = useRef<HTMLDivElement | null>(null);
   const quillInstanceRef = useRef<Quill | null>(null);
@@ -235,7 +235,7 @@ const TextEditorPage = () => {
         quill.setContents(document.data);
         quill.enable();
         setTitle(document.title);
-        setMeta({ kind: document.kind, course: document.course, role: document.role });
+        setRole(document.role);
 
         // Send initial cursor position
         const initialRange = quill.getSelection();
@@ -490,9 +490,9 @@ const TextEditorPage = () => {
   return (
     <div className="max-w-full container documentEditor">
       <div className="documentHeader">
-        {meta && (
-          <Link href={documentBackUrl(meta.course, meta.kind, meta.role)} className="label-sm text-lms-purple-600 hover:underline">
-            {meta.kind === "note" ? "Back to my notes" : "Back to the course"}
+        {role && (
+          <Link href={documentBackUrl(docId, role)} className="label-sm text-lms-purple-600 hover:underline">
+            Back to the course
           </Link>
         )}
         <input

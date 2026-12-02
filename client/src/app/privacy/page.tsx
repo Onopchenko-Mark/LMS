@@ -58,8 +58,7 @@ export default function Privacy() {
           <li>
             <strong>What you do in courses:</strong> the courses you create or join, course content
             (modules, announcements, assignments, quizzes, coding exercises and uploaded files), your
-            submissions and their files, grades and feedback, quiz attempts, the shared course notes and
-            your private notes.
+            submissions and their files, grades and feedback, quiz attempts and the shared course notes.
           </li>
           <li>
             <strong>Your session:</strong> while you are signed in, a session record with your user id and
@@ -76,7 +75,7 @@ export default function Privacy() {
         <p>
           Other members of a course see your username. The
           instructor and TAs of a course you are in also see your email address, your submissions and your
-          grades. Your private notes are visible only to you. A published public course&apos;s details,
+          grades. A published public course&apos;s details,
           including its instructor&apos;s username, are visible to everyone, signed in
           or not.
         </p>
@@ -126,9 +125,8 @@ export default function Privacy() {
           </li>
           <li>
             When an instructor deletes a course, all of its content, submissions, grades, quiz attempts and
-            notes are deleted with it. If you leave a course, your submissions, grades, quiz attempts, edits
-            to the shared notes and private notes stay stored in it, and you cannot open those private notes
-            again unless you rejoin; email <Contact /> to have them deleted.
+            notes are deleted with it. If you leave a course, your submissions, grades, quiz attempts and
+            edits to the shared notes stay stored in it; email <Contact /> to have them deleted.
           </li>
           <li>
             You can change your username, email address, about text, picture and password in your profile

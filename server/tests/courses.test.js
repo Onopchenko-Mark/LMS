@@ -3,7 +3,7 @@
 // Published courses, and delete leaves no child documents. Step 13: the legacy test.js course flow.
 // Phase 3 step 4: the instructor adds and removes students and TAs by email, TAs list their
 // courses under My Courses, and TAs cannot write course details, status, content or members.
-// Step 9: only a student may leave a course; their work and notes stay, and they may rejoin.
+// Step 9: only a student may leave a course; their work stays, and they may rejoin.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -239,20 +239,17 @@ describe("courses feature", () => {
         expect(await roles()).to.deep.equal(before);
       });
 
-    it("a student leaves (their submissions and notes stay), loses access, and may rejoin", async () => {
+    it("a student leaves (their submissions stay), loses access, and may rejoin", async () => {
       const asg = await ok(f.instructor.agent.post(`/api/assignments/${f.leaving}`).send({ title: "a", total: 10 }));
       await ok(f.leaver.agent.post(`/api/assignments/submit/${f.leaving}/${asg._id}`).field("submissionComments", "s"), 201);
-      await ok(f.leaver.agent.post(`/api/courses/${f.leaving}/notes`).send({ title: "n" }), 201);
       await ok(leave("leaver", f.leaving), 204);
       await ok(leave("leaver", f.leaving), 403);
       const kept = { course: f.leaving, student: f.leaver.id };
-      expect([await GradeModel.countDocuments(kept), await DocumentModel.countDocuments({ course: f.leaving, owner: f.leaver.id })]).to.deep.equal([1, 1]);
+      expect(await GradeModel.countDocuments(kept)).to.equal(1);
       expect((await ok(as("leaver").get(`/api/courses/${f.leaving}`))).role).to.equal(null);
-      await ok(f.leaver.agent.get(`/api/courses/${f.leaving}/notes`), 403);
       expect(await ok(as("leaver").get("/api/courses/enrolled"))).to.deep.equal([]);
       await ok(f.leaver.agent.post(`/api/courses/${f.leaving}/join`));
       expect((await ok(as("leaver").get(`/api/courses/${f.leaving}`))).role).to.equal("student");
-      expect((await ok(f.leaver.agent.get(`/api/courses/${f.leaving}/notes`))).map((n) => n.title)).to.deep.equal(["n"]);
     });
 
     it("a bad id -> 400, a missing course -> 404", async () => {
@@ -369,7 +366,7 @@ describe("courses feature", () => {
 
     it("each course automatically creates one and only one document", async () => {
       const ids = (await managing()).sort();
-      const docs = await DocumentModel.find({ kind: "course", course: { $in: ids } }, "course").sort({ _id: 1 }).lean();
+      const docs = await DocumentModel.find({ course: { $in: ids } }, "course").sort({ _id: 1 }).lean();
       expect(docs.map((d) => [d._id, String(d.course)])).to.deep.equal(ids.map((id) => [id, id]));
     });
   });

@@ -1,7 +1,7 @@
 // What the nest holds says why a place is empty:
 // "nest": nothing here, go and get something; "eggs": on its way from someone else;
-// "bird": all caught up; "feather": yours to write.
-export type Art = "nest" | "eggs" | "bird" | "feather";
+// "bird": all caught up.
+export type Art = "nest" | "eggs" | "bird";
 
 type EmptyStateProps = {
   title: string;
@@ -38,11 +38,11 @@ export default EmptyState;
 const LINE = { stroke: "var(--purple-600)", strokeWidth: 2 };
 const EGG = "M0 -20 C9 -20 15 -6 15 5 C15 14 8 20 0 20 C-8 20 -15 14 -15 5 C-15 -6 -9 -20 0 -20Z";
 // How much blank sky to crop above each drawing
-const TOP: Record<Art, number> = { nest: 22, eggs: 12, bird: 0, feather: 0 };
+const TOP: Record<Art, number> = { nest: 22, eggs: 12, bird: 0 };
 
 export const NestArt = ({ art, width = 168 }: { art: Art; width?: number }) => (
   <svg viewBox={`0 ${TOP[art]} 160 ${110 - TOP[art]}`} width={width} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-    {art === "feather" ? <Feather /> : <Nest>{art === "eggs" ? <Eggs /> : art === "bird" ? <Bird /> : null}</Nest>}
+    <Nest>{art === "eggs" ? <Eggs /> : art === "bird" ? <Bird /> : null}</Nest>
   </svg>
 );
 
@@ -98,19 +98,5 @@ const Bird = () => (
     <path d="M115 19 L129 25 L115 30Z" fill="#f0b45a" stroke="#f0b45a" strokeWidth="1.5" />
     <path d="M100 23 q4 3.5 8 0" stroke="var(--black-600)" strokeWidth="2" />
     <path d="M58 48 Q76 32 98 46 Q82 64 58 48Z" fill="var(--purple-600)" />
-  </>
-);
-
-// A quill, mid-sentence
-const Feather = () => (
-  <>
-    <path d="M128 12 C94 17 61 50 60 76 C86 76 121 46 128 12Z" fill="#dfe3f2" {...LINE} />
-    <g stroke="var(--purple-500)" strokeWidth="2" opacity="0.55">
-      <path d="M107.5 25 L104 34.5 L113.5 31.5" />
-      <path d="M94.5 37 L90.5 47 L101 44" />
-      <path d="M81 49.5 L77 60 L87.5 57" />
-    </g>
-    <path d="M122 18 L40 96" {...LINE} />
-    <path d="M14 100 q6 -7 12 0 t12 0" {...LINE} />
   </>
 );

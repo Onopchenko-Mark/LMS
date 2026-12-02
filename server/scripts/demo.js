@@ -160,7 +160,7 @@ async function seed() {
     instructor, tas: [ta], students, startDate: day(-21), endDate: day(70),
   });
   const ref = { course: course._id };
-  await DocumentModel.create({ _id: String(course._id), ...ref, kind: "course", title: "Course notes", data: { ops: NOTES } });
+  await DocumentModel.create({ _id: String(course._id), ...ref, title: "Course notes", data: { ops: NOTES } });
 
   const modules = await ModuleModel.create(MODULES.map(({ title, description }) => ({ ...ref, title, description })));
   for (const [i, module] of modules.entries()) {
@@ -207,7 +207,7 @@ async function seed() {
 }
 
 // Everything the demo users touched: the courses they teach (with their content), their
-// submissions, quiz attempts, notes, memberships, sessions and profile pictures, then the users.
+// submissions, quiz attempts, memberships, sessions and profile pictures, then the users.
 async function reset() {
   const users = await UserModel.find({ demo: true }, "profilePicture").lean();
   const ids = idsOf(users);
@@ -216,7 +216,6 @@ async function reset() {
   await deleteGrades({ student: { $in: ids } });
   await Promise.all([
     QuizAttemptModel.deleteMany({ student: { $in: ids } }),
-    DocumentModel.deleteMany({ kind: "note", owner: { $in: ids } }),
     CourseModel.updateMany({ $or: [{ students: { $in: ids } }, { tas: { $in: ids } }] },
       { $pull: { students: { $in: ids }, tas: { $in: ids } } }),
     // connect-mongo stores each session as a JSON string holding session.user._id

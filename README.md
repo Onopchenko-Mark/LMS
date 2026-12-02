@@ -9,7 +9,7 @@ CourseNest is a learning management system for programming courses: instructors 
 - **Gradebook:** students x graded items with weighted totals (current grade and final so far), CSV export, a weight chart with the unallocated remainder, and withdrawn students kept on record. Students see their own released grades.
 - **Quizzes:** multiple-choice quizzes with an optional time limit, one auto-marked attempt, answers revealed after the due date or release; results count in the gradebook.
 - **Coding exercises** (JavaScript, Python, Java): starter code and hidden tests uploaded by the instructor, and an in-browser editor. "Run" executes the code with the hidden tests on a self-hosted [Piston](https://github.com/engineer-man/piston) runner behind the API (10 runs a minute per user). They do not count toward grades.
-- **Documents:** one collaborative course document per course (real-time editing over Socket.IO) and private study notes per member and course.
+- **Documents:** one collaborative course document per course, edited together in real time over Socket.IO.
 - **TAs:** the instructor adds students and TAs by email; TAs grade, release marks and manage announcements, and see only the tabs they can use.
 - **Deadlines:** a `/dashboard` with everything due in the next 14 days across your courses (plus overdue work from the last week), and each course's next deadlines beside its pages.
 - **Accounts:** email and password sign-up, profiles with a picture, and "Continue with Google" when the server is configured for it.
@@ -26,7 +26,7 @@ When the frontend is built with `NEXT_PUBLIC_DEMO=true`, the login page offers "
 
 The course also has a TA (`ta@demo.coursenest.dev`, same password) and six classmates who cannot sign in, so the gradebook looks real: four modules with files, announcements, a released and an unreleased graded assignment and an upcoming one, a past quiz with attempts and an upcoming one, a coding exercise per language and the shared course document. Due dates are relative to the day it is seeded. The demo instructor also teaches two small public courses the student has not joined, so Explore has courses to join. Demo accounts cannot change their username, email or password or delete or leave courses (403); everything else works, including a profile picture.
 
-`npm run demo:seed` (in `server/`, on the database for `NODE_ENV`) creates the demo when there are no demo users. `npm run demo:reset` deletes everything the demo users touched (the courses they teach with all their content, their submissions, quiz attempts, notes, memberships in other courses, sessions and profile pictures, then the users) and seeds again. Demo data is found by the users' `demo` flag: the courses demo users teach are deleted with everything in them (including other users' work there); outside those courses only the demo users' own records are removed. The demo course is private, so other users cannot join it from Explore; anyone can join the two public demo courses, and what they do there is deleted with them at the next reset. Production runs the reset every night (see [Demo accounts](#demo-accounts) below). With the Docker dev stack:
+`npm run demo:seed` (in `server/`, on the database for `NODE_ENV`) creates the demo when there are no demo users. `npm run demo:reset` deletes everything the demo users touched (the courses they teach with all their content, their submissions, quiz attempts, memberships in other courses, sessions and profile pictures, then the users) and seeds again. Demo data is found by the users' `demo` flag: the courses demo users teach are deleted with everything in them (including other users' work there); outside those courses only the demo users' own records are removed. The demo course is private, so other users cannot join it from Explore; anyone can join the two public demo courses, and what they do there is deleted with them at the next reset. Production runs the reset every night (see [Demo accounts](#demo-accounts) below). With the Docker dev stack:
 ```sh
 NEXT_PUBLIC_DEMO=true docker compose up -d --build   # the login page shows "Try the demo"
 docker compose exec backend npm run demo:seed        # or demo:reset to start over
@@ -79,7 +79,7 @@ Assignment due dates used to be stored as `YYYY-MM-DD` strings. Convert them to 
 cd server && npm run migrate:due-dates               # without Docker
 docker compose exec backend npm run migrate:due-dates # with Docker
 ```
-Course documents now record their course and kind (personal notes were added beside them). Backfill them once (also safe to run again):
+Each course has one shared document that records its course, and private notes no longer exist. This backfills older course documents and **permanently deletes every stored private note**. Run it once (it is safe to run again):
 ```sh
 cd server && npm run migrate:documents               # without Docker
 docker compose exec backend npm run migrate:documents # with Docker

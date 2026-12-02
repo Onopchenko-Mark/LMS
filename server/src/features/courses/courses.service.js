@@ -12,7 +12,7 @@ import { removeFiles } from "../files/files.service.js";
 const CHILDREN = [AnnouncementModel, AssignmentModel, ExerciseModel, GradeModel, ModuleModel, QuizModel, QuizAttemptModel];
 
 // Deletes a course and everything that belongs to it: child documents, their File records and
-// GridFS blobs, the course document and the members' notes. The course goes last, so a failed run can be retried.
+// GridFS blobs, and the course document. The course goes last, so a failed run can be retried.
 export async function deleteCourse(courseId) {
   const [assignments, grades, modules] = await Promise.all(
     [AssignmentModel, GradeModel, ModuleModel].map((Model) => Model.find({ course: courseId }).distinct("_id"))

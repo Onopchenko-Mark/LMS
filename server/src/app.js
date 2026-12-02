@@ -14,7 +14,6 @@ import submissionRouter from "./features/assignments/submissions.routes.js";
 import gradeRouter from "./features/assignments/grades.routes.js";
 import gradebookRouter from "./features/gradebook/gradebook.routes.js";
 import deadlineRouter from "./features/deadlines/deadlines.routes.js";
-import noteRouter from "./features/notes/notes.routes.js";
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
@@ -30,7 +29,7 @@ export function createApp({ session }) {
   app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true, exposedHeaders: ["Content-Disposition"] }));
   app.use(express.json());
 
-  app.use("/api", authRouter, noteRouter);
+  app.use("/api", authRouter);
   app.use("/api/courses", courseRouter, exerciseRouter, quizRouter, gradebookRouter);
   app.use("/api/announcements", announcementRouter);
   app.use("/api/files", fileRouter);

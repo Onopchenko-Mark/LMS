@@ -6,6 +6,7 @@ import { expect } from "chai";
 import { request } from "chai-http";
 import { once } from "events";
 import { createServer } from "http";
+import { Types } from "mongoose";
 import { Server } from "socket.io";
 import { io as connect } from "socket.io-client";
 import { createApp } from "../src/app.js";
@@ -61,6 +62,15 @@ describe("document sockets", () => {
   it("a non-member, an operator payload and a malformed id get document-error, not the document", async () => {
     for (const [who, id] of [["outsider", undefined], ["student", { $ne: null }], ["student", "abc"]])
       expect((await openDoc(f[who].cookie, id))[1][0], who).to.equal("document-error");
+  });
+
+  it("a private note left over from the removed Notes feature does not open, and its routes are gone", async () => {
+    const { user } = (await f.student.agent.get("/api/session")).body;
+    const note = "5f0000000000000000000001";
+    await DocumentModel.collection.insertOne({ _id: note, kind: "note", course: new Types.ObjectId(f.courseId), owner: new Types.ObjectId(user._id) });
+    expect((await openDoc(f.student.cookie, note))[1][0]).to.equal("document-error");
+    expect((await f.student.agent.get(`/api/courses/${f.courseId}/notes`)).status).to.equal(404);
+    expect((await f.student.agent.delete(`/api/notes/${note}`)).status).to.equal(404);
   });
 
   it("members edit together; send-changes without ops leaves the server up", async () => {
