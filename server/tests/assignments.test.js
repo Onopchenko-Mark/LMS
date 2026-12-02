@@ -534,6 +534,32 @@ describe("grades", () => {
     await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
   });
 
+  it("staff remove a mark: \"\" or null makes the submission ungraded and unlocks it", async () => {
+    const own = () => ok(call("student", "GET", `${A}/submit/:courseId/${f.gAsg}`));
+    expect(await ok(grade("ta", f.gSub._id, f.student.id).send({ mark: 7 }))).to.include({ mark: 7 });
+    expect(await own()).to.include({ locked: true });
+    expect(await ok(grade("ta", f.gSub._id, f.student.id).field("mark", ""))).to.include({ mark: -1 });
+    expect(await GradeModel.findById(f.gSub._id)).to.include({ mark: -1 });
+    expect(await own()).to.include({ locked: false });
+    await ok(call("student", "PATCH", `${A}/submit/:courseId/${f.gAsg}/${f.gSub._id}`).send({ submissionComments: "again" }));
+    for (const cleared of [null, ""]) {
+      await ok(grade("instructor", f.gSub._id, f.student.id).send({ mark: 4 }));
+      expect(await ok(grade("instructor", f.gSub._id, f.student.id).send({ mark: cleared }))).to.include({ mark: -1 });
+    }
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [], submissionComments: "" });
+  });
+
+  it("an absent mark is unchanged and the ungraded sentinel is not a mark", async () => {
+    const mine = () => grade("instructor", f.gSub._id, f.student.id);
+    await ok(mine().send({ mark: 5 }));
+    expect(await ok(mine().send({ feedbackComments: "only notes" }))).to.include({ mark: 5 });
+    for (const req of [mine().send({ mark: -1 }), mine().field("mark", "-1")])
+      expect((await ok(req, 400)).message).to.equal("The mark cannot be negative.");
+    expect((await ok(mine().send({ mark: "abc" }), 400)).message).to.equal("Invalid mark");
+    expect(await ok(mine().send({ mark: 0 }))).to.include({ mark: 0 });
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
+  });
+
   it("H8: staff get every submission with its student and file DTOs", async () => {
     for (const who of ["instructor", "ta"]) {
       const list = await ok(call(who, "GET", `${G}/${f.gAsg}`));
@@ -563,6 +589,25 @@ describe("grades", () => {
     expect((await call("student", "GET", seen.feedbackFiles[0].url).buffer(true)).text).to.equal("v2");
     expect((await call("classmate", "GET", seen.feedbackFiles[0].url)).status).to.equal(403);
     expect(await FileModel.countDocuments({ "location.refId": f.gSub._id })).to.equal(2);
+  });
+
+  it("the total cannot be lowered below a mark already given; equal, higher, unchanged and ungraded are fine", async () => {
+    const edit = (body, status) => ok(call("instructor", "PATCH", `${A}/:courseId/${f.gAsg}`).send(body), status);
+    expect((await edit({ total: 7, title: "asg_g_renamed" }, 400)).message).to.equal(
+      "The total cannot be lower than a mark already given (8).",
+    );
+    expect(await AssignmentModel.findById(f.gAsg)).to.include({ total: 10, title: "asg_g" });
+    expect(await edit({ total: 8 })).to.include({ total: 8 });
+    expect(await edit({ total: 10 })).to.include({ total: 10 });
+    // Legacy data with a mark above the total: resending the same total is not blocked.
+    await AssignmentModel.updateOne({ _id: f.gAsg }, { total: 5 });
+    expect(await edit({ total: 5, title: "asg_g" })).to.include({ total: 5 });
+    await AssignmentModel.updateOne({ _id: f.gAsg }, { total: 10 });
+    // Ungraded submissions never block a lower total.
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1 });
+    expect(await edit({ total: 1 })).to.include({ total: 1 });
+    await edit({ total: 10 });
+    await GradeModel.updateOne({ _id: f.gSub._id }, { mark: 8 });
   });
 
   it("grade release: only staff toggle it; unreleasing hides the mark and feedback again", async () => {

@@ -7,7 +7,7 @@ import StoredFile from "@/schema/file.types";
 import Grade from "@/schema/grade.types";
 import api from "@/utils/axiosInstance";
 import { isPastDue, formatDateTime as when } from "@/utils/dueDate";
-import { markError, SubmissionRow, submitted } from "@/utils/grading";
+import { isGraded, markError, SubmissionRow, submitted } from "@/utils/grading";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
 import FileChips from "@/components/Files/FileChips";
@@ -28,7 +28,8 @@ type GradeModalProps = {
 };
 
 // Mark, feedback comment (replaces the previous ones) and feedback files (added; a file with the
-// name of an existing one replaces it) for one student. A student with no submission needs a mark.
+// name of an existing one replaces it) for one student. A student with no submission needs a mark;
+// clearing the mark of a graded submission removes it.
 const GradeModal = ({ courseId, assignment, row: { student, submission }, onClose, onSaved, onView }: GradeModalProps) => {
   const [mark, setMark] = useState(submission && submission.mark !== -1 ? String(submission.mark) : "");
   const [comment, setComment] = useState(submission?.feedbackComments.map((c) => c.comment).join("\n\n") ?? "");
@@ -36,11 +37,12 @@ const GradeModal = ({ courseId, assignment, row: { student, submission }, onClos
   const [saving, setSaving] = useState(false);
   const error = markError(mark, assignment.total);
   const work = submitted(submission);
+  const clearing = isGraded(submission) && !mark.trim(); // saving removes the mark: ungraded again
 
   const save = async () => {
     if (files.length > MAX_FILES) return toast.error(`You can upload up to ${MAX_FILES} files at a time.`);
     const form = new FormData();
-    if (mark.trim()) form.append("mark", mark.trim());
+    if (mark.trim() || clearing) form.append("mark", mark.trim()); // "" removes the mark
     form.append("feedbackComments", comment);
     files.forEach((file) => form.append("files", file));
     setSaving(true);
@@ -48,7 +50,7 @@ const GradeModal = ({ courseId, assignment, row: { student, submission }, onClos
       const path = `/assignments/grades/${courseId}/${assignment._id}/${submission?._id ?? NO_SUBMISSION}/${student._id}`;
       const { data } = await api.patch<Grade>(path, form, { headers: { "Content-Type": "multipart/form-data" } });
       onSaved(data);
-      toast.success(`Saved the grade for ${student.username}`);
+      toast.success(clearing ? `Removed the mark for ${student.username}` : `Saved the grade for ${student.username}`);
       onClose();
     } catch (err) {
       handleAxiosError(err);
@@ -88,6 +90,7 @@ const GradeModal = ({ courseId, assignment, row: { student, submission }, onClos
         onChange={(e) => setMark(e.target.value)}
       />
       {error && <p className="label-sm text-red-500">{error}</p>}
+      {clearing && <p className="label-sm text-lms-black-300">Saving removes the mark; the student can resubmit.</p>}
       <Input type="textarea" name="feedback" label="Feedback" extendedLabel="optional" rows={4} value={comment} onChange={(e) => setComment(e.target.value)} />
       {!!submission?.feedbackFiles.length && <FileChips files={submission.feedbackFiles} onView={onView} />}
       <FileUpload files={files} setFiles={setFiles} maxFiles={MAX_FILES} />

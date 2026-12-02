@@ -17,6 +17,25 @@ export async function assertWeightWithinLimit(course, weight, excludeId = null) 
     throw new HttpError(400, "Total weight of assignments and quizzes cannot exceed 100.");
 }
 
+// Weight writes in one course run one at a time, so the budget check and the write it guards
+// cannot interleave with another request's. Kept in this process's memory (one backend process,
+// like rateLimit.js; a scaled-out backend needs a database lock instead). Returns write()'s result.
+const weightQueues = new Map();
+export async function writeWithinWeightLimit(course, weight, excludeId, write) {
+  const key = String(course);
+  const run = (weightQueues.get(key) ?? Promise.resolve()).then(async () => {
+    await assertWeightWithinLimit(course, weight, excludeId);
+    return write();
+  });
+  const tail = run.catch(() => {});
+  weightQueues.set(key, tail);
+  try {
+    return await run;
+  } finally {
+    if (weightQueues.get(key) === tail) weightQueues.delete(key);
+  }
+}
+
 // Recomputes every submission's late flag: submitted after the due date; never late without one.
 export const markLate = ({ _id, dueDate }) =>
   GradeModel.updateMany({ assignment: _id }, [{ $set: { late: dueDate ? { $gt: ["$submissionDate", dueDate] } : false } }]);

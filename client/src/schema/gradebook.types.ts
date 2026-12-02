@@ -16,7 +16,8 @@ export type GradedItem = {
 export type GradeCell = { mark: number | null; late: boolean; submitted: boolean; status: CellStatus };
 
 // cells follow items; studentTotals counts released marks only, as the student sees them.
-// withdrawn: a former student with work in the course (listed after the enrolled ones).
+// withdrawn: a user with work in the course who is no longer a student (left, removed, or now a TA;
+// listed after the enrolled ones).
 export type GradebookRow = {
   _id: string;
   username: string;

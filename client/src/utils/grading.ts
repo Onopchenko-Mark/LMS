@@ -17,7 +17,8 @@ export const submitted = (submission: Grade | null) =>
 
 export const isGraded = (submission: Grade | null) => !!submission && submission.mark !== -1;
 
-// The mark field as typed: "" leaves the mark unchanged, otherwise a number from 0 to total.
+// The mark field as typed: "" is valid (no mark: GradeModal leaves an ungraded mark alone and removes
+// an existing one), otherwise a number from 0 to total.
 export function markError(value: string, total: number): string | null {
   const mark = Number(value);
   return !value.trim() || (mark >= 0 && mark <= total) ? null : `Enter a mark from 0 to ${total}.`;

@@ -2,8 +2,9 @@ import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
+import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { storeUploads, linkOrDiscard, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
-import { assertWeightWithinLimit, deleteAssignments, markLate } from "./assignments.service.js";
+import { deleteAssignments, markLate, writeWithinWeightLimit } from "./assignments.service.js";
 
 // `grades` (submission ids) is never populated and goes to staff only.
 function toAssignmentDto(assignment, role) {
@@ -16,6 +17,15 @@ const storeFiles = (req, assignment) => storeUploads(req.user._id, req.files, { 
 const titleTaken = (title) => new HttpError(409, `Assignment with title '${title}' already exists`);
 async function assertTitleFree(course, title, exceptId) {
   if (title && (await AssignmentModel.exists({ course, title, _id: { $ne: exceptId } }))) throw titleTaken(title);
+}
+
+// Grading caps a mark at the total, so the total cannot drop below a mark already given.
+async function assertTotalCoversMarks(assignment, total) {
+  if (total === undefined || total >= assignment.total) return;
+  const top = await GradeModel.findOne({ course: assignment.course, assignment: assignment._id, mark: { $gt: total } }, "mark")
+    .sort({ mark: -1 })
+    .lean();
+  if (top) throw new HttpError(400, `The total cannot be lower than a mark already given (${top.mark}).`);
 }
 
 // Sets req.assignment; scoped by the course in the URL.
@@ -39,14 +49,15 @@ export async function get(req, res) {
 export async function create(req, res) {
   const course = req.course._id;
   await assertTitleFree(course, req.body.title);
-  await assertWeightWithinLimit(course, req.body.weight);
   const assignment = new AssignmentModel({ ...req.body, course });
   await assignment.validate();
   const stored = await storeFiles(req, assignment);
   assignment.files = stored.map((file) => file._id);
   await linkOrDiscard(stored, async () => {
     try {
-      await assignment.save().catch(duplicateTitleAs(titleTaken(req.body.title)));
+      await writeWithinWeightLimit(course, req.body.weight, null, () =>
+        assignment.save().catch(duplicateTitleAs(titleTaken(req.body.title))),
+      );
       await CourseModel.updateOne({ _id: course }, { $push: { assignments: assignment._id } });
     } catch (err) {
       await AssignmentModel.deleteOne({ _id: assignment._id }).catch(() => {});
@@ -57,11 +68,12 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  const { title, weight } = req.body;
+  const { title, weight, total } = req.body;
   await assertTitleFree(req.course._id, title, req.assignment._id);
-  if (weight !== undefined) await assertWeightWithinLimit(req.course._id, weight, req.assignment._id);
+  await assertTotalCoversMarks(req.assignment, total);
   const moved = req.assignment.set(req.body).isModified("dueDate");
-  await req.assignment.save().catch(duplicateTitleAs(titleTaken(title)));
+  const save = () => req.assignment.save().catch(duplicateTitleAs(titleTaken(title)));
+  await (weight !== undefined ? writeWithinWeightLimit(req.course._id, weight, req.assignment._id, save) : save());
   if (moved) await markLate(req.assignment);
   res.json(req.assignment);
 }
