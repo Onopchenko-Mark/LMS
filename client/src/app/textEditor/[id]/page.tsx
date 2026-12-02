@@ -6,12 +6,18 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import "quill/dist/quill.snow.css";
-import Quill, { Range as QuillRange, Delta } from "quill"; // Import Range as QuillRange and Delta
+import Quill, { Range as QuillRange } from "quill";
+import Delta from "quill-delta";
 import "./TextEditorStyling.css";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { CourseRole } from "@/schema/course.types";
 import { documentBackUrl } from "@/utils/courseRole";
+import { deltaBytes, imageRejection, MAX_DOCUMENT_BYTES, TOO_LARGE_FOR_IMAGE } from "@/utils/documentLimits";
+import { EDITOR_FORMATS } from "@/utils/editorFormats";
+import { OtClient } from "@/utils/otClient";
 
-const SAVE_INTERVAL = 1000;
+// Longest wait, when leaving, for edits the server has not acknowledged yet before disconnecting.
+const LEAVE_TIMEOUT = 2000;
 const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 
 // QUILL Editor Toolbar Options //
@@ -63,10 +69,15 @@ const TextEditorPage = () => {
   const loaded = useRef(false);
   // From load-document: the caller's role in the course, which decides where the back link goes
   const [role, setRole] = useState<CourseRole>();
+  // "connecting" until the first connect; "retrying" while socket.io-client retries after a failed
+  // or dropped connection; "online" while connected.
+  const [connection, setConnection] = useState<"connecting" | "online" | "retrying">("connecting");
+  // True while this connection is admitted to the document (from load-document to a disconnect).
+  const [editable, setEditable] = useState(false);
 
   const editorRef = useRef<HTMLDivElement | null>(null);
   const quillInstanceRef = useRef<Quill | null>(null);
-  const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const otRef = useRef<OtClient | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userCursors, setUserCursors] = useState<
@@ -112,21 +123,36 @@ const TextEditorPage = () => {
       transports: ["websocket"],
     });
 
-    // Request user info
-    socket.emit("request-user-info");
+    // Asked on every connect: a request sent while a first connection dropped would be lost.
+    socket.on("connect", () => {
+      setConnection("online");
+      socket.emit("request-user-info");
+    });
 
     // Refused by the server (not signed in) or dropped by it (signed out): no auto-reconnect follows.
+    // Otherwise (server unreachable, network lost) the client keeps retrying: say so.
     socket.on("connect_error", () => {
       if (!socket.active) window.location.href = "/login";
+      else setConnection("retrying");
     });
     socket.on("disconnect", (reason) => {
       if (reason === "io server disconnect") window.location.href = "/login";
+      else if (socket.active) setConnection("retrying");
     });
 
     setSocketConnection(socket);
     return () => {
-      socket.disconnect();
       setSocketConnection(null);
+      // Edits the server has not acknowledged yet get LEAVE_TIMEOUT to land before the disconnect.
+      const ot = otRef.current;
+      if (!ot?.inflight || !socket.connected) return void socket.disconnect();
+      const timer = setTimeout(() => socket.disconnect(), LEAVE_TIMEOUT);
+      ot.idle = () => {
+        clearTimeout(timer);
+        socket.disconnect();
+      };
+      // The editor's listeners go with it; keep transforming the pending edits past remote ones.
+      socket.on("receive-changes", ({ version, ops }) => ot.remote(version, new Delta(ops)));
     };
   }, []);
 
@@ -158,12 +184,35 @@ const TextEditorPage = () => {
       return;
     }
 
+    // Socket listeners this effect adds, removed again on cleanup.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const listeners: Array<[string, (...args: any[]) => void]> = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const listen = (event: string, fn: (...args: any[]) => void) => {
+      socketConnection.on(event, fn);
+      listeners.push([event, fn]);
+    };
     const join = () => socketConnection.emit("get-document", docId);
+    let closed = false;
     const initializeEditor = async () => {
       const Quill = (await import("quill")).default;
+      if (closed) return;
+      type Upload = (this: { quill: Quill }, range: QuillRange, files: File[]) => void;
+      const upload = (Quill.import("modules/uploader") as { DEFAULTS: { handler: Upload } }).DEFAULTS.handler;
       const quill = new Quill(editorRef.current!, {
         theme: "snow",
-        modules: { toolbar: EDITOR_TOOLBAR_OPTIONS },
+        formats: EDITOR_FORMATS,
+        modules: {
+          toolbar: EDITOR_TOOLBAR_OPTIONS,
+          // Toolbar, dropped and pasted image files: inlined as Quill does, within the size limits.
+          uploader: {
+            handler(this: { quill: Quill }, range: QuillRange, files: File[]) {
+              const problem = imageRejection(files.map((file) => file.size), deltaBytes(this.quill.getContents()));
+              if (problem) toast.error(problem);
+              else upload.call(this, range, files);
+            },
+          },
+        },
       });
 
       quill.disable();
@@ -171,46 +220,40 @@ const TextEditorPage = () => {
       quillInstanceRef.current = quill;
 
       isQuillInitialized.current = true; // Mark as initialized
+
+      // admitted: this connection got load-document, so the server takes this socket's events.
+      // Edits made before that wait in the OtClient and are rebased onto the copy the rejoin brings.
+      let admitted = false;
+      let ot: OtClient | null = null;
+      const send = (version: number, change: Delta) => {
+        if (admitted) socketConnection.emit("send-changes", { version, ops: change.ops }, (v: number) => ot?.ack(v));
+      };
       const emitCursorUpdate = (index: number) => {
-        socketConnection.emit("update-cursor", index, docId);
+        if (admitted) socketConnection.emit("update-cursor", index, docId);
       };
 
-      const selectionHandler = (range: QuillRange | null) => {
+      quill.on("selection-change", (range: QuillRange | null) => {
         const index = range?.index ?? 0;
         setCurrentUserCursorIndex(index); // Update your own cursor index
         emitCursorUpdate(index); // Still emit for others
-      };
+      });
 
-      const textHandler = (_delta: Delta, _old: Delta, source: string) => {
-        if (source === "user") {
-          const range = quillInstanceRef.current?.getSelection();
-          if (range) {
-            emitCursorUpdate(range.index);
-          }
+      // Each edit goes to the server right away; the server keeps and stores the document.
+      quill.on("text-change", (delta, oldContents, source) => {
+        if (source !== "user") return;
+        const addsImage = delta.ops.some((op) => typeof op.insert === "object" && op.insert !== null && "image" in op.insert);
+        if (addsImage && deltaBytes(quill.getContents()) > MAX_DOCUMENT_BYTES) {
+          // Images the uploader did not see (an HTML paste): undone and never sent.
+          quill.updateContents(delta.invert(oldContents), "silent");
+          return void toast.error(TOO_LARGE_FOR_IMAGE);
         }
-      };
-
-      quill.on("selection-change", selectionHandler);
-      quill.on("text-change", textHandler);
-
-      // Saved only after an edit (local or received), so a note's "last edited" time means what it says
-      // and a peer still saves edits whose author closed the tab before the next save tick
-      let dirty = false;
-      quill.on("text-change", (delta, _, source) => {
-        if (source === "user") {
-          dirty = true;
-          socketConnection.emit("send-changes", delta);
-
-          // sync cursor position on text changes
-          const range = quill.getSelection();
-          if (range) {
-            socketConnection.emit("update-cursor", range.index, docId);
-          }
-        }
+        ot?.local(new Delta(delta.ops));
+        const range = quill.getSelection();
+        if (range) emitCursorUpdate(range.index);
       });
 
       // receive-cursors handler
-      socketConnection.on("receive-cursors", (cursors) => {
+      listen("receive-cursors", (cursors) => {
         const filtered = cursors.filter(
           (c: { userId: string; username: string; cursorIndex: number }) =>
             c.userId !== userId
@@ -227,42 +270,50 @@ const TextEditorPage = () => {
         );
       });
 
-      socketConnection.on("receive-changes", (delta) => {
-        dirty = true;
-        quill.updateContents(delta);
+      listen("receive-changes", ({ version, ops }) => {
+        if (ot) quill.updateContents(ot.remote(version, new Delta(ops)), "api");
       });
 
-      // Document loading
-      socketConnection.once("load-document", (document) => {
+      // Shows the server copy, with this client's unacknowledged edits rebased onto it.
+      const sync = (data: { ops: Delta["ops"] }, version: number) => {
+        const range = quill.getSelection();
+        quill.setContents(ot!.reset(version, new Delta(data.ops)), "api");
+        if (range) quill.setSelection(Math.min(range.index, quill.getLength() - 1), 0, "silent");
+      };
+      listen("document-resync", ({ data, version }) => sync(data, version));
+
+      // The first open, and every rejoin after a reconnect.
+      listen("load-document", (document) => {
+        admitted = true;
+        if (ot) sync(document.data, document.version);
+        else {
+          ot = otRef.current = new OtClient(document.version, new Delta(document.data.ops), send);
+          quill.setContents(document.data, "api");
+        }
         loaded.current = true;
-        quill.setContents(document.data);
         quill.enable();
+        setEditable(true);
         setTitle(document.title);
         setRole(document.role);
+        emitCursorUpdate(quill.getSelection()?.index ?? 0);
+      });
 
-        // Send initial cursor position
-        const initialRange = quill.getSelection();
-        socketConnection.emit("update-cursor", initialRange?.index || 0, docId);
-
-        // Setup auto-save
-        saveIntervalRef.current = setInterval(() => {
-          if (!dirty) return;
-          dirty = false;
-          socketConnection.emit("save-document", quill.getContents());
-        }, SAVE_INTERVAL);
+      // Read-only until the server admits the next connection.
+      listen("disconnect", () => {
+        admitted = false;
+        quill.disable();
+        setEditable(false);
       });
 
       // Join now and again after every reconnect: a new server-side socket starts outside the document.
       join();
-      socketConnection.on("connect", join);
+      listen("connect", join);
 
       quill.root.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
           setTimeout(() => {
             const range = quill.getSelection();
-            if (range) {
-              socketConnection.emit("update-cursor", range.index, docId);
-            }
+            if (range) emitCursorUpdate(range.index);
           }, 0);
         }
       });
@@ -271,8 +322,8 @@ const TextEditorPage = () => {
     initializeEditor();
 
     return () => {
-      socketConnection.off("connect", join);
-      if (saveIntervalRef.current) clearInterval(saveIntervalRef.current);
+      closed = true;
+      listeners.forEach(([event, fn]) => socketConnection.off(event, fn));
       quillInstanceRef.current = null;
       isQuillInitialized.current = false;
     };
@@ -282,7 +333,7 @@ const TextEditorPage = () => {
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = event.target.value;
     setTitle(newTitle);
-    socketConnection?.emit("update-title", newTitle);
+    if (editable) socketConnection?.emit("update-title", newTitle);
   };
   // Reflect title changes in real time
   useEffect(() => {
@@ -490,37 +541,52 @@ const TextEditorPage = () => {
       </div>
     );
 
+  const ready = role !== undefined; // load-document has arrived
   return (
     <div className="max-w-full container documentEditor">
-      <div className="documentHeader">
-        {role && (
-          <Link href={documentBackUrl(docId, role)} className="label-sm text-lms-purple-600 hover:underline">
-            Back to the course
-          </Link>
-        )}
-        <input
-          type="text"
-          value={title}
-          onChange={handleTitleChange}
-          className="docTitle"
-        />{" "}
-        <div className="activeUsers">
-          <h3>Active Editors</h3>
-          <ul>
-            {activeUsers?.map((user) => (
-              <li
-                key={user.userId}
-                style={{ color: createColorForUser(user.username) }}
-              >
-                {user.username}
-              </li>
-            ))}
-          </ul>
+      {!ready && (
+        <LoadingSpinner
+          text={connection === "retrying" ? "Cannot connect to the server. Retrying..." : "Loading document..."}
+        />
+      )}
+      {ready && connection === "retrying" && (
+        <p role="status" className="label w-full bg-yellow-100 text-yellow-900 text-center py-2 print:hidden">
+          Connection lost. Reconnecting...
+        </p>
+      )}
+      {/* Mounted from the start (Quill needs editorRef), shown once the document is loaded */}
+      <div className={ready ? undefined : "hidden"}>
+        <div className="documentHeader">
+          {role && (
+            <Link href={documentBackUrl(docId, role)} className="label-sm text-lms-purple-600 hover:underline">
+              Back to the course
+            </Link>
+          )}
+          <input
+            type="text"
+            value={title}
+            onChange={handleTitleChange}
+            disabled={!editable}
+            className="docTitle"
+          />{" "}
+          <div className="activeUsers">
+            <h3>Active Editors</h3>
+            <ul>
+              {activeUsers?.map((user) => (
+                <li
+                  key={user.userId}
+                  style={{ color: createColorForUser(user.username) }}
+                >
+                  {user.username}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </div>
-      <div className="editor">
-        <div ref={editorRef}></div>
-        <div className="cursors-layer" ref={cursorsLayerRef}></div>
+        <div className="editor">
+          <div ref={editorRef}></div>
+          <div className="cursors-layer" ref={cursorsLayerRef}></div>
+        </div>
       </div>
     </div>
   );

@@ -8,6 +8,8 @@ const documentSchema = new Schema(
     course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
     title: String,
     data: Object,
+    // Count of accepted changes (features/documents/docState.js); missing means 0.
+    version: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
