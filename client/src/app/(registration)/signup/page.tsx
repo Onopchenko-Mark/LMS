@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
-import PasswordInput from "@/components/Inputs/PasswordInput";
 import Button from "@/components/Buttons/Button";
 import Link from "next/link";
 import Input from "@/components/Inputs/Input";
 import GoogleButton from "@/components/Buttons/GoogleButton";
+import useGoogleLogin from "@/hooks/useGoogleLogin";
 import { hasIntent } from "@/utils/signInIntent";
 
 export default function SignupForm() {
@@ -21,6 +21,7 @@ export default function SignupForm() {
 
   const router = useRouter();
   const { loading, signup, user } = useAuth();
+  const google = useGoogleLogin();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -29,27 +30,30 @@ export default function SignupForm() {
       toast.success("Account created successfully!");
   };
 
+  // Redirect once: the user is set again when it is completed after sign-in, by which time
+  // AuthProvider has already taken the pending intent.
   useEffect(() => {
-    if (user && !loading) {
+    if (user && !loading && !redirecting) {
       setRedirecting(true);
       // AuthProvider carries on with a pending intent instead.
       if (!hasIntent()) router.replace("/dashboard");
     }
-  }, [user, loading, router]);
+  }, [user, loading, redirecting, router]);
 
-  if (loading || redirecting) return <LoadingSpinner text="Loading..." />;
+  // Wait for the Google check too, so the button does not pop in and shift the form.
+  if (loading || redirecting || google === undefined) return <LoadingSpinner text="Loading..." />;
 
   return (
     <div className="w-full min-h-page grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"
-        className="text--sm text-lms-black-300 font-medium underline underline-offset-1"
+        className="text-sm text-lms-black-300 font-medium underline underline-offset-1"
       >
         {"< Home"}
       </Link>
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col items-center justify-center h-full gap-12 w-[80vw] sm:w-80 lg:w-[20vw]"
+        className="flex flex-col items-center justify-center h-full gap-12 w-[80vw] sm:w-80"
       >
         <h3 className="w-full text-left">Create account</h3>
         <div className="flex flex-col gap-6 w-full">
@@ -71,11 +75,13 @@ export default function SignupForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <PasswordInput
+          <Input
+            type="password"
             name="password"
             label="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
           />
         </div>
 
@@ -86,7 +92,7 @@ export default function SignupForm() {
             text={"Sign Up"}
             appearance={"normal"}
           />
-          <GoogleButton />
+          {google && <GoogleButton />}
         </div>
       </form>
       <p className="text-sm text-lms-black-300">

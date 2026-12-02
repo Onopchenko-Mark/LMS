@@ -1,19 +1,6 @@
-"use client";
-import { useEffect, useState } from "react";
-import api from "@/utils/axiosInstance";
-
+// Shown only when the server offers Google sign-in (see useGoogleLogin).
 // Google's branding rules fix these colours: white fill, #747775 border, #1f1f1f text, the four-colour "G".
 const GoogleButton = () => {
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    api
-      .get<{ google: boolean }>("/auth/providers")
-      .then((res) => setEnabled(res.data.google))
-      .catch(() => setEnabled(false));
-  }, []);
-
-  if (!enabled) return null;
   return (
     <a
       href={`${process.env.NEXT_PUBLIC_SERVER_URL}/api/auth/google`}

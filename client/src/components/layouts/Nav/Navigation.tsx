@@ -1,14 +1,10 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
-import { AxiosError } from "axios";
-import toast from "react-hot-toast";
-import { useAuth } from "@/context/AuthContext";
-import api from "@/utils/axiosInstance";
-import handleAxiosError from "@/utils/handleAxiosError";
+import { PUBLIC_PATHS, useAuth } from "@/context/AuthContext";
 import ProfileModal from "./ProfileModal";
 
 // The site pages. `also` is a route outside the page's own URL that belongs to the same section.
@@ -24,32 +20,15 @@ const focusRing =
 
 // The bar across the top of every page: the wordmark, the site pages and the profile.
 // On small screens the pages move to a second row that scrolls sideways.
+// Its height is mirrored by --nav-h in globals.css (data-nav-pages marks the second row).
 const Navigation = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [profilePicture, setProfilePicture] = useState<string | null>(null);
-  const [username, setUsername] = useState<string>("");
   const pathname = usePathname();
-  const { user, logout } = useAuth();
-
-  const fetchUserProfile = async () => {
-    try {
-      const response = await api.get("/session");
-      if (response.data && response.data.user) {
-        setProfilePicture(response.data.user.profilePicture || null);
-        setUsername(response.data.user.username);
-      }
-    } catch (error) {
-      if (error instanceof AxiosError) handleAxiosError(error);
-      else toast.error("Failed to load profile information.");
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      setUsername(user.username); // shown at once, then replaced by the latest profile
-      fetchUserProfile();
-    }
-  }, [user]);
+  const { user, loading, logout, refreshUser } = useAuth();
+  const username = user?.username ?? "";
+  const profilePicture = user?.profilePicture ?? null;
+  // The session is not known yet (first load or refresh): show neither the pages nor the sign-in links.
+  const checking = loading && !user;
 
   const handleLogOut = () => {
     logout();
@@ -71,6 +50,7 @@ const Navigation = () => {
           <>
             <nav
               aria-label="Main"
+              data-nav-pages
               className="no-scrollbar order-last -mx-3 flex w-[calc(100%+1.5rem)] overflow-x-auto md:order-none md:mx-0 md:w-auto md:self-stretch"
             >
               {PAGES.map(({ label, url, also }) => {
@@ -109,6 +89,16 @@ const Navigation = () => {
               <Settings size={16} className="shrink-0" />
             </button>
           </>
+        ) : checking ? (
+          <>
+            {/* A private page is most likely signed in: keep the row of pages it will show on small screens */}
+            {!PUBLIC_PATHS.includes(pathname) && (
+              <div aria-hidden="true" data-nav-pages data-testid="nav-pages-placeholder" className="order-last h-11 w-full md:hidden" />
+            )}
+            <span aria-hidden="true" data-testid="nav-avatar-placeholder" className="ml-auto flex h-10 items-center pl-1 pr-3">
+              <span className="h-8 w-8 rounded-full bg-white ring-1 ring-lms-black-100/30" />
+            </span>
+          </>
         ) : (
           <nav aria-label="Account" className="ml-auto flex items-center gap-2">
             <Link
@@ -131,7 +121,7 @@ const Navigation = () => {
         <ProfileModal
           handleLogout={handleLogOut}
           setIsProfileOpen={setIsProfileOpen}
-          refreshUserProfile={fetchUserProfile}
+          refreshUserProfile={refreshUser}
         />
       )}
     </header>

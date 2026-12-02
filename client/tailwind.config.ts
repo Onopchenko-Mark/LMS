@@ -1,5 +1,8 @@
 import type { Config } from "tailwindcss";
 
+// A palette color from its channel variable in globals.css, so opacity modifiers (/25) work
+const ch = (name: string) => `rgb(var(--${name}-rgb) / <alpha-value>)`;
+
 export default {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -27,15 +30,15 @@ export default {
         background: "var(--background)",
         foreground: "var(--foreground)",
         lms: {
-          white: "var(--white)",
-          purple: { 500: "var(--purple-500)", 600: "var(--purple-600)" },
+          white: ch("white"),
+          purple: { 500: ch("purple-500"), 600: ch("purple-600") },
           black: {
-            600: "var(--black-600)",
-            500: "var(--black-500)",
-            400: "var(--black-400)",
-            300: "var(--black-300)",
-            200: "var(--black-200)",
-            100: "var(--black-100)",
+            600: ch("black-600"),
+            500: ch("black-500"),
+            400: ch("black-400"),
+            300: ch("black-300"),
+            200: ch("black-200"),
+            100: ch("black-100"),
           },
           green: "#2FB359",
         },

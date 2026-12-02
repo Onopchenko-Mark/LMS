@@ -3,5 +3,5 @@ export type User = {
   email?: string; // omitted in member lists sent to demo viewers
   about: string;
   _id: string;
-  // image: string;
+  profilePicture?: string | null;
 };

@@ -113,7 +113,9 @@ export default function Privacy() {
           CourseNest sets one cookie: a session cookie that keeps you signed in (and holds the Google
           sign-in check while it happens). It is strictly necessary, is not used for tracking and expires
           after one day. While you take a quiz, your answers are also kept in your browser&apos;s session
-          storage so a reload does not lose them.
+          storage so a reload does not lose them. Your browser&apos;s local storage also keeps the time this
+          browser was last confirmed signed in, only to show the right page while CourseNest loads; it
+          holds no personal data and is removed when you sign out.
         </p>
 
         <h2 className={h2}>How long data is kept and how to delete it</h2>
