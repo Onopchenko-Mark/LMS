@@ -29,6 +29,13 @@ describe("LandingPage", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("keeps the redirect spinner hidden behind CSS for a browser that was signed in", () => {
+    signedIn(null);
+    const { container } = render(<LandingPage />);
+    expect(screen.getByRole("heading", { level: 1 }).closest(".landing-content")).not.toBeNull();
+    expect(container.querySelector(".landing-checking")).toHaveTextContent("Opening your dashboard...");
+  });
+
   it("tells an empty catalogue apart from a search with no match", () => {
     signedIn(null);
     (useLoadCourses as jest.Mock).mockReturnValue({ courses: [{ _id: "c1", title: "Intro" }], loadingCourses: false });
@@ -52,8 +59,9 @@ describe("LandingPage", () => {
 
   it("sends a signed-in user to the dashboard", () => {
     signedIn({ _id: "u1", username: "ann" });
-    render(<LandingPage />);
+    const { container } = render(<LandingPage />);
     expect(replace).toHaveBeenCalledWith("/dashboard");
+    expect(container.querySelector(".landing-content")).toBeNull();
   });
 });
 

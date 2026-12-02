@@ -3,18 +3,27 @@
 @tailwind utilities;
 
 :root {
-  /* COLORS (also used in tsconfig)*/
-  --white: #f0f4f8;
+  /* COLORS: *-rgb hold space-separated channels for Tailwind <alpha-value>
+     (see tailwind.config.ts); the plain names are the usable colors */
+  --white-rgb: 240 244 248; /* #f0f4f8 */
+  --purple-500-rgb: 104 112 192; /* #6870c0 */
+  --purple-600-rgb: 86 93 161; /* #565da1 */
+  --black-100-rgb: 140 146 167; /* #8c92a7 */
+  --black-200-rgb: 96 108 151; /* #606c97 */
+  --black-300-rgb: 50 58 96; /* #323a60 */
+  --black-400-rgb: 44 51 87; /* #2c3357 */
+  --black-500-rgb: 28 35 69; /* #1c2345 */
+  --black-600-rgb: 18 22 46; /* #12162e */
 
-  --purple-500: #6870c0;
-  --purple-600: #565da1;
-
-  --black-100: #8c92a7;
-  --black-200: #606c97;
-  --black-300: #323a60;
-  --black-400: #2c3357;
-  --black-500: #1c2345;
-  --black-600: #12162e;
+  --white: rgb(var(--white-rgb));
+  --purple-500: rgb(var(--purple-500-rgb));
+  --purple-600: rgb(var(--purple-600-rgb));
+  --black-100: rgb(var(--black-100-rgb));
+  --black-200: rgb(var(--black-200-rgb));
+  --black-300: rgb(var(--black-300-rgb));
+  --black-400: rgb(var(--black-400-rgb));
+  --black-500: rgb(var(--black-500-rgb));
+  --black-600: rgb(var(--black-600-rgb));
   --success-green: #2fb359;
 
   /* DROP SHADOWS */
@@ -26,13 +35,14 @@
   /* Side gutter that also caps the content at 88rem and centers it */
   --page-gutter: max(clamp(1rem, 4vw, 2.5rem), calc((100% - 88rem) / 2));
   --padding-page: clamp(1.5rem, 4vw, 2.5rem) var(--page-gutter) 5rem;
-  /* Height of the site navigation: two rows on small screens, one from md up */
-  --nav-h: 6.25rem;
+  /* Height of the site navigation, its 1px bottom border included:
+     one row, plus the row of pages on small screens when it is shown */
+  --nav-h: calc(3.5rem + 1px);
 }
 
-@media (min-width: 768px) {
-  :root {
-    --nav-h: 3.5rem;
+@media (max-width: 767.98px) {
+  :root:has(#navigation [data-nav-pages]) {
+    --nav-h: calc(6.25rem + 1px);
   }
 }
 
@@ -92,4 +102,16 @@ h3 {
 /* Keep the page width the same whether or not a page is tall enough to scroll */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Landing page: a browser that was signed in shows the redirect spinner, not the signed-out
+   content, until the session check answers (src/utils/sessionHint.ts) */
+.landing-checking {
+  display: none;
+}
+html[data-session] .landing-content {
+  display: none;
+}
+html[data-session] .landing-checking {
+  display: flex;
 }

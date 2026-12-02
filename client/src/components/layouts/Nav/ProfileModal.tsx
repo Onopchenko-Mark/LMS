@@ -39,7 +39,7 @@ const ProfileModal = ({
       });
       toast.success("Profile updated successfully!");
       setIsProfileOpen(false);
-      await refreshUserProfile(); // Refresh the user profile after updating
+      await refreshUserProfile(); // Reload the signed-in user everywhere it is shown
     } catch (error) {
       handleAxiosError(error);
     }
@@ -101,17 +101,11 @@ const ProfileModal = ({
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setProfilePictureFile(file);
-      setProfilePicturePreview(URL.createObjectURL(file)); // For preview
-    } else {
-      setProfilePictureFile(null);
-      setProfilePicturePreview(
-        currentUserProfile?.profilePicture
-          ? `/profile-images/${currentUserProfile.profilePicture}`
-          : null
-      );
-    }
+    // Free the object URL of an earlier choice before replacing it.
+    if (profilePicturePreview?.startsWith("blob:")) URL.revokeObjectURL(profilePicturePreview);
+    setProfilePictureFile(file ?? null);
+    // No file: back to the saved picture, which /session sends as a data URL.
+    setProfilePicturePreview(file ? URL.createObjectURL(file) : currentUserProfile?.profilePicture ?? null);
   };
 
   // Google-only accounts set a first password without a current one.

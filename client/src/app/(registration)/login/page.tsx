@@ -10,6 +10,7 @@ import Input from "@/components/Inputs/Input";
 import handleAxiosError from "@/utils/handleAxiosError";
 import toast from "react-hot-toast";
 import GoogleButton from "@/components/Buttons/GoogleButton";
+import useGoogleLogin from "@/hooks/useGoogleLogin";
 import { hasIntent } from "@/utils/signInIntent";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/constants/demo";
 
@@ -23,6 +24,7 @@ export default function LoginPage() {
 
   const router = useRouter();
   const { user, loading, login } = useAuth();
+  const google = useGoogleLogin();
 
   const signIn = async (email: string, password: string) => {
     try {
@@ -48,28 +50,31 @@ export default function LoginPage() {
     setGoogleFailed(new URLSearchParams(window.location.search).get("error") === "google");
   }, []);
 
+  // Redirect once: the user is set again when it is completed after sign-in, by which time
+  // AuthProvider has already taken the pending intent.
   useEffect(() => {
-    if (user && !loading) {
+    if (user && !loading && !redirecting) {
       setRedirecting(true);
       // AuthProvider carries on with a pending intent instead.
       if (!hasIntent()) router.replace("/dashboard");
     }
-  }, [user, loading, router]);
+  }, [user, loading, redirecting, router]);
 
-  if (loading || redirecting) return <LoadingSpinner text="Loading..." />;
+  // Wait for the Google check too, so the button does not pop in and shift the form.
+  if (loading || redirecting || google === undefined) return <LoadingSpinner text="Loading..." />;
 
   return (
     <div className="w-full min-h-page grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"
-        className="text--sm text-lms-black-300 font-medium underline underline-offset-1"
+        className="text-sm text-lms-black-300 font-medium underline underline-offset-1"
       >
         {"< Home"}
       </Link>
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col items-center justify-center h-full gap-12 w-[80vw] sm:w-80 lg:w-[20vw]"
+        className="flex flex-col items-center justify-center h-full gap-12 w-[80vw] sm:w-80"
         data-testid="login-form"
       >
         <h3 className="w-full text-left">Welcome Back!</h3>
@@ -106,7 +111,7 @@ export default function LoginPage() {
             text={"Log In"}
             appearance={"normal"}
           />
-          <GoogleButton />
+          {google && <GoogleButton />}
         </div>
       </form>
       <p className="text-sm text-lms-black-300">
@@ -116,7 +121,7 @@ export default function LoginPage() {
         </Link>
       </p>
       {process.env.NEXT_PUBLIC_DEMO === "true" && (
-        <section aria-label="Try the demo" className="flex flex-col gap-2 w-[80vw] sm:w-80 lg:w-[20vw]">
+        <section aria-label="Try the demo" className="flex flex-col gap-2 w-[80vw] sm:w-80">
           <h4 className="label-bold">Try the demo</h4>
           <div className="flex gap-2">
             {DEMO_ACCOUNTS.map(({ role, email }) => (
