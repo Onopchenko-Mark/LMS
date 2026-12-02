@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import { useState } from "react";
 import FileView from "@/components/Files/FileView";
 import getFileIcon from "@/utils/getFileIcon";
+import ConfirmDeleteModal from "@/components/layouts/ConfirmDeleteModal";
 
 type ModuleFileProps = {
   file: File;
@@ -19,6 +20,7 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
   const { course, role, fetchCourse } = useCourseContext();
   const { filename, contentType } = file;
   const [isViewing, setIsViewing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const FileIcon = getFileIcon(contentType);
 
   const handleViewFile = async () => {
@@ -43,11 +45,22 @@ const ModuleFile = ({ file, module }: ModuleFileProps) => {
   return (
     <>
       {isViewing && <FileView file={file} setIsViewing={setIsViewing} />}
+      {confirming && (
+        <ConfirmDeleteModal
+          title="Delete File?"
+          confirmText="Delete File"
+          onConfirm={handleDeleteFile}
+          closeModal={() => setConfirming(false)}
+        >
+          Are you sure you want to delete the file <span className="label-bold">{filename}</span> from the module{" "}
+          <span className="label-bold">{module.title}</span>?
+        </ConfirmDeleteModal>
+      )}
       <ModuleMaterial
         title={filename}
         Icon={FileIcon}
         handleClick={handleViewFile}
-        handleDelete={role === "instructor" ? handleDeleteFile : undefined}
+        handleDelete={role === "instructor" ? () => setConfirming(true) : undefined}
       />
     </>
   );

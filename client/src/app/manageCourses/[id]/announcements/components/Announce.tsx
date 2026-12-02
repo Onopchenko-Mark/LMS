@@ -8,6 +8,7 @@ import { Dispatch, SetStateAction, useState } from "react";
 import toast from "react-hot-toast";
 import { useCourseContext } from "@/context/CourseContext";
 import { useParams } from "next/navigation";
+import ConfirmDeleteModal from "@/components/layouts/ConfirmDeleteModal";
 
 type AnnounceProps = {
   announcement: Announcement;
@@ -21,6 +22,7 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
 
   // Chevron
   const [chevronDown, setChevronDown] = useState<boolean>(false);
+  const [confirmingDelete, setConfirmingDelete] = useState<boolean>(false);
 
   const toggleChevron = () => {
     setChevronDown(!chevronDown);
@@ -28,7 +30,7 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
 
   const { fetchCourse } = useCourseContext();
 
-  // Delete
+  // Delete, once confirmed
   const handleDelete = async () => {
     try {
       await api.delete(`announcements/${_id}`);
@@ -43,6 +45,16 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
 
   return (
     <>
+      {confirmingDelete && (
+        <ConfirmDeleteModal
+          title="Delete announcement?"
+          confirmText="Delete"
+          onConfirm={handleDelete}
+          closeModal={() => setConfirmingDelete(false)}
+        >
+          Are you sure you want to delete the announcement <span className="label-bold">{title}</span>?
+        </ConfirmDeleteModal>
+      )}
       <div className="flex flex-col h-fit w-full gap-0 relative">
         <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
           {/* TITLE */}
@@ -76,8 +88,8 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
             <div className="flex gap-4 justify-end">
               <Button
                 text={"Delete"}
-                appearance={"normal"}
-                onClick={handleDelete}
+                appearance={"hollow"}
+                onClick={() => setConfirmingDelete(true)}
               />
               <Button
                 text={"Edit"}
