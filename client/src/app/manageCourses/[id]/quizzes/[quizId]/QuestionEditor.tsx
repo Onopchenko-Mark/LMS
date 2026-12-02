@@ -63,8 +63,8 @@ const QuestionEditor = ({ url, saved, lock, onSaved }: QuestionEditorProps) => {
               <div className="flex justify-between items-center gap-4">
                 <span className="label-sm text-lms-purple-500">Question {i + 1}</span>
                 <div className="flex gap-2">
-                  <IconButton icon="up" ariaLabel="Move up" onClick={() => setQuestions(move(questions, i, i - 1))} />
-                  <IconButton icon="down" ariaLabel="Move down" onClick={() => setQuestions(move(questions, i, i + 1))} />
+                  <IconButton icon="up" ariaLabel="Move up" disabled={i === 0} onClick={() => setQuestions(move(questions, i, i - 1))} />
+                  <IconButton icon="down" ariaLabel="Move down" disabled={i === questions.length - 1} onClick={() => setQuestions(move(questions, i, i + 1))} />
                   <IconButton icon="trash" ariaLabel="Remove question" onClick={() => setQuestions(questions.filter((_, k) => k !== i))} />
                 </div>
               </div>
@@ -98,7 +98,7 @@ const QuestionEditor = ({ url, saved, lock, onSaved }: QuestionEditorProps) => {
                 type="number"
                 label="Points"
                 min={0}
-                step="any"
+                step={0.01}
                 value={Number.isNaN(q.points) ? "" : q.points}
                 onChange={(e) => update(i, { points: e.target.value === "" ? NaN : Number(e.target.value) })}
               />

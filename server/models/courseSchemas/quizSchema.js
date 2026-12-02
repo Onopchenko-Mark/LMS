@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
+// Points to 2 decimals, float noise removed: 0.1 + 0.2 -> 0.3.
+export const roundPoints = (n) => Math.round(n * 100) / 100;
+
 // Multiple choice, one correct option per question.
 const questionSchema = new Schema({
   prompt: { type: String, required: true },
@@ -20,12 +23,13 @@ const quizSchema = new Schema(
     released: { type: Boolean, default: false }, // students see answers and scores once released or past due
     questions: [questionSchema],
     total: { type: Number }, // sum of the questions' points, kept by the hook below
+    locked: { type: Boolean, default: false }, // set by the first start; the questions are fixed once true
   },
   { timestamps: true }
 );
 
 quizSchema.pre("validate", function (next) {
-  this.total = this.questions.reduce((sum, q) => sum + q.points, 0);
+  this.total = roundPoints(this.questions.reduce((sum, q) => sum + q.points, 0));
   next();
 });
 

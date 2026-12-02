@@ -29,14 +29,17 @@ const QuizDetailsModal = ({ closeModal, quiz, onSaved }: QuizDetailsModalProps) 
     timeLimit: quiz?.timeLimit ? String(quiz.timeLimit) : "",
   });
   const [saving, setSaving] = useState(false);
+  const dueChanged = form.dueDate !== toLocalInput(quiz?.dueDate);
   const set = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const save = async () => {
     if (!course) return;
+    const { dueDate, ...rest } = form;
     const body = {
-      ...form,
-      dueDate: toDueIso(form.dueDate),
+      ...rest,
+      // The due date only when changed: the input drops seconds.
+      ...(dueChanged && { dueDate: toDueIso(dueDate) }),
       weight: Number(form.weight),
       timeLimit: form.timeLimit ? Number(form.timeLimit) : null,
     };

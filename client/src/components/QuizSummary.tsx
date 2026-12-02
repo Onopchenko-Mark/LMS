@@ -1,6 +1,6 @@
 import Quiz from "@/schema/quiz.types";
 import { dueLabel } from "@/utils/dueDate";
-import { plural } from "@/utils/quiz";
+import { plural, roundPoints } from "@/utils/quiz";
 
 type QuizSummaryProps = { quiz: Quiz; action?: React.ReactNode; children?: React.ReactNode };
 
@@ -17,7 +17,7 @@ const QuizSummary = ({ quiz, action, children }: QuizSummaryProps) => (
       <dt className="font-semibold text-lms-purple-500">Time limit</dt>
       <dd>{quiz.timeLimit ? plural(quiz.timeLimit, "minute") : "None"}</dd>
       <dt className="font-semibold text-lms-purple-500">Points</dt>
-      <dd>{quiz.total}</dd>
+      <dd>{roundPoints(quiz.total)}</dd>
       <dt className="font-semibold text-lms-purple-500">Weight</dt>
       <dd>{quiz.weight}% of the final grade</dd>
     </dl>

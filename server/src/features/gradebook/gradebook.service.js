@@ -1,6 +1,6 @@
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
-import { QuizAttemptModel, QuizModel, answersVisible } from "../../../models/courseSchemas/quizSchema.js";
+import { QuizAttemptModel, QuizModel, answersVisible, roundPoints } from "../../../models/courseSchemas/quizSchema.js";
 import { UserModel, USER_STAFF } from "../../../models/userSchema.js";
 import { getCourseRole } from "../../lib/courseRole.js";
 
@@ -116,11 +116,11 @@ const csvField = (value) => {
   return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };
 const LABELS = { submitted: "Ungraded", missing: "Missing", open: "" };
-const cellText = ({ status, mark, late }) => `${status === "graded" ? mark : LABELS[status]}${late ? " (late)" : ""}`;
+const cellText = ({ status, mark, late }) => `${status === "graded" ? roundPoints(mark) : LABELS[status]}${late ? " (late)" : ""}`;
 const fixed = (n) => (n === null ? "" : n.toFixed(2));
 
 export function toCsv({ items, students }) {
-  const header = ["Student", "Email", "Status", ...items.map((i) => `${i.title} (/${i.total}, ${i.weight}%)`),
+  const header = ["Student", "Email", "Status", ...items.map((i) => `${i.title} (/${roundPoints(i.total)}, ${i.weight}%)`),
     "Current grade %", "Final so far /100", "Student view: current grade %", "Student view: final so far /100"];
   const rows = students.map((s) => [s.username, s.email ?? "", s.withdrawn ? "Withdrawn" : "Enrolled", ...s.cells.map(cellText),
     fixed(s.totals.currentGrade), fixed(s.totals.finalSoFar), fixed(s.studentTotals.currentGrade), fixed(s.studentTotals.finalSoFar)]);

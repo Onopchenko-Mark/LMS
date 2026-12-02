@@ -113,6 +113,7 @@ describe("quizzes feature", () => {
         [{ questions: [{ ...q, options: ["1", "2", "3", "4", "5", "6", "7"] }] }, "A question needs 2 to 6 options."],
         [{ questions: [{ ...q, correct: 3 }] }, "The correct option must be one of the options."],
         [{ questions: [{ ...q, points: 0 }] }, "Points must be greater than 0."],
+        [{ questions: [{ ...q, points: 0.333 }] }, "Points can have at most 2 decimal places."],
         [{ dueDate: "soon" }, "Invalid due date"],
         [{ timeLimit: 0 }, "The time limit must be at least 1 minute."],
         [{ weight: 101 }, "Weight must be between 0 and 100."],
@@ -188,6 +189,8 @@ describe("quizzes feature", () => {
       expect(new Date(started.startedAt).getTime()).to.be.closeTo(Date.now(), 5000);
       expect((await start("alice", f.quizId, 409)).message).to.equal("You have already started this quiz.");
       expect((await ok(call("alice", "GET", ONE))).questions.some((q) => "correct" in q)).to.equal(false);
+      // The attempt carries the server's clock so the countdown can run on it.
+      expect(new Date((await ok(call("alice", "GET", `${ONE}/attempt`))).serverNow).getTime()).to.be.closeTo(Date.now(), 5000);
     });
 
     it("once started the questions are locked; the rest stays editable", async () => {
@@ -273,6 +276,93 @@ describe("quizzes feature", () => {
       expect(mine.totals).to.deep.equal({ currentGrade: 40, finalSoFar: 8 });
       const bob = await ok(call("bob", "GET", "/api/courses/:courseId/grades/me"));
       expect(bob.items.find((i) => i._id === f.pastId)).to.include({ status: "graded", mark: 3, late: true }); // past due: visible
+    });
+  });
+
+  // Fresh weight-0 quizzes, deleted afterwards so the course keeps only the quizzes above.
+  describe("races, due dates and fractional points", () => {
+    const made = [];
+    const fresh = async (body = {}) => {
+      const quiz = await createQuiz({ title: "qz_fresh", weight: 0, timeLimit: null, ...body });
+      made.push(quiz._id);
+      return quiz;
+    };
+    const patchQuestions = (quizId, questions = [{ ...QUESTIONS[0], prompt: "qz_new" }]) =>
+      call("instructor", "PATCH", at(quizId)).send({ questions });
+    const LOCKED = "The questions cannot change once a student has started the quiz.";
+    after(async () => {
+      for (const id of made) await ok(call("instructor", "DELETE", at(id)));
+    });
+
+    it("start locks the quiz; the questions stay fixed while the rest stays editable", async () => {
+      const { _id } = await fresh();
+      await start("bob", _id);
+      expect((await QuizModel.findById(_id)).locked).to.equal(true);
+      expect((await ok(patchQuestions(_id), 409)).message).to.equal(LOCKED);
+      await ok(call("instructor", "PATCH", at(_id)).send({ title: "qz_fresh2" }));
+    });
+
+    it("a locked quiz rejects question changes even without attempts; an attempt without the flag does too", async () => {
+      const locked = await fresh();
+      await QuizModel.updateOne({ _id: locked._id }, { locked: true });
+      expect((await ok(patchQuestions(locked._id), 409)).message).to.equal(LOCKED);
+      expect((await QuizModel.findById(locked._id)).questions.map((q) => q.prompt)).to.deep.equal(["qz_q1", "qz_q2"]);
+      const legacy = await fresh();
+      await QuizAttemptModel.create({ quiz: legacy._id, course: f.courseId, student: f.carol.id, startedAt: new Date() });
+      expect((await ok(patchQuestions(legacy._id), 409)).message).to.equal(LOCKED);
+    });
+
+    it("start returns the stored questions, and a concurrent edit never leaves them different", async () => {
+      const { _id } = await fresh();
+      await ok(patchQuestions(_id));
+      expect((await start("bob", _id)).questions.map((q) => q.prompt)).to.deep.equal(["qz_new"]);
+      for (let round = 0; round < 10; round++) {
+        const quiz = await fresh();
+        const [edit, started] = await Promise.all([patchQuestions(quiz._id), call("bob", "POST", at(quiz._id, "/start"))]);
+        expect(started.status, started.text).to.equal(201);
+        const stored = (await QuizModel.findById(quiz._id)).questions.map((q) => q.prompt);
+        expect([200, 409], edit.text).to.include(edit.status);
+        expect(stored).to.deep.equal(edit.status === 409 ? ["qz_q1", "qz_q2"] : ["qz_new"]);
+        expect(started.body.questions.map((q) => q.prompt)).to.deep.equal(stored);
+      }
+    });
+
+    it("a PATCH without dueDate keeps the due date and the late flags", async () => {
+      const { _id, dueDate } = await fresh({ dueDate: "2099-12-10" });
+      expect(dueDate).to.equal("2099-12-11T11:59:59.999Z");
+      await start("bob", _id);
+      await submit("bob", [1, 0], _id);
+      await QuizAttemptModel.updateOne({ quiz: _id }, { late: true });
+      expect((await ok(call("instructor", "PATCH", at(_id)).send({ description: "x" }))).dueDate).to.equal(dueDate);
+      expect((await QuizAttemptModel.findOne({ quiz: _id })).late).to.equal(true);
+    });
+
+    it("a due date moved during submit decides the attempt's late flag", async () => {
+      const { _id } = await fresh({ dueDate: inDays(-1) });
+      await start("dave", _id);
+      const original = QuizAttemptModel.findOneAndUpdate;
+      QuizAttemptModel.findOneAndUpdate = async function (...args) {
+        delete QuizAttemptModel.findOneAndUpdate; // only the submit's own write is held up
+        await ok(call("instructor", "PATCH", at(_id)).send({ dueDate: inDays(1) }));
+        return original.apply(this, args);
+      };
+      try {
+        expect((await submit("dave", [1, 0], _id)).late).to.equal(false);
+      } finally {
+        delete QuizAttemptModel.findOneAndUpdate;
+      }
+      expect((await QuizAttemptModel.findOne({ quiz: _id, student: f.dave.id })).late).to.equal(false);
+    });
+
+    it("sums of fractional points are rounded to 2 decimals", async () => {
+      const points = (...list) => list.map((p, i) => ({ prompt: `qz_p${i}`, options: ["a", "b"], correct: 0, points: p }));
+      const { _id, total } = await fresh({ questions: points(0.1, 0.2) });
+      expect(total).to.equal(0.3);
+      expect((await ok(patchQuestions(_id, points(0.7, 0.2, 0.1)))).total).to.equal(1);
+      await ok(patchQuestions(_id, points(0.1, 0.2)));
+      await start("dave", _id);
+      await submit("dave", [0, 0], _id);
+      expect((await QuizAttemptModel.findOne({ quiz: _id, student: f.dave.id })).score).to.equal(0.3);
     });
   });
 

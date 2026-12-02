@@ -22,6 +22,7 @@ export type QuizAttempt = {
   late: boolean;
   score?: number;
   results?: boolean[];
+  serverNow?: string; // GET .../attempt only: the server's clock when it answered
 };
 
 // GET .../attempts (staff): every attempt with its student.
