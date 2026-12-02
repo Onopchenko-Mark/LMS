@@ -39,6 +39,17 @@ describe("LandingPage", () => {
     expect(screen.getByText('No public courses match "zzz"')).toBeInTheDocument();
   });
 
+  it("shows a failed load as an error with a retry, not as an empty catalogue", () => {
+    signedIn(null);
+    const refetch = jest.fn();
+    (useLoadCourses as jest.Mock).mockReturnValue({ courses: [], loadingCourses: false, failed: true, refetch });
+    render(<LandingPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load public courses.");
+    expect(screen.queryByText("No public courses yet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("sends a signed-in user to the dashboard", () => {
     signedIn({ _id: "u1", username: "ann" });
     render(<LandingPage />);

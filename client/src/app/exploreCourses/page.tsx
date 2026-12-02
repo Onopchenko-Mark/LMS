@@ -10,11 +10,12 @@ import Button from "@/components/Buttons/Button";
 import LinkButton from "@/components/Buttons/LinkButton";
 import Link from "next/link";
 import EmptyState, { emptyLink } from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
 
 const ExplorePage = () => {
   const [search, setSearch] = useState<string>("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
-  const { courses, loadingCourses } = useLoadCourses({ coursesType: "public" });
+  const { courses, loadingCourses, failed, refetch } = useLoadCourses({ coursesType: "public" });
 
   // TODO: replace with skeleton loading
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
@@ -37,7 +38,9 @@ const ExplorePage = () => {
         />
       </header>
 
-      {!all.length ? (
+      {failed ? (
+        <LoadError text="Could not load courses." onRetry={refetch} className="max-w-2xl" />
+      ) : !all.length ? (
         <EmptyState
           art="nest"
           className="max-w-2xl"

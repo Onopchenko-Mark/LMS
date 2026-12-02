@@ -12,6 +12,7 @@ import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table, { Column } from "@/components/Table";
 import WeightChart from "./WeightChart";
 import EmptyState from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
 
 const Mark = ({ cell, total }: { cell: GradeCell; total: number }) => (
   <span className="flex gap-2 items-baseline whitespace-nowrap">
@@ -39,18 +40,28 @@ const Total = ({ row, format, pick }: { row: GradebookRow; format: (value: numbe
 const GradebookPage = () => {
   const courseId = useCourseContext().course?._id;
   const [book, setBook] = useState<Gradebook | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!courseId) return;
+    let ignore = false;
+    setBook(null);
+    setFailed(false);
     api
       .get<Gradebook>(`/courses/${courseId}/gradebook`)
-      .then(({ data }) => setBook(data))
+      .then(({ data }) => !ignore && setBook(data))
       .catch((error) => {
+        if (ignore) return;
         handleAxiosError(error);
-        setBook({ items: [], students: [] });
+        setFailed(true);
       });
-  }, [courseId]);
+    return () => {
+      ignore = true;
+    };
+  }, [courseId, attempt]);
 
+  if (failed) return <LoadError text="Could not load the gradebook." onRetry={() => setAttempt((n) => n + 1)} />;
   if (!book)
     return <LoadingSpinner text="Loading gradebook..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 

@@ -11,6 +11,7 @@ import DeadlineList from "@/components/DeadlineList";
 import { emptyLink, NestArt } from "@/components/EmptyState";
 import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import LoadError from "@/components/LoadError";
 
 const ROLES = { student: "Student", ta: "TA", instructor: "Instructor" };
 const spinner = "w-full flex items-center justify-center flex-col gap-4 py-8";
@@ -18,12 +19,13 @@ const spinner = "w-full flex items-center justify-center flex-col gap-4 py-8";
 // The signed-in home: upcoming deadlines across the courses the user takes, and all their courses.
 // With no courses yet it is a way in instead: where to find one, and a few that are open to join.
 const Dashboard = ({ username }: { username: string }) => {
-  const deadlines = useDeadlines();
+  const { deadlines, failed: deadlinesFailed, retry } = useDeadlines();
   const enrolled = useLoadCourses({ coursesType: "enrolled" });
   const managing = useLoadCourses({ coursesType: "managing" });
   const loading = enrolled.loadingCourses || managing.loadingCourses;
   const courses = [...enrolled.courses.map((c) => ({ ...c, role: "student" as const })), ...managing.courses];
-  const isNew = !loading && !courses.length;
+  const failed = enrolled.failed || managing.failed;
+  const isNew = !loading && !failed && !courses.length;
 
   return (
     <div className="p-page flex flex-col gap-8">
@@ -48,6 +50,8 @@ const Dashboard = ({ username }: { username: string }) => {
                 empty="Nothing due in the next 14 days"
                 emptyHint="Assignments and quizzes from the courses you take show up here as their due dates get close."
               />
+            ) : deadlinesFailed ? (
+              <LoadError text="Could not load deadlines." onRetry={retry} />
             ) : (
               <LoadingSpinner text="Loading deadlines..." className={spinner} />
             )}
@@ -56,6 +60,15 @@ const Dashboard = ({ username }: { username: string }) => {
             <h3 className="text-lms-purple-600">Your courses</h3>
             {loading ? (
               <LoadingSpinner text="Loading courses..." className={spinner} />
+            ) : failed ? (
+              <LoadError
+                compact
+                text="Could not load your courses."
+                onRetry={() => {
+                  if (enrolled.failed) enrolled.refetch();
+                  if (managing.failed) managing.refetch();
+                }}
+              />
             ) : (
               <ul className="flex flex-col gap-2">
                 {courses.map((c) => (

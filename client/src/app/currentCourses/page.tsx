@@ -7,9 +7,10 @@ import Card from "@/components/CourseCards/Card";
 import EmptyState, { emptyLink } from "@/components/EmptyState";
 import LinkButton from "@/components/Buttons/LinkButton";
 import useLoadCourses from "@/hooks/useLoadCourses";
+import LoadError from "@/components/LoadError";
 
 export default function CoursesPage() {
-  const { courses, loadingCourses } = useLoadCourses({
+  const { courses, loadingCourses, failed, refetch } = useLoadCourses({
     coursesType: "enrolled",
   });
 
@@ -24,7 +25,9 @@ export default function CoursesPage() {
         <h1>Your Courses</h1>
       </header>
 
-      {Array.isArray(courses) && courses.length ? (
+      {failed ? (
+        <LoadError text="Could not load your courses." onRetry={refetch} />
+      ) : Array.isArray(courses) && courses.length ? (
         <div className="flex flex-col gap-4">
           <h3 className="text-lms-purple-600">In Progress ({courses.length})</h3>
 

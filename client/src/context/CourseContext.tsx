@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useState, useEffect, useRef } from "react";
 import { Course, CourseRole } from "@/schema/course.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -39,9 +39,10 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
   const [currentModule, setCurrentModule] = useState<Module | null>(null);
   const [deadlinesVersion, setDeadlinesVersion] = useState(0);
   const refreshDeadlines = useCallback(() => setDeadlinesVersion((v) => v + 1), []);
+  const loadedId = useRef<string | null>(null);
 
-  const fetchModules = useCallback(async (courseId: string) => {
-    setLoadingModules(true);
+  const fetchModules = useCallback(async (courseId: string, silent = false) => {
+    if (!silent) setLoadingModules(true);
     try {
       const response = await api.get(`/modules/${courseId}`);
       setCourse(
@@ -59,11 +60,19 @@ export const CourseContextProvider: React.FC<CourseContextProviderProps> = ({
 
   const fetchCourse = useCallback(
     async (id: string) => {
-      setLoadingCourse(true);
+      // A refresh of the loaded course (after an edit) updates it in place; only a first load
+      // shows the spinners, so the page and its unsaved state stay mounted.
+      const refresh = loadedId.current === id;
+      if (!refresh) setLoadingCourse(true);
       try {
         const response = await api.get(`/courses/${id}`);
-        setCourse(response.data);
-        fetchModules(response.data._id);
+        // GET /courses/:id populates modules only one level deep, so a refresh keeps the
+        // loaded modules until fetchModules replaces them.
+        setCourse((prev) => (refresh && prev ? { ...response.data, modules: prev.modules } : response.data));
+        loadedId.current = response.data._id;
+        // A non-member gets only a summary of an open course; its modules would be a 403
+        if (response.data.role) fetchModules(response.data._id, refresh);
+        else setLoadingModules(false);
       } catch (error) {
         handleAxiosError(error);
       }

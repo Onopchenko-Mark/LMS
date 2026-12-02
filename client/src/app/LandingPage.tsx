@@ -11,6 +11,7 @@ import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import EmptyState from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
 
 const ROLES = [
   {
@@ -43,7 +44,7 @@ const link = "underline underline-offset-2 hover:text-lms-black-600";
 const LandingPage = () => {
   const [search, setSearch] = useState("");
   const [bufferSearch, setBufferSearch] = useState<string>("");
-  const { courses, loadingCourses } = useLoadCourses({ coursesType: "public" });
+  const { courses, loadingCourses, failed, refetch } = useLoadCourses({ coursesType: "public" });
   const { user } = useAuth();
   const router = useRouter();
 
@@ -108,6 +109,8 @@ const LandingPage = () => {
       <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-gutter py-10 gap-6">
         {loadingCourses ? (
           <LoadingSpinner text="Loading courses..." className="col-span-full flex flex-col items-center gap-4" />
+        ) : failed ? (
+          <LoadError text="Could not load public courses." onRetry={refetch} className="col-span-full max-w-2xl justify-self-center" />
         ) : shown.length ? (
           shown.map((course: Course) => <Card key={course._id} course={course} type="explore" />)
         ) : (

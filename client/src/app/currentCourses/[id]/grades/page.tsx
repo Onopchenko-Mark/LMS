@@ -10,6 +10,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
 import EmptyState from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
 
 const Figure = ({ label, value, about }: { label: string; value: string; about: string }) => (
   <div className="flex flex-col gap-1">
@@ -23,18 +24,28 @@ const Figure = ({ label, value, about }: { label: string; value: string; about: 
 const MyGradesPage = () => {
   const courseId = useCourseContext().course?._id;
   const [grades, setGrades] = useState<MyGrades | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!courseId) return;
+    let ignore = false;
+    setGrades(null);
+    setFailed(false);
     api
       .get<MyGrades>(`/courses/${courseId}/grades/me`)
-      .then(({ data }) => setGrades(data))
+      .then(({ data }) => !ignore && setGrades(data))
       .catch((error) => {
+        if (ignore) return;
         handleAxiosError(error);
-        setGrades({ items: [], totals: { currentGrade: null, finalSoFar: 0 } });
+        setFailed(true);
       });
-  }, [courseId]);
+    return () => {
+      ignore = true;
+    };
+  }, [courseId, attempt]);
 
+  if (failed) return <LoadError text="Could not load your grades." onRetry={() => setAttempt((n) => n + 1)} />;
   if (!grades)
     return <LoadingSpinner text="Loading grades..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
