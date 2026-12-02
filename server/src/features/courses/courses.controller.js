@@ -1,8 +1,9 @@
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { DocumentModel } from "../../../models/documentSchema.js";
-import { UserModel, USER_PUBLIC, USER_STAFF } from "../../../models/userSchema.js";
+import { UserModel, USER_PUBLIC } from "../../../models/userSchema.js";
 import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
+import { staffUserSelect } from "../../lib/demo.js";
 import { limits } from "../../lib/quotas.js";
 import { closeCourseDocument } from "../documents/documents.socket.js";
 import { logger } from "../../lib/logger.js";
@@ -22,8 +23,9 @@ export function toCourseDto(course, role) {
 }
 
 // Loads the course populated for `role` (named user selects only), shapes it and adds the role.
-async function courseView(courseId, role) {
-  const users = isStaff(role) ? USER_STAFF : USER_PUBLIC;
+// Staff see members' emails unless the viewer is a demo account.
+async function courseView(courseId, role, viewerId) {
+  const users = isStaff(role) ? await staffUserSelect(viewerId) : USER_PUBLIC;
   const query = CourseModel.findById(courseId).populate("instructor", users);
   if (isStaff(role)) query.populate([{ path: "students", select: users }, { path: "tas", select: users }]);
   if (role) query.populate(["modules", "announcements", { path: "assignments", select: "-grades" }]);
@@ -77,7 +79,7 @@ export async function listPublic(req, res) {
 }
 
 export async function getCourse(req, res) {
-  res.json(await courseView(req.course._id, req.courseRole));
+  res.json(await courseView(req.course._id, req.courseRole, req.user?._id));
 }
 
 export async function updateCourse(req, res) {
@@ -85,7 +87,7 @@ export async function updateCourse(req, res) {
   // Document save (not findByIdAndUpdate) so the endDate > startDate validator sees the document.
   const course = await CourseModel.findById(req.course._id);
   await course.set(req.body).save().catch(duplicateTitleAs(titleTaken()));
-  res.json(await courseView(course._id, req.courseRole));
+  res.json(await courseView(course._id, req.courseRole, req.user._id));
 }
 
 export async function updateStatus(req, res) {
@@ -113,7 +115,7 @@ export async function addMember(req, res) {
   const { matchedCount } = await CourseModel.updateOne({ _id: req.course._id, ...noRole(user._id) },
     { $addToSet: { [MEMBER_LISTS[role]]: user._id } });
   if (!matchedCount) throw taken();
-  res.status(201).json(await courseView(req.course._id, req.courseRole));
+  res.status(201).json(await courseView(req.course._id, req.courseRole, req.user._id));
 }
 
 // Removes a student or TA (from both lists); a former student's submissions stay for the gradebook.
@@ -124,7 +126,7 @@ export async function removeMember(req, res) {
   if (!role) throw new HttpError(404, "This user is not a member of this course.");
   await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: userId, tas: userId } });
   closeCourseDocument(req.course._id, userId); // after the $pull, so a new get-document sees it
-  res.json(await courseView(req.course._id, req.courseRole));
+  res.json(await courseView(req.course._id, req.courseRole, req.user._id));
 }
 
 const CANNOT_LEAVE = {

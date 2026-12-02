@@ -1,4 +1,5 @@
-// Demo accounts: they cannot change their sign-in details or delete or leave courses, and scripts/demo.js
+// Demo accounts: they cannot change their sign-in details or delete or leave courses, never see
+// other users' emails as staff, and scripts/demo.js
 // seeds and resets their data (run as a child process against a scratch database) without
 // touching anything else.
 import "mocha";
@@ -8,7 +9,11 @@ import bcrypt from "bcrypt";
 import { execFile } from "child_process";
 import { existsSync, unlinkSync, writeFileSync } from "fs";
 import { promisify } from "util";
+import { ObjectId } from "mongodb";
 import { UserModel } from "../models/userSchema.js";
+import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
+import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
+import { QuizAttemptModel, QuizModel } from "../models/courseSchemas/quizSchema.js";
 import { client, server } from "./setup.js";
 
 const PROFILES = new URL("../images/profiles/", import.meta.url);
@@ -40,6 +45,63 @@ describe("demo accounts", () => {
     expect([res.status, res.body.message]).to.deep.equal([403, "Demo accounts cannot delete courses."]);
     const left = await agent.post(`/api/courses/${joined}/leave`);
     expect([left.status, left.body.message]).to.deep.equal([403, "Demo accounts cannot leave courses."]);
+  });
+
+  describe("emails", () => {
+    const signUp = async (name) => {
+      const agent = request.agent(server);
+      expect((await agent.post("/api/signup").send({ username: name, email: `${name}@test.com`, password: "pw123456" })).status).to.equal(201);
+      return { agent, id: (await agent.get("/api/session")).body.user._id };
+    };
+    const asDemo = (id) => UserModel.updateOne({ _id: id }, { demo: true });
+    const MAIL = "demo_mail_student@test.com";
+
+    it("demo staff never see members' emails; real staff still do", async () => {
+      const d = await signUp("demo_mail_inst");
+      const s = await signUp("demo_mail_student");
+      const ta = await signUp("demo_mail_ta");
+      const course = (await d.agent.post("/api/courses").send({ title: "demo_mail_course", visibility: "Public", status: "Published" })).body._id;
+      expect((await s.agent.post(`/api/courses/${course}/join`)).status).to.equal(200);
+      const assignment = await AssignmentModel.create({ course, title: "demo_mail_a", total: 10, weight: 0, dueDate: new Date() });
+      await GradeModel.create({ assignment: assignment._id, course, student: s.id, submissionDate: new Date(), feedbackDate: new Date() });
+      const quiz = await QuizModel.create({ course, title: "demo_mail_q", weight: 0, questions: [{ prompt: "?", options: ["a", "b"], correct: 0, points: 1 }] });
+      await QuizAttemptModel.create({ quiz: quiz._id, course, student: s.id, startedAt: new Date(), submittedAt: new Date(), score: 1 });
+      const paths = [`/api/courses/${course}`, `/api/courses/${course}/gradebook`, `/api/assignments/grades/${course}/${assignment._id}`,
+        `/api/courses/${course}/quizzes/${quiz._id}/attempts`, `/api/courses/${course}/gradebook?format=csv`];
+      const texts = () => Promise.all(paths.map(async (path) => {
+        const res = await d.agent.get(path);
+        expect(res.status, path).to.equal(200);
+        return res.text;
+      }));
+
+      for (const text of await texts()) expect(text, "real staff see emails").to.include(MAIL);
+      await asDemo(d.id);
+      const [view, ...rest] = await texts();
+      expect(JSON.parse(view).students).to.deep.equal([{ _id: s.id, username: "demo_mail_student" }]);
+      for (const text of [view, ...rest]) expect(text).not.to.match(/email"|@test\.com|undefined/);
+      expect(rest.at(-1), "the CSV keeps its Email column").to.match(/^"Student","Email",/);
+
+      const added = await d.agent.post(`/api/courses/${course}/members`).send({ email: "demo_mail_ta@test.com", role: "ta" });
+      expect(added.status).to.equal(201);
+      expect(added.body.tas).to.deep.equal([{ _id: ta.id, username: "demo_mail_ta" }]);
+      for (const res of [await d.agent.put(`/api/courses/${course}`).send({ description: "x" }), await d.agent.delete(`/api/courses/${course}/members/${ta.id}`)])
+        expect([res.status, JSON.stringify(res.body).includes("email")]).to.deep.equal([200, false]);
+    });
+
+    it("a demo TA in a real course sees no emails", async () => {
+      const r = await signUp("demo_mail_real");
+      const d2 = await signUp("demo_mail_ta2");
+      await signUp("demo_mail_pupil");
+      const course = (await r.agent.post("/api/courses").send({ title: "demo_mail_real_course", visibility: "Private" })).body._id;
+      for (const [email, role] of [["demo_mail_pupil@test.com", "student"], ["demo_mail_ta2@test.com", "ta"]])
+        expect((await r.agent.post(`/api/courses/${course}/members`).send({ email, role })).status).to.equal(201);
+      await asDemo(d2.id);
+      for (const path of [`/api/courses/${course}`, `/api/courses/${course}/gradebook`]) {
+        expect((await r.agent.get(path)).text, path).to.include("demo_mail_pupil@test.com");
+        const res = await d2.agent.get(path);
+        expect([res.status, res.text.includes("email")], path).to.deep.equal([200, false]);
+      }
+    });
   });
 
   describe("scripts/demo.js", () => {
@@ -81,6 +143,8 @@ describe("demo accounts", () => {
       const { insertedId: realCourse } = await db.collection("courses").insertOne(
         { title: "Real course", instructor: real, students: [real, student._id], tas: [], visibility: "Public" });
       await db.collection("courses").insertOne({ title: "Made by a demo user", instructor: student._id, visibility: "Private" });
+      const { insertedId: orphan } = await db.collection("courses").insertOne(
+        { title: "Left by an old demo user", instructor: new ObjectId(), visibility: "Public", status: "Published", students: [real] });
       await db.collection("sessions").insertMany([
         { _id: "real_session", session: JSON.stringify({ user: { _id: String(real) } }) },
         { _id: "demo_session", session: JSON.stringify({ user: { _id: String(student._id) } }) },
@@ -93,6 +157,7 @@ describe("demo accounts", () => {
       expect(await counts()).to.deep.equal(Object.fromEntries(COLLECTIONS.map((c) => [c, SEEDED[c] + (kept[c] ?? 0)])));
       expect(await db.collection("courses").findOne({ _id: demoCourse }), "the demo course was recreated").to.equal(null);
       expect((await db.collection("courses").findOne({ _id: realCourse })).students).to.deep.equal([real]);
+      expect(await db.collection("courses").findOne({ _id: orphan }), "orphan courses are deleted").to.equal(null);
       expect(await db.collection("sessions").distinct("_id")).to.deep.equal(["real_session"]);
       expect(existsSync(new URL(PICTURE, PROFILES)), "the demo user's picture is deleted").to.equal(false);
 

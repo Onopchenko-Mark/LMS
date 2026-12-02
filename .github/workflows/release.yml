@@ -39,7 +39,7 @@ jobs:
             fi
           done
           if [[ ! $NEXT_PUBLIC_DEMO =~ ^(true|false)$ ]]; then
-            echo "::error::Repository variable NEXT_PUBLIC_DEMO must be true or false"
+            echo "::error::Repository variable NEXT_PUBLIC_DEMO must be true or false (Settings > Secrets and variables > Actions > Variables)"
             ok=false
           fi
           [ "$ok" = true ]

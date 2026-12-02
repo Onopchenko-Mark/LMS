@@ -1,7 +1,7 @@
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { QuizAttemptModel, QuizModel, answersVisible } from "../../../models/courseSchemas/quizSchema.js";
-import { UserModel } from "../../../models/userSchema.js";
+import { UserModel, USER_STAFF } from "../../../models/userSchema.js";
 import { getCourseRole } from "../../lib/courseRole.js";
 
 // A source lists one kind of graded item in the courses `course` matches (an id or a query such as
@@ -83,10 +83,10 @@ function totals(items, marks) {
 // Staff: every enrolled student (by name) x every graded item, with totals over all marks and
 // studentTotals over released marks only (what the student sees). Former students with any entry
 // follow by name, flagged withdrawn.
-export async function staffGradebook(course) {
+export async function staffGradebook(course, select = USER_STAFF) {
   const { items, entryOf, students: withEntries } = await gradedItems(course._id);
   const former = withEntries.filter((id) => !getCourseRole(course, id));
-  const users = await UserModel.find({ _id: { $in: [...course.students, ...former] } }, "username email").sort({ username: 1 }).lean();
+  const users = await UserModel.find({ _id: { $in: [...course.students, ...former] } }, select).sort({ username: 1 }).lean();
   const now = Date.now();
   const rows = users.map(({ _id, username, email }) => {
     const cells = items.map((item) => toCell(item, entryOf(item, _id), true, now));
@@ -121,7 +121,7 @@ const fixed = (n) => (n === null ? "" : n.toFixed(2));
 export function toCsv({ items, students }) {
   const header = ["Student", "Email", "Status", ...items.map((i) => `${i.title} (/${i.total}, ${i.weight}%)`),
     "Current grade %", "Final so far /100", "Student view: current grade %", "Student view: final so far /100"];
-  const rows = students.map((s) => [s.username, s.email, s.withdrawn ? "Withdrawn" : "Enrolled", ...s.cells.map(cellText),
+  const rows = students.map((s) => [s.username, s.email ?? "", s.withdrawn ? "Withdrawn" : "Enrolled", ...s.cells.map(cellText),
     fixed(s.totals.currentGrade), fixed(s.totals.finalSoFar), fixed(s.studentTotals.currentGrade), fixed(s.studentTotals.finalSoFar)]);
   return [header, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }

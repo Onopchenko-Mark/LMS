@@ -3,6 +3,7 @@ import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
 import { QuizAttemptModel, QuizModel, answersVisible, dueTime } from "../../../models/courseSchemas/quizSchema.js";
 import { assertWeightWithinLimit } from "../assignments/assignments.service.js";
+import { staffUserSelect } from "../../lib/demo.js";
 
 const GRACE = 60 * 1000;
 const isStaff = (role) => role === "instructor" || role === "ta";
@@ -117,7 +118,7 @@ export async function attempt(req, res) {
   res.json(toAttemptDto(found, req.quiz));
 }
 
-// Staff: every attempt with its student's name and email.
+// Staff: every attempt with its student's name and email (demo accounts get no emails).
 export async function attempts(req, res) {
-  res.json(await QuizAttemptModel.find({ quiz: req.quiz._id }).populate("student", "username email"));
+  res.json(await QuizAttemptModel.find({ quiz: req.quiz._id }).populate("student", await staffUserSelect(req.user._id)));
 }

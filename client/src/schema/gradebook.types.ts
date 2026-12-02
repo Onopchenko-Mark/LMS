@@ -20,7 +20,7 @@ export type GradeCell = { mark: number | null; late: boolean; submitted: boolean
 export type GradebookRow = {
   _id: string;
   username: string;
-  email: string;
+  email?: string; // absent for demo viewers
   withdrawn: boolean;
   cells: GradeCell[];
   totals: GradeTotals;

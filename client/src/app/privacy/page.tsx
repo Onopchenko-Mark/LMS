@@ -139,8 +139,8 @@ export default function Privacy() {
           The demo accounts are shared: their sign-in details are public and cannot be changed, and
           everything in them is reset every night. Do not put personal information in a demo account.
           The demo course and any course a demo account runs are deleted every night with everything in
-          them (the demo course is then recreated), and their staff accounts are public, so anyone can see what an instructor
-          sees there (your email address, submissions and grades). Do not join them with your own account.
+          them (the demo course is then recreated), and their staff accounts are public, so anyone can see your username,
+          submissions and grades there. Demo accounts never see email addresses. Do not join them with your own account.
         </p>
 
         <h2 className={h2}>Changes</h2>
