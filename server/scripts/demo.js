@@ -364,24 +364,37 @@ async function seed() {
   return course;
 }
 
-// Everything the demo users touched: the courses they teach (with their content), their
-// submissions, quiz attempts, memberships, sessions and profile pictures, then the users.
+// Everything the demo users touched: their sessions, the courses they teach (with their content),
+// their submissions, quiz attempts, memberships and profile pictures, then the users. The accounts
+// are locked first (signin needs a hash) and swept again once deleted, so nothing a demo user does
+// while this runs survives. Courses whose instructor no longer exists (left by earlier runs) go
+// too: only this script deletes users, so an account-deletion feature must handle its courses.
 async function reset() {
   const users = await UserModel.find({ demo: true }, "profilePicture").lean();
   const ids = idsOf(users);
   if (!ids.length) return;
+  await UserModel.updateMany({ _id: { $in: ids } }, { $unset: { hash: "" } });
+  await sweep(ids);
+  await UserModel.deleteMany({ _id: { $in: ids } });
+  await sweep(ids);
+  for (const _id of await CourseModel.find({ instructor: { $nin: await UserModel.distinct("_id") } }).distinct("_id"))
+    await deleteCourse(_id);
+  await Promise.all(users.filter((u) => u.profilePicture !== "defaultAvatar.png")
+    .map((u) => unlink(new URL(u.profilePicture, PROFILES)).catch(() => {})));
+}
+
+// Idempotent, so it runs both before and after the users are deleted. Sessions go first so no
+// new request is authenticated while the courses are collected.
+async function sweep(ids) {
+  // connect-mongo stores each session as a JSON string holding session.user._id
+  await mongoose.connection.collection("sessions").deleteMany({ session: { $regex: `"_id":"(${ids.join("|")})"` } });
   for (const _id of await CourseModel.find({ instructor: { $in: ids } }).distinct("_id")) await deleteCourse(_id);
   await deleteGrades({ student: { $in: ids } });
   await Promise.all([
     QuizAttemptModel.deleteMany({ student: { $in: ids } }),
     CourseModel.updateMany({ $or: [{ students: { $in: ids } }, { tas: { $in: ids } }] },
       { $pull: { students: { $in: ids }, tas: { $in: ids } } }),
-    // connect-mongo stores each session as a JSON string holding session.user._id
-    mongoose.connection.collection("sessions").deleteMany({ session: { $regex: `"_id":"(${ids.join("|")})"` } }),
-    ...users.filter((u) => u.profilePicture !== "defaultAvatar.png")
-      .map((u) => unlink(new URL(u.profilePicture, PROFILES)).catch(() => {})),
   ]);
-  await UserModel.deleteMany({ _id: { $in: ids } });
 }
 
 await connectToDatabase();

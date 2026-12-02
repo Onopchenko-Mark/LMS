@@ -26,6 +26,6 @@ export type QuizAttempt = {
 
 // GET .../attempts (staff): every attempt with its student.
 export type StaffAttempt = Omit<QuizAttempt, "score" | "results"> & {
-  student: { _id: string; username: string; email: string };
+  student: { _id: string; username: string; email?: string }; // no email for demo viewers
   score: number | null;
 };

@@ -1,5 +1,6 @@
 import { HttpError } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
+import { staffUserSelect } from "../../lib/demo.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
 import { linkOrDiscard, mergeFiles, removeFiles } from "../files/files.service.js";
@@ -15,9 +16,10 @@ function assertLeft(course, student) {
     throw new HttpError(403, "The student is still in this course; their submissions cannot be deleted.");
 }
 
-// Every submission to the assignment, with its student's name and email (staff only).
+// Every submission to the assignment, with its student's name and email (staff only; demo
+// accounts get no emails).
 export async function list(req, res) {
-  const grades = await GradeModel.find(scope(req)).populate("student", "username email");
+  const grades = await GradeModel.find(scope(req)).populate("student", await staffUserSelect(req.user._id));
   res.json(await Promise.all(grades.map(toSubmissionDto)));
 }
 

@@ -59,10 +59,10 @@ const MembersPage = () => {
 
   const target = search.toLowerCase();
   const matching = (users: User[] = []) =>
-    users.filter(({ username, email }) => [username, email].some((field) => field.toLowerCase().includes(target)));
+    users.filter(({ username, email }) => [username, email].some((field) => (field ?? "").toLowerCase().includes(target)));
   const columns: Column<User>[] = [
     { header: "Username", cell: (user) => user.username },
-    { header: "Email", cell: (user) => user.email },
+    { header: "Email", cell: (user) => user.email ?? "" },
     {
       header: "",
       cell: (user) => (

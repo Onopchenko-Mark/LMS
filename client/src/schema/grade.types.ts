@@ -10,7 +10,7 @@ export interface FeedbackComment {
 // A submission as the server sends it. Staff lists populate the student; otherwise it is an id.
 export default interface Grade {
   _id: string;
-  student: string | Pick<User, "_id" | "username" | "email">;
+  student: string | (Pick<User, "_id" | "username"> & { email?: string }); // no email for demo viewers
   assignment: string;
   mark: number; // -1 until graded
   late: boolean;
