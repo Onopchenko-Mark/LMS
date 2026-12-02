@@ -5,6 +5,7 @@ import Announce from "../Announce";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { Announcement } from "@/schema/announcement.types";
+import { formatDateTime } from "@/utils/dueDate";
 
 const fetchCourse = jest.fn().mockResolvedValue(undefined);
 jest.mock("next/navigation", () => ({ useParams: () => ({ id: "c1" }) }));
@@ -62,5 +63,23 @@ describe("Announce delete", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(setEditModalOpen).toHaveBeenCalledWith(true);
     expect(screen.queryByText("Delete announcement?")).not.toBeInTheDocument();
+  });
+});
+
+describe("Announce", () => {
+  it("shows the body with its line breaks and the local posting date", () => {
+    const content = "First paragraph.\n\nSecond paragraph.";
+    const createdAt = "2026-12-03T01:30:00.000Z";
+    const { container } = render(
+      <Announce
+        announcement={{ _id: "a1", title: "Test", content, createdAt, postedBy: "Ann", course: "c1" }}
+        setEditModalOpen={jest.fn()}
+      />
+    );
+    fireEvent.click(container.querySelector("svg")!);
+    const body = screen.getByText((_, el) => el?.textContent === content && el.tagName === "DIV");
+    expect(body).toHaveClass("whitespace-pre-wrap", "break-words");
+    expect(screen.getByText(formatDateTime(createdAt), { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(/\d{4}-\d{2}-\d{2}/)).toBeNull();
   });
 });

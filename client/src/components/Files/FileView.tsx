@@ -25,16 +25,19 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
       }}
     >
       {/* Back to Course Button */}
-      <div
-        className="fixed bottom-8 right-8 mx-auto h-fit w-fit p-4 bg-white/90 rounded shadow-medium border border-white/80 backdrop-blur-lg flex justify-center items-center transition hover:bg-white active:scale-95 button-hover-effect gap-4 cursor-pointer"
+      {/* Focused on open, so a keyboard user can close the overlay straight away */}
+      <button
+        type="button"
+        autoFocus
+        className="fixed bottom-8 right-8 mx-auto h-fit w-fit p-4 bg-white/90 rounded shadow-medium border border-white/80 backdrop-blur-lg flex justify-center items-center transition hover:bg-white active:scale-95 button-hover-effect gap-4 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500"
         onClick={(e) => {
           e.stopPropagation();
           setIsViewing(false);
         }}
       >
-        <Undo2 color="var(--purple-600)" />
-        <div className="label text-lms-purple-600">Back to Course</div>
-      </div>
+        <Undo2 aria-hidden color="var(--purple-600)" />
+        <span className="label text-lms-purple-600">Back to Course</span>
+      </button>
 
       {inFrame ? (
         // An opaque sheet behind the frame: a plain-text document paints no background of its

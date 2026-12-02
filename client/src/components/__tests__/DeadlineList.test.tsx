@@ -33,4 +33,10 @@ describe("DeadlineList", () => {
     rerender(<DeadlineList deadlines={[]} empty="Nothing due" />);
     expect(screen.getByText("Nothing due")).toBeInTheDocument();
   });
+
+  it("lets a long course name wrap inside the card", () => {
+    const long = "IntroductionToProgrammingWithJavaScriptAndNode";
+    render(<DeadlineList deadlines={[{ ...deadline("hw1", 2, "not started"), course: { _id: "c1", title: long } }]} empty="none" showCourse />);
+    expect(screen.getByText(new RegExp(long))).toHaveClass("min-w-0", "[overflow-wrap:anywhere]");
+  });
 });

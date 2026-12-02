@@ -1,4 +1,4 @@
-import relativeDue from "../relativeDue";
+import relativeDue, { activityDueLabel } from "../relativeDue";
 
 const now = new Date("2026-12-01T12:00:00Z");
 const at = (hours: number) => new Date(now.getTime() + hours * 36e5);
@@ -41,4 +41,20 @@ describe("relativeDue", () => {
 
   it.each([undefined, null, "", "not a date"])("%p -> no due date", (due) =>
     expect(relativeDue(due, now)).toBe("no due date"));
+});
+
+describe("activityDueLabel", () => {
+  // "overdue" only for missing work; handed-in work shows its status, an unknown status the due time.
+  it.each([
+    [at(-72), "submitted", "Submitted"],
+    [at(-72), "graded", "Graded"],
+    [at(-72), "missing", "3 days overdue"],
+    [at(-72), undefined, "was due 3 days ago"],
+    [at(-1), undefined, "was due 1 hour ago"],
+    [at(-72), "open", "was due 3 days ago"],
+    [at(48), undefined, "due in 2 days"],
+    [at(48), "submitted", "due in 2 days"],
+    [at(48), "open", "due in 2 days"],
+    [at(0), undefined, "due now"],
+  ] as const)("%s %p -> %s", (due, status, label) => expect(activityDueLabel(due, status, now)).toBe(label));
 });

@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useCourseContext } from "@/context/CourseContext";
 import { Announcement } from "@/schema/announcement.types";
-import { convertTime } from "@/utils/timeConverter";
+import { formatDateTime } from "@/utils/dueDate";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import EmptyState from "@/components/EmptyState";
 
@@ -56,34 +56,32 @@ const AnnouncementsPage = () => {
           >
             {/* Announcement Header - Shows title and expand/collapse button */}
             <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
-              <div className="flex gap-4 w-full justify-start items-center">
-                <h3>{announcement.title}</h3>
+              <div className="flex gap-4 w-full min-w-0 justify-start items-center">
+                <h3 className="min-w-0">{announcement.title}</h3>
               </div>
-              <div className="flex items-center">
-                {expandedAnnouncements[announcement._id] ? (
-                  <ChevronDown
-                    color="var(--black-200)"
-                    size={28}
-                    onClick={() => toggleAnnouncement(announcement._id)}
-                    className="cursor-pointer"
-                  />
-                ) : (
-                  <ChevronUp
-                    color="var(--black-200)"
-                    size={28}
-                    onClick={() => toggleAnnouncement(announcement._id)}
-                    className="cursor-pointer"
-                  />
-                )}
+              <div className="flex items-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleAnnouncement(announcement._id)}
+                  aria-expanded={!!expandedAnnouncements[announcement._id]}
+                  aria-label={announcement.title}
+                  className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500"
+                >
+                  {expandedAnnouncements[announcement._id] ? (
+                    <ChevronDown aria-hidden color="var(--black-200)" size={28} />
+                  ) : (
+                    <ChevronUp aria-hidden color="var(--black-200)" size={28} />
+                  )}
+                </button>
               </div>
             </div>
 
             {/* Announcement Content - Shows content and metadata when expanded */}
             {expandedAnnouncements[announcement._id] && (
               <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
-                <div className="label-sm w-full">{announcement.content}</div>
+                <div className="label-sm w-full whitespace-pre-wrap break-words">{announcement.content}</div>
                 <div className="label-sm w-fit ml-auto">
-                  {convertTime(announcement.createdAt)} <br />
+                  {formatDateTime(announcement.createdAt)} <br />
                   {announcement.postedBy}
                 </div>
               </div>

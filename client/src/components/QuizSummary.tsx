@@ -8,7 +8,7 @@ type QuizSummaryProps = { quiz: Quiz; action?: React.ReactNode; children?: React
 const QuizSummary = ({ quiz, action, children }: QuizSummaryProps) => (
   <section className="w-full flex flex-col gap-4 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
     <div className="flex justify-between items-center gap-4">
-      <h3>{quiz.title}</h3>
+      <h3 className="min-w-0">{quiz.title}</h3>
       {action}
     </div>
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 label-sm">

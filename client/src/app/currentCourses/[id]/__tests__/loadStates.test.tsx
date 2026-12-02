@@ -112,7 +112,9 @@ describe("student tabs that fail to load", () => {
   });
 
   it("modules: an error, not 'No modules yet'", async () => {
-    get.mockRejectedValueOnce(down).mockResolvedValueOnce({ data: [] });
+    // A student's modules come with their grades
+    get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith("/grades/me") ? { items: [] } : [] }));
+    get.mockRejectedValueOnce(down);
     render(<CourseModules />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the modules.");
     expect(screen.queryByText("No modules yet")).toBeNull();

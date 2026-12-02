@@ -63,7 +63,7 @@ h2 {
 }
 
 h3 {
-  @apply text-lg sm:text-xl font-semibold font-inter tracking-tight text-lms-black-600;
+  @apply text-lg sm:text-xl break-words font-semibold font-inter tracking-tight text-lms-black-600;
 }
 
 .label-sm {
