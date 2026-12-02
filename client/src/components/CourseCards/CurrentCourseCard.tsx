@@ -1,60 +1,25 @@
-import { Layers2 } from "lucide-react";
 import { CommonCardProps } from "./Card";
+import DetailsRow from "./DetailsRow";
 import LinkButton from "../Buttons/LinkButton";
 
 const CurrentCourseCard = ({ course }: CommonCardProps) => {
-  // Crops very long descriptions
-  const { _id, title, description } = course;
-
-  // TODO: lessons, lessonsComplete, notifications
-
-  const croppedDescription =
-    description?.length >= 70 ? `${description.slice(0, 67)}...` : description;
+  const { _id, title, description, difficulty, modules } = course;
+  const count = modules?.length ?? 0;
 
   return (
     <>
-      <div className="absolute top-4 right-4">
-        <div className="relative">
-          {/* <div className="absolute -top-2 -right-2 rounded-full shadow-small h-6 aspect-square bg-[#CE3ED1] content-center ">
-            <div className="text-center label-sm font-medium text-white">
-
-            </div>
-          </div> */}
-        </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <h3 className="text-lms-purple-500 [overflow-wrap:anywhere]">{title}</h3>
+        {/* Long descriptions end after two lines, at a word */}
+        <div className="label-sm text-lms-black-200 line-clamp-2 [overflow-wrap:anywhere]">{description}</div>
       </div>
 
-      {/* BOTTOM SECTION */}
-      <div className="flex w-full justify-between items-start gap-4">
-        {/* TITLE SECTION */}
-        <div className="flex flex-col w-full items-start">
-          <div className="h-fit flex-col justify-start items-start flex gap-2">
-            <h3 className="text-lms-purple-500 [overflow-wrap:anywhere]">
-              {title}
-            </h3>
-            <div className="label-sm text-lms-black-200 [overflow-wrap:anywhere]">
-              {croppedDescription}
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {difficulty && <DetailsRow text={difficulty} icon="level" />}
+        <DetailsRow text={count ? `${count} module${count > 1 ? "s" : ""}` : "No modules yet"} icon="lessons" />
       </div>
 
-      {/* INFO SECTION */}
-      <div className="w-full flex justify-between">
-        {/* <ProgressBar percentage={(lessonsComplete / lessons) * 100} /> */}
-        <div className="flex flex-col gap-2">
-          <Layers2 color="var(--purple-500)" />
-          <div className="label-sm">
-            {/* <span className="text-lms-purple-500">{lessons}</span> /{" "} */}
-            {/* {lessonsComplete} Lessons Complete */}
-          </div>
-        </div>
-      </div>
-
-      {/* BUTTON SECTION */}
-      <LinkButton
-        text={"Go to Class"}
-        href={`/currentCourses/${_id}/modules`}
-      />
+      <LinkButton text="Go to Class" href={`/currentCourses/${_id}/modules`} />
     </>
   );
 };
