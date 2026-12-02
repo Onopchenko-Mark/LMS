@@ -71,7 +71,7 @@ const CourseDeadlines = ({ courseId }: { courseId: string }) => {
     <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-8">
       <div className="label-bold">Upcoming</div>
       {deadlines ? (
-        <DeadlineList deadlines={deadlines.slice(0, 5)} empty="Nothing due soon" />
+        <DeadlineList deadlines={deadlines.slice(0, 5)} empty="Nothing due soon" emptyHint="This course's next deadlines show up here." />
       ) : (
         <LoadingSpinner text="Loading..." className="flex flex-col items-center gap-2 py-4" />
       )}

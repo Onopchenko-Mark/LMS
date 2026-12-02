@@ -1,108 +1,73 @@
 "use client";
 
 import Card from "@/components/CourseCards/Card";
+import EmptyState from "@/components/EmptyState";
+import LinkButton from "@/components/Buttons/LinkButton";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+
+const SECTIONS = [
+  { status: "Published", title: "Published Courses" },
+  { status: "Draft", title: "Draft Courses" },
+  { status: "Archived", title: "Archived Courses" },
+] as const;
 
 const ManagePage = () => {
   const { courses, loadingCourses, refetch } = useLoadCourses({
     coursesType: "managing",
   });
-  const publishedCourses = Array.isArray(courses)
-    ? courses.filter((course) => course && course.status === "Published")
-    : [];
-  const draftCourses = Array.isArray(courses)
-    ? courses.filter((course) => course && course.status === "Draft")
-    : [];
-  const archivedCourses = Array.isArray(courses)
-    ? courses.filter((course) => course && course.status === "Archived")
-    : [];
+  const managed = Array.isArray(courses) ? courses.filter(Boolean) : [];
 
   const checkAuth = useProtectedPage();
   if (checkAuth) return checkAuth;
 
-  if (loadingCourses) return <div>Loading courses you manage...</div>;
+  if (loadingCourses) return <LoadingSpinner text="Loading courses you manage..." />;
 
   return (
     <div className="p-page flex flex-col gap-10">
-      {/* title */}
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1>Courses You Manage</h1>
+        {managed.length > 0 && <LinkButton text="Create a course" href="/createCourse" />}
       </header>
 
-      <div className="flex flex-col gap-4">
-        <h3 className="text-lms-purple-600">Published Courses</h3>
+      {!managed.length && (
+        <EmptyState
+          art="nest"
+          title="You are not teaching any courses yet"
+          text="Create a course, add its modules, assignments and quizzes, then publish it when it is ready for students."
+        >
+          <LinkButton text="Create a course" href="/createCourse" />
+        </EmptyState>
+      )}
 
-        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.isArray(publishedCourses) && publishedCourses.length > 0 ? (
-            publishedCourses.map((course, index) => {
-              return (
-                <div key={index}>
-                  <Card type="manage" course={course} onDelete={refetch} />
-                </div>
-              );
-            })
-          ) : (
-            <div>No published courses yet.</div> // Render something if empty?
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <h3 className="text-lms-purple-600">Draft Courses</h3>
-
-        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {draftCourses.map((course, index) => {
-            return (
-              <div key={index}>
-                <Card type="manage" course={course} onDelete={refetch} />
-              </div>
-            );
-          })}
-
-          <NewCourseButton />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <h3 className="text-lms-purple-600">Archived Courses</h3>
-
-        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.isArray(archivedCourses) && archivedCourses.length > 0 ? (
-            archivedCourses
-              .filter((course) => course.status === "Archived")
-              .map((course, index) => {
-                return (
-                  <div key={index}>
+      {/* A status nobody has a course in is left out, except Published: that one says what to do */}
+      {SECTIONS.map(({ status, title }) => {
+        const shown = managed.filter((course) => course.status === status);
+        if (!managed.length || (!shown.length && status !== "Published")) return null;
+        return (
+          <div key={status} className="flex flex-col gap-4">
+            <h3 className="text-lms-purple-600">{title}</h3>
+            {shown.length ? (
+              <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {shown.map((course) => (
+                  <div key={course._id}>
                     <Card type="manage" course={course} onDelete={refetch} />
                   </div>
-                );
-              })
-          ) : (
-            <div className="label-sm">No archived courses</div>
-          )}
-        </div>
-      </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                title="Nothing published yet"
+                text="Students cannot see a draft. Open one and select Publish Course when it is ready."
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 };
 
 export default ManagePage;
-
-const NewCourseButton = () => {
-  const router = useRouter();
-
-  return (
-    <button
-      className="relative w-full h-full overflow-hidden rounded-xl shadow-medium border-2 border-lms-purple-600 cursor-pointer button-hover-effect min-h-[50vh]"
-      onClick={() => router.push("/createCourse")}
-    >
-      <Plus className="text-lms-purple-600 absolute inset-0 m-auto" size={64} />
-      <div className="label text-lms-purple-600 flex items-end justify-center h-full w-full">
-        Create a new course
-      </div>
-    </button>
-  );
-};

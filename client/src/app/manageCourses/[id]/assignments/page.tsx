@@ -8,6 +8,7 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import CourseAssignment from "./components/CourseAssignment";
 import AddAssignmentButton from "./components/CreateAssignmentButton";
+import EmptyState from "@/components/EmptyState";
 
 const CourseAssignments = () => {
   const { course, role } = useCourseContext();
@@ -52,6 +53,17 @@ const CourseAssignments = () => {
           index={index + 1}
         />
       ))}
+      {!assignments.length && (
+        <EmptyState
+          art="eggs"
+          title="No assignments yet"
+          text={
+            role === "instructor"
+              ? "Assignments collect file submissions by a due date and count toward the grade by their weight. Select New Assignment to add the first one."
+              : "The instructor has not added any assignments to this course."
+          }
+        />
+      )}
     </div>
   );
 };

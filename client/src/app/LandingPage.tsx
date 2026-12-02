@@ -10,6 +10,7 @@ import { Course } from "@/schema/course.types";
 import Card from "@/components/CourseCards/Card";
 import useLoadCourses from "@/hooks/useLoadCourses";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import EmptyState from "@/components/EmptyState";
 
 const ROLES = [
   {
@@ -110,9 +111,16 @@ const LandingPage = () => {
         ) : shown.length ? (
           shown.map((course: Course) => <Card key={course._id} course={course} type="explore" />)
         ) : (
-          <p className="col-span-full label-sm text-center">
-            {courses.length ? "No public courses match your search." : "No public courses yet."}
-          </p>
+          <EmptyState
+            art="nest"
+            className="col-span-full max-w-2xl justify-self-center"
+            title={courses.length ? `No public courses match "${search}"` : "No public courses yet"}
+            text={
+              courses.length
+                ? "Try a shorter search or another word from the course title."
+                : "Courses show up here as soon as an instructor publishes one. Sign up to create your own."
+            }
+          />
         )}
       </div>
 

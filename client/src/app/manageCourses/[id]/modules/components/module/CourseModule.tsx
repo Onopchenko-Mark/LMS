@@ -193,7 +193,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
 
               <div className="flex flex-col gap-4 w-full">
                 {/* ACTIVITIES ARRAY */}
-                <div className="label-sm text-lms-purple-500">Activities</div>
+                {(canEdit || module.activities.length > 0) && <div className="label-sm text-lms-purple-500">Activities</div>}
                 <div className="flex gap-4 w-full flex-wrap items-center">
                   {module.activities.map((activity, index) => (
                     <ModuleActivity
@@ -211,7 +211,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
                 </div>
 
                 {/* FILES ARRAY */}
-                <div className="label-sm text-lms-purple-500">Files</div>
+                {(canEdit || files.length > 0) && <div className="label-sm text-lms-purple-500">Files</div>}
                 <div className="flex gap-4 w-full flex-wrap items-center">
                   {files.map((file, index) => (
                     <ModuleFile module={module} file={file} key={index} />

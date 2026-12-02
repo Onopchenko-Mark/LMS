@@ -36,7 +36,7 @@ describe("LandingPage", () => {
     expect(screen.getByText("Intro")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/Find a public course/), { target: { value: "zzz" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(screen.getByText("No public courses match your search.")).toBeInTheDocument();
+    expect(screen.getByText('No public courses match "zzz"')).toBeInTheDocument();
   });
 
   it("sends a signed-in user to the dashboard", () => {

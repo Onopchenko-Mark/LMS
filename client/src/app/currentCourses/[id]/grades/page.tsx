@@ -9,6 +9,7 @@ import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
+import EmptyState from "@/components/EmptyState";
 
 const Figure = ({ label, value, about }: { label: string; value: string; about: string }) => (
   <div className="flex flex-col gap-1">
@@ -37,6 +38,15 @@ const MyGradesPage = () => {
   if (!grades)
     return <LoadingSpinner text="Loading grades..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
+  if (!grades.items.length)
+    return (
+      <EmptyState
+        art="eggs"
+        title="No graded work yet"
+        text="Your marks and feedback show up here once an assignment or quiz is graded and your instructor releases it."
+      />
+    );
+
   const href = ({ kind, _id }: GradedItem) => `/currentCourses/${courseId}/${kind === "quiz" ? "quizzes" : "assignments"}/${_id}`;
   return (
     <div className="w-full flex flex-col gap-6 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
@@ -55,7 +65,6 @@ const MyGradesPage = () => {
       <Table
         rows={grades.items}
         rowKey={(item) => item._id}
-        empty="No graded work yet"
         columns={[
           {
             header: "Item",

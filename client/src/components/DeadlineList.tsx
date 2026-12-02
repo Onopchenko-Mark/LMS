@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Deadline, DeadlineStatus } from "@/schema/deadline.types";
 import relativeDue from "@/utils/relativeDue";
+import EmptyState, { Art } from "@/components/EmptyState";
 
 const CHIPS: Record<DeadlineStatus, [string, string]> = {
   "not started": ["Not started", "bg-gray-100 text-lms-black-400"],
@@ -9,12 +10,18 @@ const CHIPS: Record<DeadlineStatus, [string, string]> = {
   graded: ["Graded", "bg-green-100 text-green-700"],
 };
 
-type DeadlineListProps = { deadlines: Deadline[]; empty: string; showCourse?: boolean };
+type DeadlineListProps = {
+  deadlines: Deadline[];
+  empty: string;
+  emptyHint?: string;
+  emptyArt?: Art; // makes the empty state a full panel with a drawing, for a page's main column
+  showCourse?: boolean;
+};
 
 // One card per deadline, linking to the item: the title on its own line (narrow columns never split
 // a word to make room for the chip), then the "due in 2 days" style label and the status chip.
-const DeadlineList = ({ deadlines, empty, showCourse = false }: DeadlineListProps) => {
-  if (!deadlines.length) return <p className="label-sm">{empty}</p>;
+const DeadlineList = ({ deadlines, empty, emptyHint, emptyArt, showCourse = false }: DeadlineListProps) => {
+  if (!deadlines.length) return <EmptyState compact={!emptyArt} art={emptyArt} title={empty} text={emptyHint} />;
   return (
     <ul className="flex w-full flex-col gap-2">
       {deadlines.map((d) => {

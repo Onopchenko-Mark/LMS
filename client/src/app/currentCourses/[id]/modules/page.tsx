@@ -13,6 +13,7 @@ import getActivityIcon from "@/utils/getActivityIcon";
 import { useRouter } from "next/navigation";
 import { ACTIVITY_PATHS } from "@/schema/activity.types";
 import relativeDue from "@/utils/relativeDue";
+import EmptyState from "@/components/EmptyState";
 
 const CourseModules = () => {
   // Get the current course from context
@@ -70,12 +71,11 @@ const CourseModules = () => {
   // Show message when no modules are available
   if (modules.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center py-8">
-        <div className="text-center">
-          <h3 className="text-lg text-lms-purple-600 mb-2">No modules yet</h3>
-          <p className="text-gray-500">Check back soon for course content</p>
-        </div>
-      </div>
+      <EmptyState
+        art="eggs"
+        title="No modules yet"
+        text="Your instructor has not added any course material. Files, quizzes and exercises show up here as soon as they do."
+      />
     );
   }
 
@@ -87,19 +87,24 @@ const CourseModules = () => {
           setIsViewing={() => setViewingFile(null)}
         />
       )}
-      {modules.map((module, index) => (
+      {modules.map((module, index) => {
+        // A module with nothing in it is its title alone, not a header over a blank body
+        const filled = Boolean(module.description || module.activities?.length || module.files?.length);
+        return (
         <div
           key={module._id}
           className="flex flex-col h-fit w-full gap-0 relative"
         >
           {/* Module Header - Shows title and expand/collapse button */}
-          <div className="w-full h-fit flex justify-between gap-4 px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
-            <div className="flex gap-8 w-full justify-start items-center">
+          <div className={`w-full h-fit flex justify-between gap-4 px-4 sm:px-8 py-4 bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md ${filled ? "rounded-t-lg" : "rounded-lg"}`}>
+            <div className="flex gap-4 sm:gap-8 w-full min-w-0 justify-start items-center">
               <h3>{index + 1}</h3>
-              <h3>{module.title}</h3>
+              <h3 className="min-w-0">{module.title}</h3>
             </div>
-            <div className="flex items-center">
-              {collapsedModules[module._id] ? (
+            <div className="flex items-center shrink-0">
+              {!filled ? (
+                <span className="label-sm whitespace-nowrap">No material yet</span>
+              ) : collapsedModules[module._id] ? (
                 <ChevronDown
                   color="var(--black-200)"
                   size={28}
@@ -118,7 +123,7 @@ const CourseModules = () => {
           </div>
 
           {/* Module Content - Shows description and files when expanded */}
-          {!collapsedModules[module._id] && (
+          {filled && !collapsedModules[module._id] && (
             <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               <div className="label-sm w-full">{module.description}</div>
 
@@ -165,7 +170,8 @@ const CourseModules = () => {
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 };

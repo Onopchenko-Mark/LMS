@@ -5,6 +5,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import { Announcement } from "@/schema/announcement.types";
 import { convertTime } from "@/utils/timeConverter";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
+import EmptyState from "@/components/EmptyState";
 
 const AnnouncementsPage = () => {
   // Get the current course from context
@@ -35,14 +36,11 @@ const AnnouncementsPage = () => {
   // Show message when no announcements are available
   if (!course.announcements || course.announcements.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center py-8">
-        <div className="text-center">
-          <h3 className="text-lg text-lms-purple-600 mb-2">
-            No announcements yet
-          </h3>
-          <p className="text-gray-500">Check back soon for course updates</p>
-        </div>
-      </div>
+      <EmptyState
+        art="eggs"
+        title="No announcements yet"
+        text="News from your instructor and TAs shows up here: schedule changes, reminders and released marks."
+      />
     );
   }
 

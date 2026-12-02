@@ -15,8 +15,10 @@ describe("Table", () => {
     expect(screen.getByText("Linus")).toBeInTheDocument();
   });
 
-  it("shows the empty message when there are no rows", () => {
-    render(<Table columns={columns} rows={[]} rowKey={(r) => r.id} empty="No students yet" />);
-    expect(screen.getByRole("cell")).toHaveTextContent("No students yet");
+  it("shows the empty message and its hint instead of a table when there are no rows", () => {
+    render(<Table columns={columns} rows={[]} rowKey={(r) => r.id} empty="No students yet" emptyHint="Add one by email" />);
+    expect(screen.getByText("No students yet")).toBeInTheDocument();
+    expect(screen.getByText("Add one by email")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

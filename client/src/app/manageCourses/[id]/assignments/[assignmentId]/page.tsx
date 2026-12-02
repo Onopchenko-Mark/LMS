@@ -112,7 +112,8 @@ const SubmissionsPage = () => {
           </span>
           <ProgressBar percentage={rows.length ? (graded / rows.length) * 100 : 0} />
         </div>
-        <Table columns={columns} rows={rows} rowKey={({ student }) => student._id} empty="No students are enrolled yet" />
+        <Table columns={columns} rows={rows} rowKey={({ student }) => student._id} empty="No students are enrolled yet"
+          emptyHint="Each student gets a row here, with their submission and mark." />
       </section>
     </div>
   );
