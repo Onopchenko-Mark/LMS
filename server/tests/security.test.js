@@ -15,7 +15,7 @@ import { io } from "socket.io-client";
 import { client, server, session } from "./setup.js";
 import { createApp } from "../src/app.js";
 import { createSessionMiddleware } from "../src/config/session.js";
-import { attachSockets as setupSocket } from "../src/features/documents/documents.socket.js";
+import { attachSockets as setupSocket, SOCKET_OPTIONS } from "../src/features/documents/documents.socket.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../models/courseSchemas/exerciseSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
@@ -138,7 +138,7 @@ function access(id, path, table, note = "") {
 }
 
 const sockets = [];
-setupSocket(new Server(server), session); // the socket tests need a real port (P15)
+setupSocket(new Server(server, SOCKET_OPTIONS), session); // the socket tests need a real port (P15)
 function openDoc(user, docId = f.courseId) {
   const s = io(`http://127.0.0.1:${server.address().port}`, {
     transports: ["websocket"],
@@ -291,7 +291,8 @@ describe("security regression (DEFECTS.md)", function () {
     spec("C4: non-member send-changes/update-title/save-document reach nobody and change nothing", async () => {
       const [a, b, outsider] = await Promise.all([memberDoc(), memberDoc(f.student), openDoc(f.outsider)]);
       const edit = (s, mark) => {
-        s.emit("send-changes", { ops: [{ insert: mark }] });
+        const version = s.seen["load-document"] ? JSON.parse(s.seen["load-document"][0])[0].version : 0;
+        s.emit("send-changes", { version, ops: [{ insert: mark }] });
         s.emit("update-title", mark);
         s.emit("save-document", { ops: [{ insert: `${mark}\n` }] });
         return sleep(SETTLE);

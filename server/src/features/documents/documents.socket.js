@@ -6,9 +6,24 @@ import { getCourseRole } from "../../lib/courseRole.js";
 import { logger } from "../../lib/logger.js";
 import { objectId } from "../../lib/schemas.js";
 import { requireSocketAuth } from "../../middleware/auth.js";
+import * as docState from "./docState.js";
 import * as presence from "./presence.js";
 
-const delta = z.object({ ops: z.array(z.looseObject({})) });
+// Largest Socket.IO message accepted. The editor keeps a whole document (images are inline base64)
+// under 3 MiB (client/src/utils/documentLimits.ts); this leaves room for packet framing.
+export const SOCKET_OPTIONS = { maxHttpBufferSize: 4 * 1024 * 1024 };
+
+const attributes = z.partialRecord(z.enum(docState.ATTRIBUTES), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional();
+const count = z.number().int().positive();
+// The one embed the editor makes: an image by data: URI (toolbar upload) or http(s) URL (paste).
+const embed = z.strictObject({ image: z.string().regex(/^(https?:|data:image\/)/i) });
+const deltaOp = z.union([
+  z.strictObject({ insert: z.union([z.string(), embed]), attributes }),
+  z.strictObject({ retain: count, attributes }),
+  z.strictObject({ delete: count }),
+]);
+// A change to the server copy as it was at `version`.
+const change = z.object({ version: z.number().int().nonnegative(), ops: z.array(deltaOp) });
 const cursorIndex = z.number().int().nonnegative();
 // The attached Servers (one in production; tests attach several in one process), for signout,
 // session revocation, membership end and renames.
@@ -28,6 +43,7 @@ function leaveDocument(socket) {
   socket.leave(docId);
   presence.leave(docId, socket.id);
   socket.data.docId = undefined;
+  docState.release(docId).catch((err) => logger.error(err));
   socket.nsp.to(docId).emit("active-users", presence.users(docId));
   socket.nsp.to(docId).emit("receive-cursors", presence.cursors(docId));
 }
@@ -87,15 +103,19 @@ export function attachSockets(io, session) {
         UserModel.findById(user.userId, "username"),
       ]);
       const role = me && getCourseRole(course, user.userId);
-      const doc = role && (await DocumentModel.findById(docId, "data title"));
+      const doc = role && (await DocumentModel.findById(docId, "title"));
       if (!doc) return socket.emit("document-error", "You do not have access to this document");
       // The session's name can be stale after a rename on another device; the database is current.
       user.username = me.username;
+      // The live copy, edits not yet written included. Synchronous from here on, so every later
+      // change reaches this socket after load-document.
+      const state = await docState.acquire(docId);
+      if (socket.disconnected) return docState.release(docId);
       leave();
       socket.data.docId = docId;
       socket.join(docId);
       presence.join(docId, socket.id, user);
-      socket.emit("load-document", { _id: docId, role, data: doc.data, title: doc.title });
+      socket.emit("load-document", { _id: docId, role, title: doc.title, data: { ops: state.delta.ops }, version: state.version });
       io.to(docId).emit("active-users", presence.users(docId));
     }));
 
@@ -105,16 +125,24 @@ export function attachSockets(io, session) {
       io.to(docId).emit("receive-cursors", presence.cursors(docId));
     }));
 
-    socket.on("send-changes", inDoc((docId, changes) => {
-      const { ops } = delta.parse(changes);
-      socket.broadcast.to(docId).emit("receive-changes", { ops });
-      presence.shiftCursors(docId, socket.id, ops);
+    // Transforms the change against those accepted since its version, applies it and relays it with
+    // the new version; the ack carries that version. A change that cannot be applied gets the server
+    // copy back instead. No await in here: the event loop keeps changes in order.
+    socket.on("send-changes", inDoc((docId, payload, ack) => {
+      const { version, ops } = change.parse(payload);
+      const op = docState.apply(docId, version, ops);
+      const s = docState.get(docId);
+      if (!op) return socket.emit("document-resync", { data: { ops: s.delta.ops }, version: s.version });
+      socket.broadcast.to(docId).emit("receive-changes", { version: s.version, ops: op.ops });
+      if (typeof ack === "function") ack(s.version);
+      presence.shiftCursors(docId, socket.id, op.ops);
       io.to(docId).emit("receive-cursors", presence.cursors(docId));
     }));
 
-    // The optional ack fires once the save is stored, so a client can tell when it landed.
-    socket.on("save-document", inDoc(async (docId, data, ack) => {
-      await DocumentModel.updateOne({ _id: docId }, { data: delta.parse(data) });
+    // Writes the server copy now (clients never send content); the optional ack fires once stored.
+    socket.on("save-document", inDoc(async (docId, ...args) => {
+      await docState.flush(docId);
+      const ack = args.at(-1);
       if (typeof ack === "function") ack();
     }));
 
