@@ -4,7 +4,6 @@ import {
   Bird as AnnouncementsIcon,
   ClipboardList as AssignmentIcon,
   GraduationCap as GradesIcon,
-  NotebookPen as NotesIcon,
 } from "lucide-react";
 
 export const CoursePages: Record<string, NavElementProps> = {
@@ -31,11 +30,5 @@ export const CoursePages: Record<string, NavElementProps> = {
     Icon: GradesIcon,
     active: false,
     url: "/grades",
-  },
-  notes: {
-    label: "Notes",
-    Icon: NotesIcon,
-    active: false,
-    url: "/notes",
   },
 } as const;

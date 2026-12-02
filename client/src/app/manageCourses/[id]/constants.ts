@@ -8,7 +8,6 @@ import {
   GraduationCap as GradesIcon,
   // FlaskConical as ExercisesIcon,
   PersonStanding as MemberIcon,
-  NotebookPen as NotesIcon,
 } from "lucide-react";
 
 export const INSTRUCTOR_COURSE_PAGES: Record<string, NavElementProps> = {
@@ -47,11 +46,5 @@ export const INSTRUCTOR_COURSE_PAGES: Record<string, NavElementProps> = {
     Icon: MemberIcon,
     active: false,
     url: "/members",
-  },
-  notes: {
-    label: "Notes",
-    Icon: NotesIcon,
-    active: false,
-    url: "/notes",
   },
 } as const;

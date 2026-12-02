@@ -36,7 +36,7 @@ export async function createCourse(req, res) {
   await assertTitleFree(req.body.title);
   const course = await CourseModel.create({ ...req.body, instructor: req.user._id });
   // The course's collaborative document shares its id.
-  await DocumentModel.create({ _id: String(course._id), course: course._id, kind: "course", title: "Untitled Document", data: "" });
+  await DocumentModel.create({ _id: String(course._id), course: course._id, title: "Untitled Document", data: "" });
   res.status(201).json(course);
 }
 
@@ -110,7 +110,7 @@ const CANNOT_LEAVE = {
   ta: "A TA cannot leave a course; ask the instructor to remove you.",
 };
 
-// A student leaves; their submissions, quiz attempts and notes stay (the gradebook lists them as
+// A student leaves; their submissions and quiz attempts stay (the gradebook lists them as
 // withdrawn) and rejoining a public course makes them a normal student again.
 export async function leaveCourse(req, res) {
   if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot leave courses.");

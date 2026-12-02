@@ -46,20 +46,18 @@ export function attachSockets(io, session) {
 
     socket.on("request-user-info", () => socket.emit("user-info", { id: user.userId, username }));
 
-    // A course document opens for any member of its course, a note for its owner while they are a
-    // member. Anything else, a missing document included, gets the same document-error.
+    // A course's document has the course's id and opens for any member of that course. Anything
+    // else, a missing document included, gets the same document-error.
     socket.on("get-document", safe(async (id) => {
       const docId = objectId.parse(id);
-      const doc = await DocumentModel.findById(docId, "course kind owner data title");
-      const role = doc && getCourseRole(await CourseModel.findById(doc.course, "instructor tas students"), user.userId);
-      if (!role || (doc.kind !== "course" && String(doc.owner) !== user.userId))
-        return socket.emit("document-error", "You do not have access to this document");
+      const role = getCourseRole(await CourseModel.findById(docId, "instructor tas students"), user.userId);
+      const doc = role && (await DocumentModel.findById(docId, "data title"));
+      if (!doc) return socket.emit("document-error", "You do not have access to this document");
       leave();
       socket.data.docId = docId;
       socket.join(docId);
       presence.join(docId, socket.id, user);
-      const { kind, course, data, title } = doc;
-      socket.emit("load-document", { _id: doc._id, kind, course, role, data, title });
+      socket.emit("load-document", { _id: docId, role, data: doc.data, title: doc.title });
       io.to(docId).emit("active-users", presence.users(docId));
     }));
 

@@ -33,7 +33,7 @@ const ROLES = [
     does: [
       "Join public courses, hand in assignments and take multiple-choice quizzes.",
       "Run coding exercises in JavaScript, Python or Java against hidden tests on the server.",
-      "Edit the course notes together in real time, keep private notes and see upcoming deadlines on one dashboard.",
+      "Edit the course notes together in real time and see upcoming deadlines on one dashboard.",
     ],
   },
 ];
