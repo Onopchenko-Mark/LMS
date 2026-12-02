@@ -144,15 +144,10 @@ const EditInfoPage = () => {
               value={prerequisite}
               onChange={(e) => setPrerequisite(e.target.value)}
               handleAddObject={() => {
-                if (
-                  prerequisite === "" ||
-                  prerequisite in initialCourse.prerequisites
-                )
+                const p = prerequisite.trim();
+                if (!p || initialCourse.prerequisites.includes(p) || initialCourse.prerequisites.length >= 10)
                   return;
-                updateCourse("prerequisites", [
-                  ...initialCourse.prerequisites,
-                  prerequisite,
-                ]);
+                updateCourse("prerequisites", [...initialCourse.prerequisites, p]);
                 setPrerequisite("");
               }}
               objects={initialCourse.prerequisites}
