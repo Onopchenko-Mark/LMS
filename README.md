@@ -90,6 +90,11 @@ Usernames are unique, enforced by a database index that cannot be built while tw
 cd server && npm run migrate:usernames               # without Docker
 docker compose exec backend npm run migrate:usernames # with Docker
 ```
+Titles are now unique in the database: course titles per instructor, and module, assignment and exercise titles per course. Rename existing duplicates (the oldest keeps its title, the others get a ` (2)`, ` (3)` ... suffix) and build the indexes once (it is safe to run again):
+```sh
+cd server && npm run migrate:titles               # without Docker
+docker compose exec backend npm run migrate:titles # with Docker
+```
 
 ### Tests
 ```sh

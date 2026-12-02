@@ -22,4 +22,7 @@ const exerciseSchema = new Schema({
   },
 });
 
+// One title per course; the controller's pre-check gives the message, this closes the race.
+exerciseSchema.index({ course: 1, title: 1 }, { unique: true });
+
 export const ExerciseModel = mongoose.model("Exercise", exerciseSchema);

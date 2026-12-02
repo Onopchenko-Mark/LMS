@@ -13,6 +13,7 @@
     "migrate:due-dates": "node scripts/migrate-due-dates.js",
     "migrate:documents": "node scripts/migrate-documents.js",
     "migrate:usernames": "node scripts/migrate-unique-usernames.js",
+    "migrate:titles": "node scripts/migrate-unique-titles.js",
     "demo:seed": "node scripts/demo.js seed",
     "demo:reset": "node scripts/demo.js reset"
   },

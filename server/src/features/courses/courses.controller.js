@@ -1,10 +1,11 @@
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { DocumentModel } from "../../../models/documentSchema.js";
 import { UserModel, USER_PUBLIC, USER_STAFF } from "../../../models/userSchema.js";
-import { HttpError } from "../../lib/http-error.js";
+import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
 import { limits } from "../../lib/quotas.js";
 import { closeCourseDocument } from "../documents/documents.socket.js";
+import { logger } from "../../lib/logger.js";
 import { deleteCourse } from "./courses.service.js";
 
 const SUMMARY = ["_id", "title", "description", "visibility", "status", "price", "difficulty", "instructor",
@@ -29,18 +30,27 @@ async function courseView(courseId, role) {
   return { ...toCourseDto(await query.lean(), role), role };
 }
 
-async function assertTitleFree(title, exceptId) {
-  if (await CourseModel.exists({ title, _id: { $ne: exceptId } }))
-    throw new HttpError(400, "Course with this title already exists");
+// Titles are unique per instructor, so the check never matches (and reveals) other instructors'
+// hidden courses. The unique {instructor, title} index answers a request that passed it concurrently.
+const titleTaken = () => new HttpError(400, "Course with this title already exists");
+async function assertTitleFree(instructor, title, exceptId) {
+  if (await CourseModel.exists({ instructor, title, _id: { $ne: exceptId } })) throw titleTaken();
 }
 
+// The course's collaborative document shares its id. If it cannot be stored, the course is
+// removed again so a retry with the same title works.
 export async function createCourse(req, res) {
   if ((await CourseModel.countDocuments({ instructor: req.user._id })) >= limits.maxOwnedCourses)
     throw new HttpError(403, `You can teach at most ${limits.maxOwnedCourses} courses. Delete one before creating another.`);
-  await assertTitleFree(req.body.title);
-  const course = await CourseModel.create({ ...req.body, instructor: req.user._id });
-  // The course's collaborative document shares its id.
-  await DocumentModel.create({ _id: String(course._id), course: course._id, title: "Untitled Document", data: "" });
+  await assertTitleFree(req.user._id, req.body.title);
+  const course = await CourseModel.create({ ...req.body, instructor: req.user._id }).catch(duplicateTitleAs(titleTaken()));
+  try {
+    await DocumentModel.create({ _id: String(course._id), course: course._id, title: "Untitled Document", data: "" });
+  } catch (err) {
+    await deleteCourse(course._id).catch((cleanupErr) =>
+      logger.error({ err: cleanupErr, courseId: String(course._id) }, "createCourse: could not remove course after document insert failed"));
+    throw err;
+  }
   res.status(201).json(course);
 }
 
@@ -57,11 +67,13 @@ export async function listManaging(req, res) {
   res.json(list.map((c) => ({ ...c, role: getCourseRole(c, me) })));
 }
 
+// Courses in which `id` has no role.
+const noRole = (id) => ({ instructor: { $ne: id }, tas: { $ne: id }, students: { $ne: id } });
+
 // Public+Published courses; a signed-in caller does not see the ones they teach, assist in or take.
 export async function listPublic(req, res) {
   const id = req.user?._id;
-  const notMine = id && { instructor: { $ne: id }, tas: { $ne: id }, students: { $ne: id } };
-  res.json(await listCourses({ visibility: "Public", status: "Published", ...notMine }, null));
+  res.json(await listCourses({ visibility: "Public", status: "Published", ...(id && noRole(id)) }, null));
 }
 
 export async function getCourse(req, res) {
@@ -69,10 +81,10 @@ export async function getCourse(req, res) {
 }
 
 export async function updateCourse(req, res) {
-  if (req.body.title) await assertTitleFree(req.body.title, req.course._id);
+  if (req.body.title) await assertTitleFree(req.course.instructor, req.body.title, req.course._id);
   // Document save (not findByIdAndUpdate) so the endDate > startDate validator sees the document.
   const course = await CourseModel.findById(req.course._id);
-  await course.set(req.body).save();
+  await course.set(req.body).save().catch(duplicateTitleAs(titleTaken()));
   res.json(await courseView(course._id, req.courseRole));
 }
 
@@ -90,22 +102,27 @@ export async function removeCourse(req, res) {
 const MEMBER_LISTS = { student: "students", ta: "tas" };
 
 // Adds a user (by email) as a student or TA. One role per course: anyone already in it -> 409.
+// The write only matches while the user still has no role, so a concurrent add or join cannot
+// give them a second one.
 export async function addMember(req, res) {
   const { email, role } = req.body;
   const user = await UserModel.findOne({ email }, "_id");
   if (!user) throw new HttpError(404, "No user with this email.");
-  if (getCourseRole(req.course, user._id)) throw new HttpError(409, "This user already has a role in this course.");
-  await CourseModel.updateOne({ _id: req.course._id }, { $addToSet: { [MEMBER_LISTS[role]]: user._id } });
+  const taken = () => new HttpError(409, "This user already has a role in this course.");
+  if (getCourseRole(req.course, user._id)) throw taken();
+  const { matchedCount } = await CourseModel.updateOne({ _id: req.course._id, ...noRole(user._id) },
+    { $addToSet: { [MEMBER_LISTS[role]]: user._id } });
+  if (!matchedCount) throw taken();
   res.status(201).json(await courseView(req.course._id, req.courseRole));
 }
 
-// Removes a student or TA; a former student's submissions stay for the gradebook.
+// Removes a student or TA (from both lists); a former student's submissions stay for the gradebook.
 export async function removeMember(req, res) {
   const { userId } = req.params;
   const role = getCourseRole(req.course, userId);
   if (role === "instructor") throw new HttpError(400, "The instructor cannot be removed.");
   if (!role) throw new HttpError(404, "This user is not a member of this course.");
-  await CourseModel.updateOne({ _id: req.course._id }, { $pull: { [MEMBER_LISTS[role]]: userId } });
+  await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: userId, tas: userId } });
   closeCourseDocument(req.course._id, userId); // after the $pull, so a new get-document sees it
   res.json(await courseView(req.course._id, req.courseRole));
 }
@@ -129,8 +146,11 @@ export async function joinCourse(req, res) {
   const { course, courseRole } = req;
   if (course.visibility !== "Public") throw new HttpError(400, "This course is not public and cannot be joined directly.");
   if (course.status !== "Published") throw new HttpError(400, "This course is not open for enrollment.");
-  if (courseRole)
-    throw new HttpError(409, "You cannot join this course as you are already enrolled or you are the instructor.");
-  await CourseModel.updateOne({ _id: course._id }, { $addToSet: { students: req.user._id } });
+  const refused = () => new HttpError(409, "You cannot join this course as you are already enrolled or you are the instructor.");
+  if (courseRole) throw refused();
+  // Matches only while the caller has no role, as in addMember.
+  const { matchedCount } = await CourseModel.updateOne({ _id: course._id, ...noRole(req.user._id) },
+    { $addToSet: { students: req.user._id } });
+  if (!matchedCount) throw refused();
   res.json({ message: "Successfully enrolled in the course!", course: await courseView(course._id, "student") });
 }

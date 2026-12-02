@@ -1,4 +1,4 @@
-import { HttpError } from "../../lib/http-error.js";
+import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
@@ -12,9 +12,10 @@ function toAssignmentDto(assignment, role) {
 }
 const storeFiles = (req, assignment) => storeUploads(req.user._id, req.files, { type: "assignment", refId: assignment._id });
 
+// The unique {course, title} index answers a request that passed this check concurrently.
+const titleTaken = (title) => new HttpError(409, `Assignment with title '${title}' already exists`);
 async function assertTitleFree(course, title, exceptId) {
-  if (title && (await AssignmentModel.exists({ course, title, _id: { $ne: exceptId } })))
-    throw new HttpError(409, `Assignment with title '${title}' already exists`);
+  if (title && (await AssignmentModel.exists({ course, title, _id: { $ne: exceptId } }))) throw titleTaken(title);
 }
 
 // Sets req.assignment; scoped by the course in the URL.
@@ -45,7 +46,7 @@ export async function create(req, res) {
   assignment.files = stored.map((file) => file._id);
   await linkOrDiscard(stored, async () => {
     try {
-      await assignment.save();
+      await assignment.save().catch(duplicateTitleAs(titleTaken(req.body.title)));
       await CourseModel.updateOne({ _id: course }, { $push: { assignments: assignment._id } });
     } catch (err) {
       await AssignmentModel.deleteOne({ _id: assignment._id }).catch(() => {});
@@ -60,7 +61,7 @@ export async function update(req, res) {
   await assertTitleFree(req.course._id, title, req.assignment._id);
   if (weight !== undefined) await assertWeightWithinLimit(req.course._id, weight, req.assignment._id);
   const moved = req.assignment.set(req.body).isModified("dueDate");
-  await req.assignment.save();
+  await req.assignment.save().catch(duplicateTitleAs(titleTaken(title)));
   if (moved) await markLate(req.assignment);
   res.json(req.assignment);
 }

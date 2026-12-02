@@ -106,6 +106,24 @@ describe("exercises feature", () => {
       for (const [req, status, message] of cases) expect((await ok(req, status)).message).to.equal(message);
       expect(await count()).to.equal(before);
     });
+
+    it("a unique {course, title} index backs the 409: a create that loses the race gets the exercise message", async () => {
+      const taken = "Exercise with this name already exists";
+      await ExerciseModel.createIndexes();
+      const copy = { course: f.courseId, title: "ex_1", language: "python", starterCode: "s", testingCode: "t" };
+      expect((await ExerciseModel.create(copy).catch((e) => e)).code).to.equal(11000);
+      const res = await Promise.all([post("ex_race"), post("ex_race")]);
+      expect(res.map((r) => r.status).sort()).to.deep.equal([201, 409]);
+      expect(res.find((r) => r.status === 409).body.message).to.equal(taken);
+      const before = await count();
+      ExerciseModel.exists = async () => null; // the index has to answer
+      try {
+        expect((await ok(post("ex_1"), 409)).message).to.equal(taken);
+      } finally {
+        delete ExerciseModel.exists;
+      }
+      expect(await count()).to.equal(before);
+    });
   });
 
   describe("update and delete", () => {
