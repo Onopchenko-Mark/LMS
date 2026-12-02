@@ -112,6 +112,17 @@ describe("LoginPage", () => {
     });
   });
 
+  test("leaves the redirect to a pending intent", async () => {
+    sessionStorage.setItem("signInIntent", JSON.stringify({ join: "c1" }));
+    (useAuth as jest.Mock).mockReturnValue({ user: { email: "test@example.com" }, loading: false, login: mockLogin });
+
+    render(<LoginPage />);
+
+    expect(await screen.findByText(/loading.../i)).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
+    sessionStorage.clear();
+  });
+
   test("shows Continue with Google only when the server offers it", async () => {
     providers(true);
     render(<LoginPage />);

@@ -1,7 +1,8 @@
 "use client";
 import { User } from "@/schema/user.types";
-import api from "@/utils/axiosInstance";
+import api, { setOnSignedOut } from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
+import { clearIntent, saveIntent, takeIntent } from "@/utils/signInIntent";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -79,6 +80,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setLoading(false);
   };
 
+  // Sends a visitor without a session to log in, remembering the private page they were on.
+  const toLogin = useCallback(() => {
+    if (!PUBLIC_PATHS.includes(pathname)) saveIntent({ path: pathname + window.location.search });
+    router.push("/login");
+  }, [pathname, router]);
+
   // Check if the user is logged in on the server on page refresh
   const checkSession = useCallback(async () => {
     setLoading(true);
@@ -87,20 +94,42 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(response.data.user);
       /* eslint-disable @typescript-eslint/no-explicit-any */
     } catch (error: any) {
-      if (PUBLIC_PATHS.includes(pathname)) setUser(null);
+      if (PUBLIC_PATHS.includes(pathname)) {
+        // Going back to the landing page gives up on what was pending.
+        if (pathname === "/") clearIntent();
+      }
       // If session fails then send back to login page
-      else if (error.response && error.response.status === 401) {
-        router.push("/login");
-      } else handleAxiosError(error); // For other errors
+      else if (error.response && error.response.status === 401) toLogin();
+      else handleAxiosError(error); // For other errors
 
       setUser(null); // Clear user state in case of error
     }
     setLoading(false);
-  }, [pathname, router]);
+  }, [pathname, toLogin]);
 
   useEffect(() => {
     checkSession();
   }, [checkSession]);
+
+  // A request refused for lack of a session (never signed in, or it expired)
+  useEffect(() => {
+    setOnSignedOut(() => {
+      setUser(null);
+      toLogin();
+    });
+  }, [toLogin]);
+
+  // Once signed in (form, signup or Google), carry on with what sent the visitor to sign in.
+  useEffect(() => {
+    if (!user || loading) return;
+    const { path, join } = takeIntent();
+    if (join)
+      api
+        .post(`courses/${join}/join`)
+        .catch(handleAxiosError)
+        .finally(() => router.replace("/currentCourses"));
+    else if (path) router.replace(path);
+  }, [user, loading, router]);
 
   return (
     <AuthContext.Provider value={{ user, signup, login, logout, loading }}>
