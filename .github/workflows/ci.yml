@@ -2,9 +2,7 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
-  # The Release workflow runs it before building the production images
+  # The Release workflow runs it on every push to main, before building the production images
   workflow_call:
 
 # A new push to a pull request cancels its older run; other runs are not interrupted. Called from
