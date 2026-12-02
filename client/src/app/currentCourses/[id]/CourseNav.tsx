@@ -61,9 +61,9 @@ const LeaveCourse = ({ courseId, title }: { courseId: string; title: string }) =
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="flex h-12 w-full items-center gap-3 rounded-lg px-4 label text-lms-black-200 transition-colors hover:bg-white/60 hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500 lg:mt-4"
+        className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-lms-black-200 transition-colors hover:bg-white/70 hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500 lg:mt-4"
       >
-        <LogOut size={20} className="shrink-0" />
+        <LogOut size={18} className="shrink-0" />
         <span className="truncate">Leave course</span>
       </button>
       {confirming && (

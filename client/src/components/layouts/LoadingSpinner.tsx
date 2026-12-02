@@ -11,7 +11,7 @@ const LoadingSpinner = ({ text, className }: LoadingSpinnerProps) => {
       className={
         className
           ? className
-          : "w-full h-screen flex items-center justify-center flex-col gap-4"
+          : "w-full h-page flex items-center justify-center flex-col gap-4"
       }
     >
       <Loader className="animate-spin" size="3em" />

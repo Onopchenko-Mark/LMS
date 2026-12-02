@@ -20,7 +20,7 @@ export default function CoursesPage() {
   if (loadingCourses) return <LoadingSpinner text="Loading courses..." />;
 
   return (
-    <div className="p-page flex flex-col gap-24">
+    <div className="p-page flex flex-col gap-10">
       <header>
         <h1>Your Courses</h1>
       </header>

@@ -25,8 +25,18 @@
   /* INSET SHADOWS */
   /* --inset-shadow:  */
 
-  /* PADDING */
-  --padding-page: 10vh 10%;
+  /* PAGE FRAME */
+  /* Side gutter that also caps the content at 88rem and centers it */
+  --page-gutter: max(clamp(1rem, 4vw, 2.5rem), calc((100% - 88rem) / 2));
+  --padding-page: clamp(1.5rem, 4vw, 2.5rem) var(--page-gutter) 5rem;
+  /* Height of the site navigation: two rows on small screens, one from md up */
+  --nav-h: 6.25rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 3.5rem;
+  }
 }
 
 /* Global Reset */
@@ -39,16 +49,14 @@
 }
 
 /* Text Styles */
-h1 {
-  @apply text-5xl sm:text-8xl font-inter tracking-tight text-lms-black-600;
-}
-
+/* Page titles: some pages mark theirs up as h1 and some as h2, and both read the same */
+h1,
 h2 {
-  @apply text-4xl sm:text-6xl break-words font-medium font-inter tracking-tighter text-lms-black-600;
+  @apply text-2xl sm:text-3xl break-words font-semibold font-inter tracking-tight text-lms-black-600;
 }
 
 h3 {
-  @apply text-2xl sm:text-3xl font-medium font-inter tracking-tighter text-lms-black-600;
+  @apply text-lg sm:text-xl font-semibold font-inter tracking-tight text-lms-black-600;
 }
 
 .label-sm {

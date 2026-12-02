@@ -60,7 +60,7 @@ const LandingPage = () => {
   return (
     <>
       <div className="relative pt-[20vh] px-4 flex items-center justify-center flex-col gap-6">
-        <h1 className="text-center">CourseNest</h1>
+        <h1 className="text-center text-5xl font-normal sm:text-8xl">CourseNest</h1>
         <p className="label-sm text-center max-w-xl">
           A learning management system for programming courses. Instructors run
           courses, TAs help with grading, and students hand in work, practise
@@ -80,7 +80,7 @@ const LandingPage = () => {
 
       <section
         aria-label="What CourseNest does"
-        className="grid grid-cols-1 md:grid-cols-3 gap-6 px-4 sm:px-[10%] pt-16"
+        className="grid grid-cols-1 md:grid-cols-3 gap-6 px-gutter pt-16"
       >
         {ROLES.map(({ title, does }) => (
           <div key={title} className="bg-white/40 rounded-xl shadow-small p-6 flex flex-col gap-3">
@@ -104,7 +104,7 @@ const LandingPage = () => {
         />
       </section>
 
-      <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-4 sm:px-[10%] py-10 gap-6">
+      <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-gutter py-10 gap-6">
         {loadingCourses ? (
           <LoadingSpinner text="Loading courses..." className="col-span-full flex flex-col items-center gap-4" />
         ) : shown.length ? (

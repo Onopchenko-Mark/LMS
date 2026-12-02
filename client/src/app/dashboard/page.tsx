@@ -19,13 +19,12 @@ const Dashboard = ({ username }: { username: string }) => {
   const courses = [...enrolled.courses.map((c) => ({ ...c, role: "student" as const })), ...managing.courses];
 
   return (
-    <div className="p-page flex flex-col gap-12">
-      {/* On phones the main navigation overlays the top right corner, so the heading starts below it */}
-      <header className="mt-16 flex flex-col gap-2 md:mt-0">
-        <h2 className="text-4xl md:text-6xl">Dashboard</h2>
+    <div className="p-page flex flex-col gap-8">
+      <header className="flex flex-col gap-1">
+        <h2>Dashboard</h2>
         <p className="label-sm break-words">Welcome back, {username}</p>
       </header>
-      <div className="grid gap-12 lg:grid-cols-[2fr_1fr]">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[2fr_1fr]">
         <section className="flex min-w-0 flex-col gap-4">
           <div>
             <h3 className="text-lms-purple-600">Upcoming</h3>

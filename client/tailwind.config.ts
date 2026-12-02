@@ -18,7 +18,11 @@ export default {
       },
       padding: {
         page: "var(--padding-page)",
+        gutter: "var(--page-gutter)",
       },
+      // What is left of the screen under the site navigation
+      height: { page: "calc(100dvh - var(--nav-h))" },
+      minHeight: { page: "calc(100dvh - var(--nav-h))" },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",

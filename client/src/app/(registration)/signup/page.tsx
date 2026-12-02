@@ -38,7 +38,7 @@ export default function SignupForm() {
   if (loading || redirecting) return <LoadingSpinner text="Loading..." />;
 
   return (
-    <div className="w-full h-screen grid place-content-center bg-lms-white gap-2">
+    <div className="w-full min-h-page grid place-content-center bg-lms-white gap-2">
       <Link
         href="/"
         className="text--sm text-lms-black-300 font-medium underline underline-offset-1"

@@ -42,9 +42,8 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
   if (exercise === null) return <ErrorScreen text="Couldn't load exercise" />;
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-8 sm:px-[5vw] lg:h-screen lg:min-h-[40rem] lg:pt-[10vh]">
-      {/* Clear of the site navigation, which floats top right on large screens */}
-      <header className="flex flex-col items-start gap-2 lg:max-w-[calc(74vw-5rem)]">
+    <div className="flex flex-col gap-6 px-gutter py-8 lg:h-page lg:min-h-[40rem]">
+      <header className="flex flex-col items-start gap-2">
         <Link href={modulesUrl} className="flex items-center gap-1 label-sm text-lms-purple-500 hover:text-lms-purple-600">
           <ChevronLeft size={18} /> Back to {course.title}
         </Link>

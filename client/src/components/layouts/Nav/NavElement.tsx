@@ -7,23 +7,22 @@ export type NavElementProps = {
   label: string;
   active: boolean;
   url: string;
-  onClick?: () => void;
-  className?: string;
 };
 
-// Navigation element used by the main website navigation as well as
-// the course navigation. Every element is the same height and never wraps its label.
-const NavElement = ({ Icon, label, active, url, onClick, className = "" }: NavElementProps) => (
+// One course tab. Every tab is the same height and never wraps its label;
+// only the active one sits on a white surface.
+const NavElement = ({ Icon, label, active, url }: NavElementProps) => (
   <Link
     href={url}
-    onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`relative flex h-12 w-full items-center gap-3 rounded-lg border-2 px-4 backdrop-blur-md inner-shadow-md transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lms-purple-500 ${
-      active ? "border-lms-purple-500/40 bg-white shadow-medium" : "border-white/50 bg-white/70 shadow-small hover:shadow-medium"
-    } ${className}`}
+    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lms-purple-500 ${
+      active
+        ? "bg-white font-semibold text-lms-black-600 shadow-small"
+        : "font-medium text-lms-black-200 hover:bg-white/70 hover:text-lms-black-600"
+    }`}
   >
-    <Icon color="var(--purple-600)" className="shrink-0" width={20} height={20} />
-    <span className={`truncate ${active ? "label-bold text-lms-black-400" : "label text-lms-black-200"}`}>{label}</span>
+    <Icon color={active ? "var(--purple-600)" : "currentColor"} className="shrink-0" width={18} height={18} />
+    <span className="truncate">{label}</span>
   </Link>
 );
 

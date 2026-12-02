@@ -26,7 +26,7 @@ const ManagePage = () => {
   if (loadingCourses) return <div>Loading courses you manage...</div>;
 
   return (
-    <div className="p-page flex flex-col gap-24">
+    <div className="p-page flex flex-col gap-10">
       {/* title */}
       <header>
         <h1>Courses You Manage</h1>
