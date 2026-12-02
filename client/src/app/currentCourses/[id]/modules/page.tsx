@@ -134,7 +134,7 @@ const CourseModules = () => {
           {/* Module Content - Shows description and files when expanded */}
           {filled && !collapsedModules[module._id] && (
             <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
-              <div className="label-sm w-full">{module.description}</div>
+              <div className="label-sm w-full whitespace-pre-wrap break-words">{module.description}</div>
 
               <div className="flex flex-col gap-4 w-full">
                 {/* EXERCISES SECTION*/}
@@ -205,7 +205,7 @@ const ModuleMaterialButton = ({
   return (
     <div
       onClick={onClick}
-      className="flex gap-4 relative items-center px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-small button-hover-effect"
+      className="flex gap-4 relative items-center px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer inner-shadow-sm before:rounded-[inherit] shadow-small button-hover-effect"
     >
       <Icon color="var(--purple-600)" />
       <div className="flex flex-col">

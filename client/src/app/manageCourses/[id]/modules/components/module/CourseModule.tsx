@@ -76,6 +76,9 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
         fetchCourse(course?._id || "");
       } catch (error) {
         handleAxiosError(error);
+        // Drop the rejected values so reopening shows the stored module
+        setEditTitle(title);
+        setEditDescription(description);
       }
     }
     setEditMode(!editMode);
@@ -168,19 +171,17 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
           chevronDown ? (
             <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               {editMode ? (
-                <div className="relative w-full h-fit flex items-center">
+                <div className="relative w-full h-fit flex">
                   <Input
                     name={`description-${index}`}
-                    type="text"
+                    type="textarea"
+                    rows={3}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                    className="w-full px-2 py-2 pr-12 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
                   {description !== editDescription && (
-                    <div
-                      className="absolute right-4 top-0 bottom-0
-                flex justify-center items-center"
-                    >
+                    <div className="absolute right-4 top-2 flex justify-center items-center">
                       <Undo
                         color="var(--purple-600)"
                         onClick={() => setEditDescription(description)}
@@ -190,7 +191,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
                   )}
                 </div>
               ) : (
-                <div className="label-sm w-full">{description}</div>
+                <div className="label-sm w-full whitespace-pre-wrap break-words">{description}</div>
               )}
 
               <div className="flex flex-col gap-4 w-full">

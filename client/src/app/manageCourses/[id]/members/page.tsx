@@ -113,7 +113,7 @@ const MemberSection = ({ title, children }: { title: string; children: React.Rea
   const [open, setOpen] = useState(true);
   const Chevron = open ? ChevronDown : ChevronUp;
   return (
-    <section className="flex flex-col h-fit w-full gap-0">
+    <section className="flex flex-col h-fit w-full gap-0 relative">
       <div className="w-full h-fit flex justify-between px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
         <h3>{title}</h3>
         <Chevron color="var(--black-200)" size={28} onClick={() => setOpen(!open)} />

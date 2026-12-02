@@ -15,6 +15,7 @@ import IconButton from "@/components/Buttons/IconButton";
 import Modal from "@/components/layouts/Modal";
 import Button from "@/components/Buttons/Button";
 import { dueLabel, toDueIso, toLocalInput } from "@/utils/dueDate";
+import { plural } from "@/utils/quiz";
 
 type AssignmentProps = {
   index: number;
@@ -163,19 +164,18 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
             <div className="w-full flex flex-col gap-4 px-8 py-4  bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
               {/* Description */}
               {editMode ? (
-                <div className="relative w-full h-fit flex items-center">
+                <div className="relative w-full h-fit flex">
                   <Input
                     name={`description-${index}`}
-                    type="text"
+                    type="textarea"
+                    label="Description"
+                    rows={3}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
+                    className="w-full px-2 py-2 pr-12 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
                   {description !== editDescription && (
-                    <div
-                      className="absolute right-4 top-0 bottom-0
-                flex justify-center items-center"
-                    >
+                    <div className="absolute right-4 top-8 flex justify-center items-center">
                       <Undo
                         color="var(--purple-600)"
                         onClick={() => setEditDescription(description)}
@@ -185,7 +185,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   )}
                 </div>
               ) : (
-                <div className="label-sm w-full">
+                <div className="label-sm w-full whitespace-pre-wrap break-words">
                   {description ? description : "N/A"}
                 </div>
               )}
@@ -196,15 +196,14 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`total-${index}`}
                     type="number"
+                    label="Points"
+                    description="Total points for this assignment"
                     value={editTotal || ""}
                     onChange={(e) => setEditTotal(parseInt(e.target.value))}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
                   {total !== editTotal && (
-                    <div
-                      className="absolute right-8 top-0 bottom-0
-                flex justify-center items-center"
-                    >
+                    <div className="absolute right-8 bottom-0 h-[38px] flex justify-center items-center">
                       <Undo
                         color="var(--purple-600)"
                         onClick={() => setEditTotal(total)}
@@ -218,7 +217,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <div className="label-sm font-semibold text-lms-purple-500">
                     Points
                   </div>
-                  <div className="label-sm w-full">{total} points</div>
+                  <div className="label-sm w-full">{plural(total, "point")}</div>
                 </div>
               )}
 
@@ -228,16 +227,15 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
                   <Input
                     name={`weight-${index}`}
                     type="number"
+                    label="Weight"
+                    extendedLabel="Percentage of total course grade"
                     step="any"
                     value={editWeight}
                     onChange={(e) => setEditWeight(e.target.value)}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
                   {weight !== Number(editWeight) && (
-                    <div
-                      className="absolute right-8 top-0 bottom-0
-                flex justify-center items-center"
-                    >
+                    <div className="absolute right-8 bottom-0 h-[38px] flex justify-center items-center">
                       <Undo
                         color="var(--purple-600)"
                         onClick={() => setEditWeight(String(weight))}
@@ -259,26 +257,32 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
 
               {/* Due Date */}
               {editMode ? (
-                <div className="relative w-full h-fit flex items-center gap-4">
+                <div className="relative w-full h-fit flex items-end gap-4">
                   <Input
                     name={`dueDate-${index}`}
                     type="datetime-local"
+                    label="Due Date"
+                    description="Optional, in your local time"
                     value={editDueDate}
                     onChange={(e) => setEditDueDate(e.target.value)}
                     className="w-full px-2 py-2 bg-white rounded-lg border border-[#d8dadc] label-sm"
                   />
-                  {editDueDate && (
-                    <button type="button" className="label-sm text-lms-purple-500 text-nowrap" onClick={() => setEditDueDate("")}>
-                      Clear
-                    </button>
-                  )}
-                  {dueChanged && (
-                    <Undo
-                      className="shrink-0 cursor-pointer"
-                      color="var(--purple-600)"
-                      onClick={() => setEditDueDate(toLocalInput(dueDate))}
-                      size={24}
-                    />
+                  {(editDueDate || dueChanged) && (
+                    <div className="h-[38px] shrink-0 flex items-center gap-4">
+                      {editDueDate && (
+                        <button type="button" className="label-sm text-lms-purple-500 text-nowrap" onClick={() => setEditDueDate("")}>
+                          Clear
+                        </button>
+                      )}
+                      {dueChanged && (
+                        <Undo
+                          className="shrink-0 cursor-pointer"
+                          color="var(--purple-600)"
+                          onClick={() => setEditDueDate(toLocalInput(dueDate))}
+                          size={24}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
               ) : (
@@ -336,7 +340,7 @@ const DeleteAssignmentModal = ({
 }: DeleteAssignmentModalProps) => {
   return (
     <Modal
-      title={"Delete Modal?"}
+      title={"Delete Assignment?"}
       closeModal={handleClose}
       footer={<Button text={"Delete Assignment"} onClick={deleteAssignment} />}
     >

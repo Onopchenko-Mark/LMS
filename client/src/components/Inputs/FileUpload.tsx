@@ -72,7 +72,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
       <ul className="w-full gap-2 flex flex-col items-start justify-start">
         {files.map((file) => (
           <li
-            className="w-full grid grid-cols-[1fr_6fr_1fr] gap-2 items-center bg-white/10 outline outline-2 outline-white/50 cursor-pointer inset-shadow shadow-medium button-hover-effect p-2 rounded-md"
+            className="relative w-full grid grid-cols-[1fr_6fr_1fr] gap-2 items-center bg-white/10 outline outline-2 outline-white/50 cursor-pointer inner-shadow-sm before:rounded-[inherit] shadow-medium button-hover-effect p-2 rounded-md"
             key={file.name}
           >
             {file.type.includes("image") ? (

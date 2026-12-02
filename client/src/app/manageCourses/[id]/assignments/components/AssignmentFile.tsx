@@ -20,6 +20,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import { deleteFileFromAssignment } from "../../../services/assignmentService";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
+import ConfirmDeleteModal from "@/components/layouts/ConfirmDeleteModal";
 
 type AssignmentFileProps = {
   file: File;
@@ -30,6 +31,7 @@ const AssignmentFile = ({ file, assignment }: AssignmentFileProps) => {
   const { course, role, fetchCourse } = useCourseContext();
   const { filename, contentType } = file;
   const [isViewing, setIsViewing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const FileIcon = contentTypeIcons[contentType] || DefaultFileIcon;
 
@@ -54,11 +56,22 @@ const AssignmentFile = ({ file, assignment }: AssignmentFileProps) => {
   return (
     <>
       {isViewing && <FileView file={file} setIsViewing={setIsViewing} />}
+      {confirming && (
+        <ConfirmDeleteModal
+          title="Delete File?"
+          confirmText="Delete File"
+          onConfirm={handleDeleteFile}
+          closeModal={() => setConfirming(false)}
+        >
+          Are you sure you want to delete the file <span className="label-bold">{filename}</span> from the assignment{" "}
+          <span className="label-bold">{assignment.title}</span>?
+        </ConfirmDeleteModal>
+      )}
       <AssignmentMaterial
         title={filename}
         Icon={FileIcon}
         handleClick={handleViewFile}
-        handleDelete={role === "instructor" ? handleDeleteFile : undefined}
+        handleDelete={role === "instructor" ? () => setConfirming(true) : undefined}
       />
     </>
   );
