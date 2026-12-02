@@ -5,7 +5,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import { serverUrl } from "@/constants/server_urls";
 import type { Gradebook, GradebookRow, GradeCell, GradeTotals } from "@/schema/gradebook.types";
 import api from "@/utils/axiosInstance";
-import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import { formatMark, formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -15,7 +15,7 @@ import EmptyState from "@/components/EmptyState";
 
 const Mark = ({ cell, total }: { cell: GradeCell; total: number }) => (
   <span className="flex gap-2 items-baseline whitespace-nowrap">
-    {cell.status === "graded" ? `${cell.mark} / ${total}` : (
+    {cell.status === "graded" ? formatMark(cell.mark ?? 0, total) : (
       <span className={cell.status === "missing" ? "text-red-500" : "text-lms-black-100"}>{statusLabel(cell.status, true)}</span>
     )}
     {cell.late && <span className="label-sm text-red-500">Late</span>}

@@ -6,9 +6,19 @@ import { storeUploads, linkOrDiscard, mergeFiles, removeFiles, storedBytes, toFi
 
 // A submission is a Grade doc. Late work (submitted after the due date) is accepted and flagged,
 // never rejected; without a due date nothing is late. markLate applies the same rule.
+const isLate = (submissionDate, dueDate) => Boolean(dueDate) && submissionDate > dueDate;
 function stamp(grade, { dueDate }) {
   grade.submissionDate = new Date();
-  grade.late = Boolean(dueDate) && grade.submissionDate > dueDate;
+  grade.late = isLate(grade.submissionDate, dueDate);
+}
+
+// markLate only reaches saved submissions, and the due date may have moved while this request
+// uploaded its files: once saved, the flag is checked again against the current due date.
+async function restamp(grade) {
+  const current = await AssignmentModel.findById(grade.assignment, "dueDate");
+  if (!current) return; // deleted meanwhile: nothing to compare with
+  grade.late = isLate(grade.submissionDate, current.dueDate);
+  if (grade.isModified("late")) await grade.save();
 }
 export const storeFiles = (req, grade) => storeUploads(req.user._id, req.files, { type: "grade", refId: grade._id });
 
@@ -71,6 +81,7 @@ export async function create(req, res) {
   await linkOrDiscard(stored, () => grade.save()).catch((err) => {
     throw err.code === 11000 ? already() : err;
   });
+  await restamp(grade);
   await AssignmentModel.updateOne({ _id: assignment._id }, { $push: { grades: grade._id } });
   res.status(201).json(await toOwnDto(grade, assignment));
 }
@@ -88,6 +99,7 @@ export async function update(req, res) {
     await submission.save();
     return replaced;
   });
+  await restamp(submission);
   await removeFiles(replaced);
   res.json(await toOwnDto(submission, req.assignment));
 }

@@ -12,6 +12,13 @@ export function formatCountdown(ms: number) {
 export const timeLeft = (startedAt: string, timeLimit: number | null, now = Date.now()) =>
   timeLimit ? new Date(startedAt).getTime() + timeLimit * 6e4 - now : null;
 
+// Server clock minus this device's clock, from a server timestamp; 0 when missing or invalid.
+// Callers pass Date.now() + skew as `now` so a countdown runs on the server's clock.
+export const clockSkew = (serverNow: string | undefined, now = Date.now()) => {
+  const server = Date.parse(serverNow ?? "");
+  return Number.isFinite(server) ? server - now : 0;
+};
+
 // Whether the server still accepts a submit: untimed, or within the time limit plus its 60s grace.
 export const canStillSubmit = (startedAt: string, timeLimit: number | null, now = Date.now()) =>
   (timeLeft(startedAt, timeLimit, now) ?? 0) > -6e4;
@@ -31,7 +38,11 @@ export function savedAnswers(raw: string | null, count: number): (number | null)
 
 export const unanswered = (answers: (number | null)[]) => answers.filter((a) => a === null).length;
 
-export const totalPoints = (questions: Pick<QuizQuestion, "points">[]) => questions.reduce((sum, q) => sum + (q.points || 0), 0);
+// Points to 2 decimals, float noise removed: 0.1 + 0.2 -> 0.3.
+export const roundPoints = (n: number) => Math.round(n * 100) / 100;
+
+export const totalPoints = (questions: Pick<QuizQuestion, "points">[]) =>
+  roundPoints(questions.reduce((sum, q) => sum + (q.points || 0), 0));
 
 // The first problem with a question as the server would see it, or null when it is valid.
 export function questionError({ prompt, options, correct, points }: QuizQuestion) {
@@ -40,6 +51,7 @@ export function questionError({ prompt, options, correct, points }: QuizQuestion
   if (options.some((o) => !o.trim())) return "has an empty option";
   if (correct === undefined || correct < 0 || correct >= options.length) return "needs a correct option";
   if (!(points > 0)) return "needs more than 0 points";
+  if (Math.abs(points * 100 - Math.round(points * 100)) >= 1e-6) return "can have at most 2 decimal places";
   return null;
 }
 

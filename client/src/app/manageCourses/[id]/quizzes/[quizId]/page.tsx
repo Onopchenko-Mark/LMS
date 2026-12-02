@@ -9,6 +9,7 @@ import Quiz, { StaffAttempt } from "@/schema/quiz.types";
 import api from "@/utils/axiosInstance";
 import { isStaff } from "@/utils/courseRole";
 import { formatDateTime as when } from "@/utils/dueDate";
+import { formatMark } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { plural } from "@/utils/quiz";
 import IconButton from "@/components/Buttons/IconButton";
@@ -58,7 +59,7 @@ const QuizPage = () => {
     { header: "Student", cell: ({ student }) => <span title={student.email}>{student.username}</span> },
     { header: "Submitted", cell: ({ submittedAt }) => (submittedAt ? when(submittedAt) : "In progress") },
     { header: "Late", cell: ({ late }) => (late ? <span className="text-red-500">Late</span> : "") },
-    { header: "Score", cell: ({ score }) => (score === null ? "-" : `${score} / ${total}`) },
+    { header: "Score", cell: ({ score }) => (score === null ? "-" : formatMark(score, total)) },
   ];
 
   return (

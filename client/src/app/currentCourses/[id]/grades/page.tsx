@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
 import type { GradedItem, MyGrades } from "@/schema/gradebook.types";
 import api from "@/utils/axiosInstance";
-import { formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import { formatMark, formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
@@ -85,7 +85,7 @@ const MyGradesPage = () => {
               </span>
             ),
           },
-          { header: "Mark", cell: (item) => (item.mark === null ? "-" : `${item.mark} / ${item.total}`) },
+          { header: "Mark", cell: (item) => (item.mark === null ? "-" : formatMark(item.mark, item.total)) },
           {
             header: "Feedback",
             cell: (item) =>

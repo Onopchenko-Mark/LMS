@@ -1,11 +1,13 @@
 import { HttpError } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
-import { QuizAttemptModel, QuizModel, answersVisible, dueTime } from "../../../models/courseSchemas/quizSchema.js";
+import { QuizAttemptModel, QuizModel, answersVisible, dueTime, roundPoints } from "../../../models/courseSchemas/quizSchema.js";
 import { writeWithinWeightLimit } from "../assignments/assignments.service.js";
 import { staffUserSelect } from "../../lib/demo.js";
 
 const GRACE = 60 * 1000;
+const LOCKED = "The questions cannot change once a student has started the quiz.";
+const EMPTY = "This quiz has no questions yet.";
 const isStaff = (role) => role === "instructor" || role === "ta";
 
 // show: "none" (no questions), "questions" (without the correct options) or "answers" (whole).
@@ -54,13 +56,18 @@ export async function create(req, res) {
   res.status(201).json(quiz);
 }
 
-// The questions are fixed once anyone has started; a due date change recomputes every late flag.
+// The questions are fixed once anyone has started (the first start sets locked; an attempt alone also
+// counts, for data from before the flag); a due date change recomputes every late flag.
 export async function update(req, res) {
   const { questions, weight } = req.body;
-  if (questions && (await QuizAttemptModel.exists({ quiz: req.quiz._id })))
-    throw new HttpError(409, "The questions cannot change once a student has started the quiz.");
+  if (questions && (req.quiz.locked || (await QuizAttemptModel.exists({ quiz: req.quiz._id })))) throw new HttpError(409, LOCKED);
   const moved = req.quiz.set(req.body).isModified("dueDate");
-  const save = () => req.quiz.save();
+  // A start landing after the check above has locked the quiz: the save then matches nothing
+  // (Mongoose reports that as a missing document or, for the versioned questions, a version error).
+  if (questions) req.quiz.$where = { locked: { $ne: true } };
+  const save = () => req.quiz.save().catch(async (err) => {
+    throw questions && (await QuizModel.exists({ _id: req.quiz._id, locked: true })) ? new HttpError(409, LOCKED) : err;
+  });
   await (weight !== undefined ? writeWithinWeightLimit(req.course._id, weight, req.quiz._id, save) : save());
   const { _id, dueDate } = req.quiz;
   if (moved) await QuizAttemptModel.updateMany({ quiz: _id }, [{ $set: { late: dueDate ? { $gt: ["$submittedAt", dueDate] } : false } }]);
@@ -81,12 +88,19 @@ export async function remove(req, res) {
   res.json({ message: "Quiz deleted successfully" });
 }
 
-// One attempt per student; the unique index answers a concurrent second start with 409.
+// One attempt per student; the unique index answers a concurrent second start with 409. The quiz is
+// locked and re-read in one step, so the student gets exactly the questions submit will mark.
 export async function start(req, res) {
-  if (!req.quiz.questions.length) throw new HttpError(409, "This quiz has no questions yet.");
+  if (!req.quiz.questions.length) throw new HttpError(409, EMPTY);
   if (await QuizAttemptModel.exists(mine(req))) throw new HttpError(409, "You have already started this quiz.");
+  const quiz = await QuizModel.findOneAndUpdate(
+    { _id: req.quiz._id, "questions.0": { $exists: true } },
+    { $set: { locked: true } },
+    { new: true }
+  );
+  if (!quiz) throw new HttpError(409, EMPTY);
   const { startedAt } = await QuizAttemptModel.create({ ...mine(req), course: req.course._id, startedAt: new Date() });
-  res.status(201).json({ startedAt, questions: toQuizDto(req.quiz, "questions").questions });
+  res.status(201).json({ startedAt, questions: toQuizDto(quiz, "questions").questions });
 }
 
 // Marked on submit. Late work is flagged; past the time limit (plus a minute's grace) it is refused.
@@ -101,20 +115,28 @@ export async function submit(req, res) {
     throw new HttpError(409, "The time limit has passed.");
   if (answers.length !== quiz.questions.length || answers.some((a, i) => a >= quiz.questions[i].options.length))
     throw new HttpError(400, "Send one answer per question, each one of its options or null.");
-  const score = quiz.questions.reduce((sum, q, i) => sum + (answers[i] === q.correct ? q.points : 0), 0);
+  const score = roundPoints(quiz.questions.reduce((sum, q, i) => sum + (answers[i] === q.correct ? q.points : 0), 0));
   const marked = await QuizAttemptModel.findOneAndUpdate(
     { _id: attempt._id, submittedAt: null },
     { submittedAt: now, answers, score, late: now > dueTime(quiz) },
     { new: true }
   );
   if (!marked) throw new HttpError(409, "You have already submitted this quiz.");
+  // The due date may have moved since req.quiz was loaded; update() recomputes only stored attempts.
+  const current = await QuizModel.findById(quiz._id, "dueDate");
+  const late = now > dueTime(current ?? quiz);
+  if (late !== marked.late) {
+    await QuizAttemptModel.updateOne({ _id: marked._id }, { late });
+    marked.late = late;
+  }
   res.json(toAttemptDto(marked, quiz));
 }
 
 export async function attempt(req, res) {
   const found = await QuizAttemptModel.findOne(mine(req));
   if (!found) throw new HttpError(404, "You have not started this quiz.");
-  res.json(toAttemptDto(found, req.quiz));
+  // serverNow lets the client run the countdown on the server's clock.
+  res.json({ ...toAttemptDto(found, req.quiz), serverNow: new Date() });
 }
 
 // Staff: every attempt with its student's name and email (demo accounts get no emails).

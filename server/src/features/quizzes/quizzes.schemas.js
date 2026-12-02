@@ -8,7 +8,8 @@ const question = z
     options: z.array(z.string().trim().min(1, "Options cannot be empty."), "Send the options as a list.")
       .min(2, "A question needs 2 to 6 options.").max(6, "A question needs 2 to 6 options."),
     correct: z.number("Mark the correct option.").int().min(0, "Mark the correct option."),
-    points: z.number("Invalid points").positive("Points must be greater than 0."),
+    points: z.number("Invalid points").positive("Points must be greater than 0.")
+      .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "Points can have at most 2 decimal places."),
   })
   .refine((q) => q.correct < q.options.length, "The correct option must be one of the options.");
 const fields = {

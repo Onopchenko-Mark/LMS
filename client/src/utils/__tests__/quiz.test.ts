@@ -1,4 +1,6 @@
-import { canStillSubmit, formatCountdown, move, plural, questionError, savedAnswers, timeLeft, totalPoints, unanswered } from "../quiz";
+import {
+  canStillSubmit, clockSkew, formatCountdown, move, plural, questionError, roundPoints, savedAnswers, timeLeft, totalPoints, unanswered,
+} from "../quiz";
 
 const q = { prompt: "2 + 2?", options: ["3", "4"], correct: 1, points: 2 };
 
@@ -26,6 +28,22 @@ describe("canStillSubmit", () => {
   });
 });
 
+describe("clockSkew", () => {
+  it("is the server's clock minus this device's, and 0 without a valid timestamp", () => {
+    expect(clockSkew("2026-12-01T10:03:00.000Z", Date.parse("2026-12-01T10:00:00.000Z"))).toBe(3 * 6e4);
+    expect(clockSkew("2026-12-01T10:00:00.000Z", Date.parse("2026-12-01T10:12:00.000Z"))).toBe(-12 * 6e4);
+    expect([undefined, "", "nope"].map((s) => clockSkew(s))).toEqual([0, 0, 0]);
+  });
+
+  it("puts the countdown on the server's clock whatever the device clock says", () => {
+    const start = "2026-12-01T10:00:00.000Z";
+    const slow = Date.parse("2026-12-01T09:57:00.000Z");
+    expect(timeLeft(start, 10, slow + clockSkew(start, slow))).toBe(10 * 6e4);
+    const fast = Date.parse("2026-12-01T10:12:00.000Z");
+    expect(canStillSubmit(start, 10, fast + clockSkew(start, fast))).toBe(true);
+  });
+});
+
 describe("plural", () => {
   it("adds an s unless the count is one", () => {
     expect([0, 1, 2].map((n) => plural(n, "question"))).toEqual(["0 questions", "1 question", "2 questions"]);
@@ -36,6 +54,12 @@ describe("unanswered and totalPoints", () => {
   it("count the nulls and add up the points", () => {
     expect(unanswered([0, null, 2, null])).toBe(2);
     expect(totalPoints([{ points: 2 }, { points: 3.5 }, { points: NaN }])).toBe(5.5);
+  });
+
+  it("round sums of fractional points to 2 decimals", () => {
+    expect(roundPoints(0.1 + 0.2)).toBe(0.3);
+    expect(totalPoints([{ points: 0.1 }, { points: 0.2 }])).toBe(0.3);
+    expect(plural(totalPoints([{ points: 0.7 }, { points: 0.2 }, { points: 0.1 }]), "point")).toBe("1 point");
   });
 });
 
@@ -52,11 +76,14 @@ describe("questionError", () => {
         { ...q, correct: 2 },
         { ...q, points: 0 },
         { ...q, points: NaN },
+        { ...q, points: 0.333 },
       ].map(questionError)
     ).toEqual([
       "needs a prompt", "needs 2 to 6 options", "needs 2 to 6 options", "has an empty option",
       "needs a correct option", "needs a correct option", "needs more than 0 points", "needs more than 0 points",
+      "can have at most 2 decimal places",
     ]);
+    expect(questionError({ ...q, points: 1.25 })).toBeNull();
   });
 });
 

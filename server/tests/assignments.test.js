@@ -443,6 +443,36 @@ describe("due dates and submission rules", () => {
     expect(await lateFlags(f.dAsg)).to.deep.equal([false, false]);
   });
 
+  it("a due date moved while a submission is stored decides its late flag", async () => {
+    const day = 864e5;
+    const inDays = (days) => new Date(Date.now() + days * day).toISOString();
+    // The instructor moves the due date just before the student's first save of a Grade.
+    const movedOnSave = async (assignmentId, dueDate, send) => {
+      const save = GradeModel.prototype.save;
+      GradeModel.prototype.save = async function (...args) {
+        GradeModel.prototype.save = save;
+        await setDue(assignmentId, dueDate);
+        return save.apply(this, args);
+      };
+      try {
+        return await send();
+      } finally {
+        GradeModel.prototype.save = save;
+      }
+    };
+    const stored = async (assignmentId) => (await GradeModel.findOne({ assignment: assignmentId, student: f.student.id })).late;
+    const post = (assignmentId) => ok(call("student", "POST", `${S}/${assignmentId}`).attach("files", Buffer.from("w"), "w.txt"), 201);
+    const extended = (await create({ title: "asg_race_ext", dueDate: inDays(-1) }))._id;
+    expect((await movedOnSave(extended, inDays(1), () => post(extended))).late).to.equal(false);
+    expect(await stored(extended)).to.equal(false);
+    const shortened = (await create({ title: "asg_race_short", dueDate: inDays(1) }))._id;
+    const sub = await movedOnSave(shortened, inDays(-1), () => post(shortened));
+    expect([sub.late, await stored(shortened)]).to.deep.equal([true, true]);
+    const resubmit = () => ok(call("student", "PATCH", `${S}/${shortened}/${sub._id}`).send({ submissionComments: "again" }));
+    expect((await movedOnSave(shortened, inDays(1), resubmit)).late).to.equal(false);
+    expect(await stored(shortened)).to.equal(false);
+  });
+
   it("a graded submission is locked for the student; an ungraded one is not", async () => {
     const path = `${S}/${f.dAsg}/${f.studentDue._id}`;
     const fileId = f.studentDue.submissionFiles[0]._id;

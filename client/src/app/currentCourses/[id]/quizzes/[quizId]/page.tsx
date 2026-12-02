@@ -10,7 +10,8 @@ import { useCourseContext } from "@/context/CourseContext";
 import Quiz, { QuizAttempt } from "@/schema/quiz.types";
 import api from "@/utils/axiosInstance";
 import { formatDateTime as when, isPastDue } from "@/utils/dueDate";
-import { canStillSubmit, plural } from "@/utils/quiz";
+import { formatMark } from "@/utils/gradebook";
+import { canStillSubmit, clockSkew, plural } from "@/utils/quiz";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -19,10 +20,13 @@ import QuizQuestionCard from "@/components/QuizQuestionCard";
 import QuizSummary from "@/components/QuizSummary";
 import TakeQuiz from "./TakeQuiz";
 
+// skew: the server's clock minus this device's, measured as the attempt arrives.
+type MyAttempt = QuizAttempt & { skew: number };
+
 // The student's attempt, or null when they have not started (404).
 const getAttempt = (url: string) =>
   api.get<QuizAttempt>(`${url}/attempt`).then(
-    ({ data }) => data,
+    ({ data }): MyAttempt => ({ ...data, skew: clockSkew(data.serverNow) }),
     (error) => {
       if (isAxiosError(error) && error.response?.status === 404) return null;
       throw error;
@@ -37,10 +41,11 @@ const QuizPage = () => {
   const courseId = course?._id;
   const url = `/courses/${courseId}/quizzes/${quizId}`;
   const [quiz, setQuiz] = useState<Quiz | null>(null);
-  const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
+  const [attempt, setAttempt] = useState<MyAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
-  const [closed, setClosed] = useState(false); // the server refused a submit: the attempt is final
+  const [closed, setClosed] = useState(false); // the attempt is final: submitted, or refused by the server
+  const [checking, setChecking] = useState(false); // closed without a result in hand: reloading it
   const student = role === "student";
 
   const load = useCallback(() => {
@@ -49,16 +54,22 @@ const QuizPage = () => {
       .then(([one, mine]) => {
         setQuiz(one.data);
         setAttempt(mine);
+        setChecking(false);
       })
       .catch(handleAxiosError)
       .finally(() => setLoading(false));
   }, [courseId, url, student]);
   useEffect(load, [load]);
-  const finish = useCallback(() => {
-    setClosed(true);
-    load();
-    refreshDeadlines();
-  }, [load, refreshDeadlines]);
+  const finish = useCallback(
+    (submitted?: QuizAttempt) => {
+      setClosed(true);
+      if (submitted?.submittedAt) setAttempt({ ...submitted, skew: 0 }); // closed: the clock no longer matters
+      else setChecking(true);
+      load();
+      refreshDeadlines();
+    },
+    [load, refreshDeadlines]
+  );
 
   const start = async () => {
     setConfirming(false);
@@ -76,7 +87,7 @@ const QuizPage = () => {
 
   const { questions, timeLimit, total } = quiz;
   const shown = attempt?.score !== undefined; // the score and correct answers are visible
-  const taking = attempt && !attempt.submittedAt && !closed && canStillSubmit(attempt.startedAt, timeLimit);
+  const taking = attempt && !attempt.submittedAt && !closed && canStillSubmit(attempt.startedAt, timeLimit, Date.now() + attempt.skew);
   const status = !student ? (
     <Link href={`/manageCourses/${courseId}/quizzes/${quizId}`} className="label-sm text-lms-purple-500">
       Open the results
@@ -95,13 +106,15 @@ const QuizPage = () => {
       </span>
       {shown ? (
         <span className="text-3xl font-medium text-lms-purple-600">
-          {attempt.score} / {total}
+          {formatMark(attempt.score ?? 0, total)}
         </span>
       ) : (
         <span className="label-sm">Your score and the correct answers appear once they are released or the due date passes.</span>
       )}
     </div>
-  ) : taking ? null : (
+  ) : taking ? null : checking ? (
+    <p className="label-sm">Checking your attempt...</p>
+  ) : (
     <p className="label-sm">Time ran out before this attempt was submitted.</p>
   );
 
@@ -119,7 +132,7 @@ const QuizPage = () => {
         </Modal>
       )}
       {taking && questions && (
-        <TakeQuiz url={url} quiz={quiz} questions={questions} startedAt={attempt.startedAt} onDone={finish} />
+        <TakeQuiz url={url} quiz={quiz} questions={questions} startedAt={attempt.startedAt} skew={attempt.skew} onDone={finish} />
       )}
       <Link href={`/currentCourses/${courseId}/modules`} className="flex items-center gap-1 label-sm text-lms-purple-500">
         <ChevronLeft size={18} /> All modules

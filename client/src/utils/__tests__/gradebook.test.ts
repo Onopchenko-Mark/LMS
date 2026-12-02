@@ -1,4 +1,4 @@
-import { formatPercent, formatPoints, statusLabel, unallocatedWeight } from "../gradebook";
+import { formatMark, formatPercent, formatPoints, statusLabel, unallocatedWeight } from "../gradebook";
 
 describe("statusLabel", () => {
   it.each([
@@ -28,4 +28,10 @@ describe("unallocatedWeight", () => {
     [[33.3, 33.3, 33.4], 0],
     [[0.1, 0.2], 99.7],
   ])("%p -> %p", (weights, left) => expect(unallocatedWeight(weights.map((weight) => ({ weight })))).toBe(left));
+});
+
+describe("formatMark", () => {
+  it("shows a mark out of a total without float noise", () => {
+    expect([formatMark(0.1 + 0.2, 0.30000000000000004), formatMark(2, 5), formatMark(2.5, 10)]).toEqual(["0.3 / 0.3", "2 / 5", "2.5 / 10"]);
+  });
 });
