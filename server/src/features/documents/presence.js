@@ -18,6 +18,18 @@ export function setCursor(docId, socketId, cursorIndex) {
   if (entry) entry.cursorIndex = cursorIndex;
 }
 
+// Renames every entry of a user; returns the ids of the documents whose entries changed.
+export function rename(userId, username) {
+  const changed = new Set();
+  for (const [docId, byDoc] of docs)
+    for (const e of byDoc.values())
+      if (e.userId === userId && e.username !== username) {
+        e.username = username;
+        changed.add(docId);
+      }
+  return [...changed];
+}
+
 export const users = (docId) => entries(docId).map(({ userId, username }) => ({ userId, username }));
 export const cursors = (docId) => entries(docId).filter((e) => e.cursorIndex !== null);
 

@@ -28,7 +28,8 @@ export async function createSession(req, user) {
 }
 
 // Signs the user out everywhere else. connect-mongo stores each session as a JSON string,
-// and a user's ObjectId appears in it only as session.user._id.
+// and a user's ObjectId appears in it only as session.user._id. Callers also drop those
+// sessions' open sockets (signOutElsewhere in the auth controller).
 export const destroyOtherSessions = (req) =>
   mongoose.connection.collection("sessions").deleteMany({
     _id: { $ne: req.sessionID },

@@ -10,6 +10,7 @@ import { createApp } from "../src/app.js";
 import { session } from "./setup.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
+import { UserModel } from "../models/userSchema.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -106,6 +107,15 @@ describe("announcements feature", () => {
       expect(await courseList()).to.have.length(2);
       await ok(call("instructor", "DELETE", `${A}/all/:courseId`));
       expect([await AnnouncementModel.countDocuments({ course: f.courseId }), await courseList()]).to.deep.equal([0, []]);
+    });
+
+    it("a staff session whose user was deleted posts nothing (404)", async () => {
+      const gone = await newUser("gone");
+      await CourseModel.updateOne({ _id: f.courseId }, { $push: { tas: gone.id } });
+      await UserModel.deleteOne({ _id: gone.id });
+      const res = await gone.agent.post(`${A}/${f.courseId}`).send({ title: "ann_gone", content: "x" });
+      expect([res.status, res.body.message]).to.deep.equal([404, "User not found."]);
+      expect(await AnnouncementModel.countDocuments({ title: "ann_gone" })).to.equal(0);
     });
   });
 

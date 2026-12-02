@@ -3,6 +3,7 @@ import { DocumentModel } from "../../../models/documentSchema.js";
 import { UserModel, USER_PUBLIC, USER_STAFF } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
+import { closeCourseDocument } from "../documents/documents.socket.js";
 import { deleteCourse } from "./courses.service.js";
 
 const SUMMARY = ["_id", "title", "description", "visibility", "status", "price", "difficulty", "instructor",
@@ -102,6 +103,7 @@ export async function removeMember(req, res) {
   if (role === "instructor") throw new HttpError(400, "The instructor cannot be removed.");
   if (!role) throw new HttpError(404, "This user is not a member of this course.");
   await CourseModel.updateOne({ _id: req.course._id }, { $pull: { [MEMBER_LISTS[role]]: userId } });
+  closeCourseDocument(req.course._id, userId); // after the $pull, so a new get-document sees it
   res.json(await courseView(req.course._id, req.courseRole));
 }
 
@@ -116,6 +118,7 @@ export async function leaveCourse(req, res) {
   if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot leave courses.");
   if (CANNOT_LEAVE[req.courseRole]) throw new HttpError(403, CANNOT_LEAVE[req.courseRole]);
   await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: req.user._id } });
+  closeCourseDocument(req.course._id, req.user._id);
   res.status(204).end();
 }
 

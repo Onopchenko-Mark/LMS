@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 const { Schema } = mongoose;
 //https://mongoosejs.com/docs/models.html
 const userSchema = new Schema({
-  username: { type: String, required: true },
+  username: { type: String, required: true, unique: true },
   email: { type: String, required: true, lowercase: true, trim: true, unique: true },
   hash: { type: String, select: false }, // bcrypt hash; opt in with +hash; absent for Google-only users
   googleId: { type: String, unique: true, sparse: true },

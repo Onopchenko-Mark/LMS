@@ -12,7 +12,7 @@ CourseNest is a learning management system for programming courses: instructors 
 - **Documents:** one collaborative course document per course, edited together in real time over Socket.IO.
 - **TAs:** the instructor adds students and TAs by email; TAs grade, release marks and manage announcements, and see only the tabs they can use.
 - **Deadlines:** a `/dashboard` with everything due in the next 14 days across your courses (plus overdue work from the last week), and each course's next deadlines beside its pages.
-- **Accounts:** email and password sign-up, profiles with a picture, and "Continue with Google" when the server is configured for it.
+- **Accounts:** email and password sign-up, profiles with a picture, and "Continue with Google" when the server is configured for it. Sign-in and sign-up are rate limited per client address: 100 sign-in requests, 10 failed sign-ins per account and 20 sign-ups per 15 minutes; more answer 429. Changing the email or an existing password needs the current password.
 
 Stack: Next.js 15, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
 
@@ -63,7 +63,7 @@ Create a "Web application" OAuth client in Google Cloud Console, add `http://loc
 | `SERVER_PUBLIC_URL` | Public URL of the API for the callback (default `http://localhost:<SERVER_PORT>`) |
 
 Put them in `server/.env`, or export `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` before `docker compose up` (the compose file passes those two through).
-A verified Google email that matches an existing account signs in to that account. Signup does not verify emails, so linking also signs that account out everywhere else; whoever registered the address may still know its password, which the owner can change in their profile. New users get a username from their email, which they can change in their profile, and can set a password there later.
+A verified Google email that matches an existing account signs in to that account. Signup does not verify emails, so linking removes the account's password and signs it out everywhere else: whoever registered the address can no longer sign in, and the owner can set a new password in their profile. New users get a username from their email, which they can change in their profile, and can set a password there later. An account linked to Google keeps its Google email: the profile cannot change it.
 
 ### Code runner (optional)
 Exercise runs go through the API to a self-hosted Piston (`PISTON_URL`). Without it, "Run" answers "Code runner is not configured" (no `PISTON_URL`) or "Code runner unavailable" (Piston not reachable). Piston's sandbox needs x86-64 Linux with privileged containers: on Apple-silicon Macs it starts under emulation but cannot execute code, so CI (the `runner` job) is where runs are verified.
@@ -83,6 +83,11 @@ Each course has one shared document that records its course, and private notes n
 ```sh
 cd server && npm run migrate:documents               # without Docker
 docker compose exec backend npm run migrate:documents # with Docker
+```
+Usernames are unique, enforced by a database index that cannot be built while two accounts share a name. This renames every duplicate but the oldest account (`name` becomes `name1`, `name2`, ...) and builds the index. Run it once (it is safe to run again):
+```sh
+cd server && npm run migrate:usernames               # without Docker
+docker compose exec backend npm run migrate:usernames # with Docker
 ```
 
 ### Tests

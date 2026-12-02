@@ -6,7 +6,7 @@ import { UserModel } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
 import { logger } from "../../lib/logger.js";
 import { createSession, destroyOtherSessions, SESSION_COOKIE } from "../../config/session.js";
-import { disconnectSession } from "../documents/documents.socket.js";
+import { disconnectOtherSessions, disconnectSession, renameUser } from "../documents/documents.socket.js";
 import { google, googleEnabled, googleUser } from "./google.service.js";
 
 const PROFILES = new URL("../../../images/profiles/", import.meta.url);
@@ -15,11 +15,22 @@ const IMAGES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 // Compared against when no user (or a Google-only user) matches, so a miss takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync("no-such-user", 10);
 
+const TAKEN = "User with that email/username already exists";
 // One rule for signup and profile update; the caller's own record never conflicts.
 async function assertFree({ username, email }, self) {
   const taken = [username && { username }, email && { email }].filter(Boolean);
   if (taken.length && (await UserModel.exists({ $or: taken, ...(self && { _id: { $ne: self } }) })))
-    throw new HttpError(409, "User with that email/username already exists");
+    throw new HttpError(409, TAKEN);
+}
+// The unique indexes are the real guard; a lost race gets the same answer as the pre-check.
+const takenOnDuplicate = (err) => {
+  throw err.code === 11000 ? new HttpError(409, TAKEN) : err;
+};
+
+// Signs the user out everywhere else: other session rows first, then their open document sockets.
+async function signOutElsewhere(req) {
+  await destroyOtherSessions(req);
+  disconnectOtherSessions(req.session.user._id, req.sessionID);
 }
 
 // Stores an uploaded profile picture under a new name after checking its bytes are an image.
@@ -34,7 +45,7 @@ async function savePicture(file) {
 export async function signup(req, res) {
   const { username, email, password } = req.body;
   await assertFree({ username, email });
-  const user = await UserModel.create({ username, email, hash: await bcrypt.hash(password, 10) });
+  const user = await UserModel.create({ username, email, hash: await bcrypt.hash(password, 10) }).catch(takenOnDuplicate);
   await createSession(req, user);
   res.status(201).json({ username });
 }
@@ -67,7 +78,7 @@ export async function getSession(req, res) {
   const { _id, username, email, about } = user;
   const mime = picture && (await fileTypeFromBuffer(picture))?.mime;
   const profilePicture = picture && `data:${IMAGES.includes(mime) ? mime : "image/jpeg"};base64,${picture.toString("base64")}`;
-  res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash) } });
+  res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash), hasGoogle: Boolean(user.googleId) } });
 }
 
 export async function updateMe(req, res) {
@@ -77,21 +88,37 @@ export async function updateMe(req, res) {
   // Demo accounts are shared: nobody may lock the others out of them.
   if (user.demo && [name, email, password].some((v) => v !== undefined))
     throw new HttpError(403, "Demo accounts cannot change their username, email or password.");
+  // The schema trims and lowercases, as the stored email is, so resending your own is no change.
+  const emailChanged = email !== undefined && email !== user.email;
+  // A Google-linked account keeps the email Google verified, or the owner of a new address could
+  // never sign in with Google (googleUser only links accounts without a googleId).
+  if (user.googleId && emailChanged) throw new HttpError(403, "Accounts that use Google sign-in cannot change their email.");
   await assertFree({ username: name, email }, user._id);
-  // A Google-only user sets a first password without one; after that the current one is required.
-  if (password && user.hash && !(await bcrypt.compare(currentPassword ?? "", user.hash)))
+  // Password and email (the sign-in identifier) changes need the current password, so a session
+  // alone cannot lock the owner out. A Google-only user (no hash) sets a first password without one.
+  if ((password || emailChanged) && user.hash && !(await bcrypt.compare(currentPassword ?? "", user.hash)))
     throw new HttpError(403, "Current password is incorrect");
 
   const changes = Object.entries({ username: name, email, about }).filter(([, v]) => v !== undefined);
   const oldPicture = user.profilePicture;
   user.set(Object.fromEntries(changes));
+  const renamed = user.isModified("username");
   if (password) user.hash = await bcrypt.hash(password, 10);
-  if (req.file) user.profilePicture = await savePicture(req.file);
-  await user.save();
+  const picture = req.file && (await savePicture(req.file));
+  if (picture) user.profilePicture = picture;
+  try {
+    await user.save();
+  } catch (err) {
+    // A failed save must not leave an unreferenced file in the profiles volume.
+    if (picture) await unlink(new URL(picture, PROFILES)).catch(() => {});
+    takenOnDuplicate(err);
+  }
 
-  if (req.file && oldPicture !== DEFAULT_PICTURE) await unlink(new URL(oldPicture, PROFILES)).catch(() => {});
-  req.session.user.username = user.username; // new announcements and sockets use the session name
-  if (password) await destroyOtherSessions(req);
+  if (picture && oldPicture !== DEFAULT_PICTURE) await unlink(new URL(oldPicture, PROFILES)).catch(() => {});
+  // A convenience cache only: stored and broadcast names are read from the database.
+  req.session.user.username = user.username;
+  if (renamed) renameUser(user._id, user.username);
+  if (password) await signOutElsewhere(req);
   res.json({ message: "Profile updated successfully!" });
 }
 
@@ -117,8 +144,8 @@ export async function googleCallback(req, res) {
     if (payload.nonce !== expected.nonce || payload.email_verified !== true) return fail();
     const { user, linked } = await googleUser(payload);
     await createSession(req, user);
-    // Signup never verifies emails: whoever registered this address first loses their sessions.
-    if (linked) await destroyOtherSessions(req);
+    // Signup never verifies emails: linking removed the old password (googleUser); also drop its sessions.
+    if (linked) await signOutElsewhere(req);
     res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
   } catch (err) {
     logger.error(err);

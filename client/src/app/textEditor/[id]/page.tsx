@@ -138,9 +138,12 @@ const TextEditorPage = () => {
       if (loaded.current) toast.error(errorMessage);
       else setBlocked(true);
     });
+    // Removed from the course or left it: the server no longer relays or saves this document.
+    socketConnection.on("document-revoked", () => setBlocked(true));
 
     return () => {
       socketConnection.off("document-error");
+      socketConnection.off("document-revoked");
     };
   }, [socketConnection]);
 

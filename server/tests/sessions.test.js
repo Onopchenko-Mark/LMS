@@ -68,10 +68,33 @@ describe("sessions", () => {
   it("sign-out destroys the session and clears the cookie", async () => {
     const agent = request.agent(server);
     const cookie = pair(await signup(agent));
-    const out = await agent.get("/api/signout");
+    const out = await agent.post("/api/signout").send({});
     expect(out.status).to.equal(200);
     expect(sidOf(out)).to.match(/^lms\.sid=;.*Expires=Thu, 01 Jan 1970/);
     expect((await sessionWith(server, cookie)).status).to.equal(401);
+  });
+
+  it("GET /api/signout is not a route and keeps the session", async () => {
+    const agent = request.agent(server);
+    const cookie = pair(await signup(agent));
+    const res = await agent.get("/api/signout");
+    expect([res.status, res.type]).to.deep.equal([404, "application/json"]);
+    expect((await sessionWith(server, cookie)).status).to.equal(200);
+  });
+
+  it("sign-out refuses anything but JSON (a form post) and keeps the session", async () => {
+    const agent = request.agent(server);
+    const cookie = pair(await signup(agent));
+    for (const req of [
+      agent.post("/api/signout").type("form").send("a=1"),
+      agent.post("/api/signout").set("Content-Type", "text/plain").send("x"),
+      agent.post("/api/signout"),
+    ]) {
+      const res = await req;
+      expect([res.status, res.body.message]).to.deep.equal([415, "Content-Type must be application/json"]);
+      expect(sidOf(res)).to.equal(undefined);
+      expect((await sessionWith(server, cookie)).status).to.equal(200);
+    }
   });
 
   it("GET /integration is gone (JSON 404)", async () => {

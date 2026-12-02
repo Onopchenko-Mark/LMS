@@ -16,6 +16,7 @@ interface UserProfileData {
   about: string;
   profilePicture?: string | null;
   hasPassword: boolean;
+  hasGoogle?: boolean;
 }
 
 type ProfileModalProps = {
@@ -115,6 +116,8 @@ const ProfileModal = ({
 
   // Google-only accounts set a first password without a current one.
   const hasPassword = currentUserProfile?.hasPassword !== false;
+  // A Google-linked account keeps its Google email; the server refuses a change.
+  const hasGoogle = currentUserProfile?.hasGoogle === true;
 
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -190,6 +193,12 @@ const ProfileModal = ({
             label={"Email"}
             value={emailInputValue}
             onChange={(e) => setEmailInputValue(e.target.value)}
+            disabled={hasGoogle}
+            description={
+              hasGoogle
+                ? "Signed in with Google: your email comes from your Google account."
+                : undefined
+            }
           />
 
           <Input
@@ -211,7 +220,7 @@ const ProfileModal = ({
             value={passwordInputValue}
             onChange={(e) => setPasswordInputValue(e.target.value)}
           />
-          {/* The server requires the current password to change an existing one. */}
+          {/* The server requires the current password to change the email or an existing password. */}
           {hasPassword && (
             <Input
               label={"Current password"}
