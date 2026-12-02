@@ -194,6 +194,14 @@ describe("courses feature", () => {
       expect(await DocumentModel.exists({ _id })).to.not.equal(null);
     });
 
+    it("PUT with both dates blank clears both", async () => {
+      const put = (body) => ok(as("instructor").put(`/api/courses/${f.open}`).send(body), 200);
+      await put({ startDate: "2026-12-01", endDate: "2026-12-20" });
+      const course = await put({ startDate: "", endDate: "" });
+      expect(course.startDate).to.equal(null);
+      expect(course.endDate).to.equal(null);
+    });
+
 
     it("a TA joining their own course -> 409", () => ok(as("ta").post(`/api/courses/${f.open}/join`), 409));
 

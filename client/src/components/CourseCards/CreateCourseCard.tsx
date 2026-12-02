@@ -15,7 +15,7 @@ const CreateCourseCard: React.FC<CreateCourseCardProps> = ({ course }) => {
     description.length >= 70 ? `${description.slice(0, 67)}...` : description;
 
   return (
-    <div className="w-full overflow-hidden h-fit rounded-xl bg-white shadow-large sticky top-[10vh]">
+    <div className="w-full overflow-hidden h-fit rounded-xl bg-white shadow-large lg:sticky lg:top-[10vh]">
       <div className="relative w-full">
         <Image
           // TODO: get image from course object
@@ -41,7 +41,7 @@ const CreateCourseCard: React.FC<CreateCourseCardProps> = ({ course }) => {
               </div>
             </div>
             <h3 className="text-lms-purple-500 font-semibold">
-              {price && parseInt(price) > 0 ? `$${price}` : "Free"}
+              {Number(price) > 0 ? `$${price}` : "Free"}
             </h3>
           </div>
           {/* INFO SECTION */}

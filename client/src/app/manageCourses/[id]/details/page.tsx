@@ -1,6 +1,5 @@
 "use client";
 
-import DateInput from "@/components/Inputs/DateInput";
 import Input from "@/components/Inputs/Input";
 import Toggle from "@/components/Inputs/Toggle";
 import { Course, InitialCourseInfo } from "@/schema/course.types";
@@ -11,14 +10,13 @@ import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "@/components/Buttons/Button";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
 import { useCourseContext } from "@/context/CourseContext";
+import { toDateInput } from "@/utils/dueDate";
 
 const EditInfoPage = () => {
   const { course, fetchCourse } = useCourseContext();
   const [tempCourse, setTempCourse] = useState<Course | null>(course);
-  // Initialize hasDates based on whether startDate is already present in initialCourse
-  const [hasDates, setHasDates] = useState<boolean>(
-    !!tempCourse && !!tempCourse.startDate && !!tempCourse.startDate
-  );
+  // The toggle starts on when the course has either date.
+  const [hasDates, setHasDates] = useState<boolean>(!!(course?.startDate || course?.endDate));
 
   if (!tempCourse) return null;
 
@@ -36,8 +34,10 @@ const EditInfoPage = () => {
     try {
       // Only the form's fields: a stale copy of the member lists must never be sent back.
       const { title, description, price, visibility, difficulty, startDate, endDate } = tempCourse;
+      // The toggle off means "no dates": "" is cleared to null by the server.
+      const dates = hasDates ? { startDate, endDate } : { startDate: "", endDate: "" };
       const response = await api.put(`/courses/${tempCourse._id}`, {
-        title, description, price, visibility, difficulty, startDate, endDate,
+        title, description, price, visibility, difficulty, ...dates,
       });
       toast.success(`Course ${response.data.title} is updated successfully!`);
       fetchCourse(tempCourse._id);
@@ -103,10 +103,11 @@ const EditInfoPage = () => {
 
           <div className="flex flex-col gap-2">
             <div className="flex gap-4 items-center justify-start">
-              <div className="label-sm text-lms-black-600 font-semibold">
+              <label htmlFor="hasDates" className="label-sm text-lms-black-600 font-semibold">
                 This course has start and end dates?
-              </div>
+              </label>
               <Toggle
+                id="hasDates"
                 on={hasDates}
                 onClick={() => setHasDates((prev) => !prev)}
               />
@@ -117,15 +118,15 @@ const EditInfoPage = () => {
                   type="date"
                   label={"Start Date"}
                   name={"startDate"}
-                  value={tempCourse.startDate || ""} // Access startDate directly
-                  onChange={(e) => updateCourse("startDate", e.target.value)} // Update startDate directly
+                  value={toDateInput(tempCourse.startDate)}
+                  onChange={(e) => updateCourse("startDate", e.target.value)}
                 />
-                <DateInput
+                <Input
                   type="date"
                   label={"End Date"}
                   name={"endDate"}
-                  value={tempCourse.endDate || ""} // Access endDate directly
-                  onChange={(e) => updateCourse("endDate", e.target.value)} // Update endDate directly
+                  value={toDateInput(tempCourse.endDate)}
+                  onChange={(e) => updateCourse("endDate", e.target.value)}
                 />
               </>
             )}
