@@ -9,6 +9,7 @@ import Input from "@/components/Inputs/Input";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Modal from "@/components/layouts/Modal";
 import Table, { Column } from "@/components/Table";
+import EmptyState from "@/components/EmptyState";
 import { useCourseContext } from "@/context/CourseContext";
 import { Note } from "@/schema/note.types";
 import api from "@/utils/axiosInstance";
@@ -102,10 +103,16 @@ const NotesList = () => {
         <Button type="submit" text="Create" />
       </form>
       <p className="label-sm">Only you can see your notes. They are deleted with the course.</p>
-      {notes ? (
-        <Table columns={columns} rows={notes} rowKey={(note) => note._id} empty="No notes yet" />
-      ) : (
+      {!notes ? (
         <LoadingSpinner text="Loading notes..." className="flex flex-col items-center gap-2 py-4" />
+      ) : notes.length ? (
+        <Table columns={columns} rows={notes} rowKey={(note) => note._id} />
+      ) : (
+        <EmptyState
+          art="feather"
+          title="No notes yet"
+          text="Keep your own notes for this course: lecture summaries, questions for office hours, things to revise. Name one above and select Create."
+        />
       )}
     </div>
   );

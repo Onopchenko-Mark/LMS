@@ -11,6 +11,7 @@ import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table, { Column } from "@/components/Table";
 import WeightChart from "./WeightChart";
+import EmptyState from "@/components/EmptyState";
 
 const Mark = ({ cell, total }: { cell: GradeCell; total: number }) => (
   <span className="flex gap-2 items-baseline whitespace-nowrap">
@@ -53,6 +54,15 @@ const GradebookPage = () => {
   if (!book)
     return <LoadingSpinner text="Loading gradebook..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
+  if (!book.items.length && !book.students.length)
+    return (
+      <EmptyState
+        art="eggs"
+        title="Nothing to grade yet"
+        text="The gradebook fills in once the course has students and at least one assignment or quiz. Each graded item becomes a column, each student a row."
+      />
+    );
+
   const columns: Column<GradebookRow>[] = [
     {
       header: "Student",
@@ -82,9 +92,10 @@ const GradebookPage = () => {
           </p>
           <LinkButton text="Download CSV" href={`${serverUrl}/api/courses/${courseId}/gradebook?format=csv`} />
         </div>
-        <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet" />
+        <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet"
+          emptyHint="Each student gets a row here, with a mark for every assignment and quiz." />
       </section>
-      <WeightChart items={book.items} />
+      {book.items.length > 0 && <WeightChart items={book.items} />}
     </div>
   );
 };

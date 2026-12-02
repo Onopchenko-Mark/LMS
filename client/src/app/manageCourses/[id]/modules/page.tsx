@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import moveItem from "@/utils/moveItem";
+import EmptyState from "@/components/EmptyState";
 
 const CourseModules = () => {
   const { course, setCourse, role, loadingModules } = useCourseContext();
@@ -50,6 +51,17 @@ const CourseModules = () => {
           moveDown={index < last && !saving ? () => move(index, 1) : undefined}
         />
       ))}
+      {course && !course.modules.length && (
+        <EmptyState
+          art="eggs"
+          title="No modules yet"
+          text={
+            role === "instructor"
+              ? "Modules group the course by week or topic. Select New Module, then add its files, quizzes and exercises."
+              : "The instructor has not added any modules to this course."
+          }
+        />
+      )}
     </div>
   );
 };

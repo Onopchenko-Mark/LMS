@@ -1,3 +1,5 @@
+import EmptyState from "@/components/EmptyState";
+
 export type Column<T> = {
   header: string;
   cell: (row: T) => React.ReactNode;
@@ -9,31 +11,27 @@ type TableProps<T> = {
   rows: T[];
   rowKey: (row: T) => string;
   empty?: string;
+  emptyHint?: string; // a second line under the empty message: what will fill the table, or how to
 };
 
-// A plain data table: one header row, one row per item, and a message when there are none.
-// A table wider than its container scrolls inside it, not the page.
-const Table = <T,>({ columns, rows, rowKey, empty = "Nothing here yet" }: TableProps<T>) => (
-  <div className="w-full overflow-x-auto">
-    <table className="w-full text-left">
-      <thead>
-        <tr className="border-b-2 border-white/50">
-          {columns.map((column) => (
-            <th key={column.header} className={`label-bold text-lms-black-400 px-4 py-2 ${column.className ?? ""}`}>
-              {column.header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.length === 0 ? (
-          <tr>
-            <td colSpan={columns.length} className="label text-lms-black-200 px-4 py-6 text-center">
-              {empty}
-            </td>
+// A plain data table: one header row and one row per item. With no rows it is an empty state
+// instead of a header over nothing. A table wider than its container scrolls inside it, not the page.
+const Table = <T,>({ columns, rows, rowKey, empty = "Nothing here yet", emptyHint }: TableProps<T>) => {
+  if (!rows.length) return <EmptyState compact title={empty} text={emptyHint} />;
+  return (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b-2 border-white/50">
+            {columns.map((column) => (
+              <th key={column.header} className={`label-bold text-lms-black-400 px-4 py-2 ${column.className ?? ""}`}>
+                {column.header}
+              </th>
+            ))}
           </tr>
-        ) : (
-          rows.map((row) => (
+        </thead>
+        <tbody>
+          {rows.map((row) => (
             <tr key={rowKey(row)} className="border-b border-white/25 last:border-0">
               {columns.map((column) => (
                 <td key={column.header} className={`label text-lms-black-300 px-4 py-2 ${column.className ?? ""}`}>
@@ -41,11 +39,11 @@ const Table = <T,>({ columns, rows, rowKey, empty = "Nothing here yet" }: TableP
                 </td>
               ))}
             </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
-);
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
 
 export default Table;

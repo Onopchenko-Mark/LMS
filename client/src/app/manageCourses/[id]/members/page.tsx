@@ -20,6 +20,11 @@ const ROLES = [
   { value: "ta", label: "TA" },
 ];
 
+const HINTS = {
+  Students: "Add students by email above. Once a public course is published, anyone can also join it from Explore.",
+  TAs: "Add a TA by email above. TAs grade submissions, release marks and post announcements.",
+};
+
 // Instructor only (the layout sends TAs elsewhere): students and TAs, added by email and
 // removed after a confirmation. A removed student's submissions stay in the gradebook.
 const MembersPage = () => {
@@ -94,7 +99,8 @@ const MembersPage = () => {
       {([["Students", course.students], ["TAs", course.tas]] as const).map(([title, users]) => (
         <MemberSection key={title} title={title}>
           <Table columns={columns} rows={matching(users)} rowKey={(user) => user._id}
-            empty={search ? "No one matches your search" : `No ${title === "TAs" ? title : "students"} yet`} />
+            empty={search ? `No ${title === "TAs" ? title : "students"} match "${search}"` : `No ${title === "TAs" ? title : "students"} yet`}
+            emptyHint={search ? "Search by a username or an email address." : HINTS[title]} />
         </MemberSection>
       ))}
     </div>

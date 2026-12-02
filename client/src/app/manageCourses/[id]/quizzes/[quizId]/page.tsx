@@ -83,7 +83,8 @@ const QuizPage = () => {
               : `Every student who has submitted ${title} will see their score and the correct answers.`
           }
         />
-        <Table columns={columns} rows={attempts} rowKey={(a) => a._id} empty="No student has started this quiz yet" />
+        <Table columns={columns} rows={attempts} rowKey={(a) => a._id} empty="No student has started this quiz yet"
+          emptyHint="Each attempt shows up here with its score as soon as a student starts." />
       </QuizSummary>
       <QuestionEditor url={url} saved={quiz.questions ?? []} lock={lock} onSaved={setQuiz} />
     </div>

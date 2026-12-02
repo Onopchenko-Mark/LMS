@@ -1,15 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import Card from "@/components/CourseCards/Card";
+import EmptyState, { emptyLink } from "@/components/EmptyState";
+import LinkButton from "@/components/Buttons/LinkButton";
 import useLoadCourses from "@/hooks/useLoadCourses";
-import { Compass } from "lucide-react";
-import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
 export default function CoursesPage() {
-  const router = useRouter();
   const { courses, loadingCourses } = useLoadCourses({
     coursesType: "enrolled",
   });
@@ -25,46 +24,30 @@ export default function CoursesPage() {
         <h1>Your Courses</h1>
       </header>
 
-      <div className="flex flex-col gap-4">
-        <h3 className="text-lms-purple-600">
-          In Progress {courses.length ? `(${courses.length})` : ""}
-        </h3>
+      {Array.isArray(courses) && courses.length ? (
+        <div className="flex flex-col gap-4">
+          <h3 className="text-lms-purple-600">In Progress ({courses.length})</h3>
 
-        <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.isArray(courses) && courses.length ? (
-            courses.map((course, index) => (
-              <div key={index}>
+          <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {courses.map((course) => (
+              <div key={course._id}>
                 <Card type="current" course={course} />
               </div>
-            ))
-          ) : (
-            <ExploreCourseButton router={router} />
-          )}
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/*
-      <div className="ml-[10vw] mr-[10vw]">
-        <h3>Complete (0)</h3>
-      </div> */}
+      ) : (
+        <EmptyState
+          art="nest"
+          title="You are not enrolled in any courses yet"
+          text="Courses you join show up here, with their modules, assignments and grades one click away."
+        >
+          <LinkButton text="Explore courses" href="/exploreCourses" />
+          <Link href="/dashboard" className={emptyLink}>
+            Back to dashboard
+          </Link>
+        </EmptyState>
+      )}
     </div>
   );
 }
-
-// Renders if the user has no courses they are enrolled in
-const ExploreCourseButton = ({ router }: { router: AppRouterInstance }) => {
-  return (
-    <button
-      className="relative w-full h-full overflow-hidden rounded-xl shadow-medium border-2 border-lms-purple-600 cursor-pointer button-hover-effect min-h-[50vh]"
-      onClick={() => router.push("/exploreCourses")}
-    >
-      <Compass
-        className="text-lms-purple-600 absolute inset-0 m-auto"
-        size={64}
-      />
-      <div className="label text-lms-purple-600 flex items-end justify-center h-full w-full">
-        Find a Course to Join
-      </div>
-    </button>
-  );
-};

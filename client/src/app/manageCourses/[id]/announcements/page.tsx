@@ -6,6 +6,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import { useState } from "react";
 import EditAnnounceModal from "./components/EditAnnounceModal";
 import { Announcement } from "@/schema/announcement.types";
+import EmptyState from "@/components/EmptyState";
 
 const AnnouncementsPage = () => {
   const { course, fetchCourse } = useCourseContext();
@@ -20,6 +21,13 @@ const AnnouncementsPage = () => {
   return (
     <div className="flex flex-col h-fit w-full gap-4">
       <AddAnnounceButton />
+      {!announcements.length && (
+        <EmptyState
+          art="eggs"
+          title="No announcements yet"
+          text="Tell everyone in the course about a schedule change, a reminder or new material. Select New Announcement to post the first one."
+        />
+      )}
       {announcements
         .slice() // Create copy to avoid modifying the original array
         .reverse() // Reverse so newest announcements appear first
