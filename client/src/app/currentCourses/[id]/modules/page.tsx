@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { ACTIVITY_PATHS } from "@/schema/activity.types";
 import relativeDue from "@/utils/relativeDue";
 import EmptyState from "@/components/EmptyState";
+import LoadError from "@/components/LoadError";
 
 const CourseModules = () => {
   // Get the current course from context
@@ -21,6 +22,8 @@ const CourseModules = () => {
   // State for storing modules and loading status
   const [modules, setModules] = useState<Module[]>([]);
   const [loadingModules, setLoadingModules] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Track which modules are expanded/collapsed
   const [collapsedModules, setCollapsedModules] = useState<{
     [key: string]: boolean;
@@ -37,14 +40,16 @@ const CourseModules = () => {
       try {
         const response = await api.get(`/modules/${course?._id}`);
         setModules(response.data);
+        setFailed(false);
       } catch (error) {
         handleAxiosError(error);
+        setFailed(true);
       }
       setLoadingModules(false);
     };
 
     if (course) fetchModules();
-  }, [course]);
+  }, [course, attempt]);
 
   // Toggle module expansion state
   const toggleModule = (moduleId: string) => {
@@ -67,6 +72,8 @@ const CourseModules = () => {
         className="w-full flex items-center justify-center flex-col gap-4 py-8"
       />
     );
+
+  if (failed) return <LoadError text="Could not load the modules." onRetry={() => setAttempt((n) => n + 1)} />;
 
   // Show message when no modules are available
   if (modules.length === 0) {

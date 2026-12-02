@@ -6,6 +6,7 @@ import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import useProtectedPage from "@/hooks/useProtectedPage";
 import useLoadCourses from "@/hooks/useLoadCourses";
+import LoadError from "@/components/LoadError";
 
 const SECTIONS = [
   { status: "Published", title: "Published Courses" },
@@ -14,7 +15,7 @@ const SECTIONS = [
 ] as const;
 
 const ManagePage = () => {
-  const { courses, loadingCourses, refetch } = useLoadCourses({
+  const { courses, loadingCourses, failed, refetch } = useLoadCourses({
     coursesType: "managing",
   });
   const managed = Array.isArray(courses) ? courses.filter(Boolean) : [];
@@ -23,6 +24,13 @@ const ManagePage = () => {
   if (checkAuth) return checkAuth;
 
   if (loadingCourses) return <LoadingSpinner text="Loading courses you manage..." />;
+  if (failed)
+    return (
+      <div className="p-page flex flex-col gap-10">
+        <h1>Courses You Manage</h1>
+        <LoadError text="Could not load the courses you manage." onRetry={refetch} />
+      </div>
+    );
 
   return (
     <div className="p-page flex flex-col gap-10">

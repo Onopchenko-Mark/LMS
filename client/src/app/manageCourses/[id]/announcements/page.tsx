@@ -7,16 +7,21 @@ import { useState } from "react";
 import EditAnnounceModal from "./components/EditAnnounceModal";
 import { Announcement } from "@/schema/announcement.types";
 import EmptyState from "@/components/EmptyState";
+import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 
 const AnnouncementsPage = () => {
   const { course, fetchCourse } = useCourseContext();
-  const cid = course ? course._id : "";
-  const announcements = course ? course.announcements : [];
 
   // Edit Modal State
   const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
   const [selectedAnnouncement, setSelectedAnnouncement] =
     useState<Announcement | null>(null);
+
+  // Not loaded yet is not the same as no announcements
+  if (!course)
+    return <LoadingSpinner text="Loading announcements..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
+  const cid = course._id;
+  const announcements = course.announcements ?? [];
 
   return (
     <div className="flex flex-col h-fit w-full gap-4">
@@ -31,8 +36,8 @@ const AnnouncementsPage = () => {
       {announcements
         .slice() // Create copy to avoid modifying the original array
         .reverse() // Reverse so newest announcements appear first
-        .map((announcement: Announcement, index: number) => (
-          <div key={index}>
+        .map((announcement: Announcement) => (
+          <div key={announcement._id}>
             <Announce
               announcement={announcement}
               setEditModalOpen={(isOpen) => {
