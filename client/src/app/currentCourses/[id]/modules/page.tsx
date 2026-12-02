@@ -10,15 +10,17 @@ import FileView from "@/components/Files/FileView";
 import File from "@/schema/file.types";
 import getFileIcon from "@/utils/getFileIcon";
 import getActivityIcon from "@/utils/getActivityIcon";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ACTIVITY_PATHS } from "@/schema/activity.types";
-import relativeDue from "@/utils/relativeDue";
+import { activityDueLabel } from "@/utils/relativeDue";
+import type { CellStatus, MyGrades } from "@/schema/gradebook.types";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 
 const CourseModules = () => {
   // Get the current course from context
-  const { course } = useCourseContext();
+  const { course, role } = useCourseContext();
+  const courseId = course?._id;
   // State for storing modules and loading status
   const [modules, setModules] = useState<Module[]>([]);
   const [loadingModules, setLoadingModules] = useState(true);
@@ -30,26 +32,38 @@ const CourseModules = () => {
   }>({});
   // Track which file is being viewed
   const [viewingFile, setViewingFile] = useState<File | null>(null);
+  // A student's status per assignment and quiz, so handed-in work does not read "overdue"
+  const [statuses, setStatuses] = useState<Record<string, CellStatus>>({});
 
-  const router = useRouter();
-
-  // Fetch modules when course changes
+  // Fetch modules when the course id changes, not on every update of the course object. A
+  // response for a course the page has moved on from is dropped. A student's grades come along;
+  // if they fail, the tiles only say when work was due.
   useEffect(() => {
-    const fetchModules = async () => {
-      setLoadingModules(true);
-      try {
-        const response = await api.get(`/modules/${course?._id}`);
-        setModules(response.data);
+    if (!courseId) return;
+    let current = true;
+    setLoadingModules(true);
+    Promise.all([
+      api.get<Module[]>(`/modules/${courseId}`),
+      role === "student"
+        ? api.get<MyGrades>(`/courses/${courseId}/grades/me`).then(({ data }) => data.items, () => [])
+        : [],
+    ])
+      .then(([{ data }, items]) => {
+        if (!current) return;
+        setModules(data);
+        setStatuses(Object.fromEntries(items.map((item) => [item._id, item.status])));
         setFailed(false);
-      } catch (error) {
+      })
+      .catch((error) => {
+        if (!current) return;
         handleAxiosError(error);
         setFailed(true);
-      }
-      setLoadingModules(false);
+      })
+      .finally(() => current && setLoadingModules(false));
+    return () => {
+      current = false;
     };
-
-    if (course) fetchModules();
-  }, [course, attempt]);
+  }, [courseId, role, attempt]);
 
   // Toggle module expansion state
   const toggleModule = (moduleId: string) => {
@@ -113,20 +127,21 @@ const CourseModules = () => {
             <div className="flex items-center shrink-0">
               {!filled ? (
                 <span className="label-sm whitespace-nowrap">No material yet</span>
-              ) : collapsedModules[module._id] ? (
-                <ChevronDown
-                  color="var(--black-200)"
-                  size={28}
-                  onClick={() => toggleModule(module._id)}
-                  className="cursor-pointer"
-                />
               ) : (
-                <ChevronUp
-                  color="var(--black-200)"
-                  size={28}
+                <button
+                  type="button"
                   onClick={() => toggleModule(module._id)}
-                  className="cursor-pointer"
-                />
+                  aria-expanded={!collapsedModules[module._id]}
+                  aria-label={module.title}
+                  className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-lms-purple-500"
+                >
+                  {/* Open shows a down chevron, as on every other collapsible section */}
+                  {collapsedModules[module._id] ? (
+                    <ChevronUp aria-hidden color="var(--black-200)" size={28} />
+                  ) : (
+                    <ChevronDown aria-hidden color="var(--black-200)" size={28} />
+                  )}
+                </button>
               )}
             </div>
           </div>
@@ -148,11 +163,13 @@ const CourseModules = () => {
                         <ModuleMaterialButton
                           key={_i}
                           text={activity.content.title}
-                          sub={activity.content.dueDate ? relativeDue(activity.content.dueDate) : undefined}
-                          Icon={getActivityIcon(activity)}
-                          onClick={() =>
-                            router.push(`/currentCourses/${course?._id}/${ACTIVITY_PATHS[activity.type]}/${activity.content._id}`)
+                          sub={
+                            activity.content.dueDate
+                              ? activityDueLabel(activity.content.dueDate, statuses[activity.content._id])
+                              : undefined
                           }
+                          Icon={getActivityIcon(activity)}
+                          href={`/currentCourses/${courseId}/${ACTIVITY_PATHS[activity.type]}/${activity.content._id}`}
                         />
                       ))}
                     </div>
@@ -191,27 +208,31 @@ type ModuleMaterialButtonProps = {
   text: string;
   sub?: string; // a second line, e.g. the due label
   Icon: React.FC<React.SVGProps<SVGSVGElement>>;
-  onClick: () => void;
-};
+} & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
 
-// Standardized button for module materials
-// Used for files and activities to maintain consistent styling
-const ModuleMaterialButton = ({
-  text,
-  sub,
-  Icon,
-  onClick,
-}: ModuleMaterialButtonProps) => {
-  return (
-    <div
-      onClick={onClick}
-      className="flex gap-4 relative items-center px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer inner-shadow-sm before:rounded-[inherit] shadow-small button-hover-effect"
-    >
-      <Icon color="var(--purple-600)" />
-      <div className="flex flex-col">
-        <div className="label-sm text-lms-purple-600">{text}</div>
-        {sub && <div className="label-sm text-lms-black-300">{sub}</div>}
-      </div>
-    </div>
+// min-w-0 max-w-full and [overflow-wrap:anywhere] let a long name without spaces wrap inside the
+// tile instead of pushing it past the card on a phone.
+const tileClass =
+  "flex gap-4 relative items-center min-w-0 max-w-full text-left px-3 py-2 rounded-md bg-white/10 outline outline-2 outline-white/50 cursor-pointer inner-shadow-sm before:rounded-[inherit] shadow-small button-hover-effect focus-visible:outline-lms-purple-500 focus-visible:outline-offset-2";
+
+// Standardized tile for module materials: a link for an activity, a button that opens a file
+const ModuleMaterialButton = ({ text, sub, Icon, href, onClick }: ModuleMaterialButtonProps) => {
+  const body = (
+    <>
+      <Icon aria-hidden color="var(--purple-600)" className="shrink-0" />
+      <span className="flex flex-col min-w-0">
+        <span className="label-sm text-lms-purple-600 [overflow-wrap:anywhere]">{text}</span>
+        {sub && <span className="label-sm text-lms-black-300 [overflow-wrap:anywhere]">{sub}</span>}
+      </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={tileClass}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={tileClass}>
+      {body}
+    </button>
   );
 };

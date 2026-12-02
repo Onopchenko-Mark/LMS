@@ -118,14 +118,14 @@ const TakeQuiz = ({ url, quiz, questions, startedAt, skew, onDone }: TakeQuizPro
       )}
       <div className="max-w-3xl mx-auto px-8 pb-12 flex flex-col gap-6">
         <header className="sticky top-0 z-10 flex justify-between items-center gap-4 py-6 bg-lms-white">
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <h3>{quiz.title}</h3>
             <span className="label-sm">
               {questions.length - missing} of {questions.length} answered
             </span>
           </div>
           {left !== null && (
-            <span className={`text-2xl font-medium ${left < 6e4 ? "text-red-500" : "text-lms-purple-600"}`}>
+            <span className={`shrink-0 text-2xl font-medium ${left < 6e4 ? "text-red-500" : "text-lms-purple-600"}`}>
               {expired ? "Time is up" : formatCountdown(left)}
             </span>
           )}

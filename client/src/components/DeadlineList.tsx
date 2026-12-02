@@ -35,7 +35,7 @@ const DeadlineList = ({ deadlines, empty, emptyHint, emptyArt, showCourse = fals
                 {d.kind === "quiz" && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
               </span>
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span className="label-sm">
+                <span className="label-sm min-w-0 [overflow-wrap:anywhere]">
                   {showCourse && `${d.course.title} - `}
                   <span className={due.endsWith("overdue") ? "text-red-500" : ""}>{due}</span>
                 </span>

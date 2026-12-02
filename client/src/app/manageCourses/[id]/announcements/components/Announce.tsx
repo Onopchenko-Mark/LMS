@@ -2,7 +2,7 @@ import Button from "@/components/Buttons/Button";
 import { Announcement } from "@/schema/announcement.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { convertTime } from "@/utils/timeConverter";
+import { formatDateTime } from "@/utils/dueDate";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Dispatch, SetStateAction, useState } from "react";
 import toast from "react-hot-toast";
@@ -79,9 +79,9 @@ const Announce = ({ announcement, setEditModalOpen }: AnnounceProps) => {
         </div>
         {chevronDown && (
           <div className="w-full flex flex-col gap-4 px-8 py-4 bg-white/10 outline outline-2 outline-white/25 rounded-b-lg">
-            <div className="label-sm w-full">{content}</div>
+            <div className="label-sm w-full whitespace-pre-wrap break-words">{content}</div>
             <div className="label-sm w-fit ml-auto">
-              {convertTime(createdAt)} <br />
+              {formatDateTime(createdAt)} <br />
               {postedBy}
             </div>
 
