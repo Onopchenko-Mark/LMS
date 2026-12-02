@@ -88,8 +88,10 @@ const CourseModules = () => {
         />
       )}
       {modules.map((module, index) => {
+        // An activity whose item was deleted comes back with null content; skip it
+        const activities = (module.activities ?? []).filter((activity) => activity.content);
         // A module with nothing in it is its title alone, not a header over a blank body
-        const filled = Boolean(module.description || module.activities?.length || module.files?.length);
+        const filled = Boolean(module.description || activities.length || module.files?.length);
         return (
         <div
           key={module._id}
@@ -129,13 +131,13 @@ const CourseModules = () => {
 
               <div className="flex flex-col gap-4 w-full">
                 {/* EXERCISES SECTION*/}
-                {module.activities && module.activities.length > 0 && (
+                {activities.length > 0 && (
                   <>
                     <div className="label-sm text-lms-purple-500">
                       Activities
                     </div>
                     <div className="flex gap-4 w-full flex-wrap items-center">
-                      {module.activities.map((activity, _i) => (
+                      {activities.map((activity, _i) => (
                         <ModuleMaterialButton
                           key={_i}
                           text={activity.content.title}

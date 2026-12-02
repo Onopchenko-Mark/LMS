@@ -2,6 +2,7 @@ import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { requireAuth, loadCourse, requireMember, requireStaff, requireInstructor } from "../../middleware/auth.js";
 import { upload } from "../../middleware/upload.js";
+import { uploadLimit, uploadQuota } from "../../lib/quotas.js";
 import * as assignments from "./assignments.controller.js";
 import { createBody, releaseBody, updateBody } from "./assignments.schemas.js";
 
@@ -9,13 +10,15 @@ import { createBody, releaseBody, updateBody } from "./assignments.schemas.js";
 const router = Router();
 ["courseId", "assignmentId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const multipart = upload();
-const files = multipart.array("files", 5);
+// Upload rate limit before multer reads the body, storage quota after it parsed the files.
+const files = [uploadLimit, multipart.array("files", 5), uploadQuota];
 const member = [requireAuth(), loadCourse(), requireMember];
 const instructor = [requireAuth(), loadCourse(), requireInstructor];
 const editOne = [instructor, assignments.loadAssignment];
 const staffOne = [requireAuth(), loadCourse(), requireStaff, assignments.loadAssignment];
 
-// Reads: course members (submission ids for staff only). Writes: the course instructor; multer runs after that check.
+// Reads: course members (submission ids for staff only). Writes: the course instructor; the upload
+// limits and multer run after that check.
 // Grade release: staff (instructor and TAs).
 router.post("/:courseId", instructor, files, validate({ body: createBody }), assignments.create);
 router.get("/:courseId", member, assignments.list);

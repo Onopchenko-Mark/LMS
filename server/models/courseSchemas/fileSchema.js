@@ -20,5 +20,6 @@ const fileSchema = new Schema({
   },
   fileId: { type: Schema.Types.ObjectId, required: true, ref: "fs.files" }, // Reference to the GridFS file document
 });
+fileSchema.index({ uploadedBy: 1 }); // the per-user upload quota sums a user's files
 
 export const FileModel = mongoose.model("File", fileSchema);

@@ -18,11 +18,13 @@ import { once } from "events";
 import { createServer } from "http";
 import { spawn } from "child_process";
 import { createApp } from "../src/app.js";
-import { client, session } from "./setup.js";
+import { client, failOnce, session } from "./setup.js";
+import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "../src/features/assignments/submissions.controller.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
+import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -158,10 +160,31 @@ describe("assignments feature", () => {
       await ok(call("instructor", "DELETE", `${editFiles}/${files["b.txt"]._id}`), 404);
     });
 
-    it("deleting an assignment removes its submissions and every file", async () => {
+    it("deleting an assignment removes its submissions and every file, and its module activities", async () => {
+      // The API never links assignments to modules (the demo seed does), so link them directly.
+      f.modId = (await ok(call("instructor", "POST", "/api/modules/:courseId").field("title", "asg_mod"), 201))._id;
+      const linked = (ids) => ids.map((content) => ({ type: "Assignment", content }));
+      await ModuleModel.updateOne({ _id: f.modId }, { $push: { activities: linked([f.assignmentId, f.secondId]) } });
+      const elsewhere = await ModuleModel.create({ title: "asg_elsewhere", course: VALID, activities: linked([f.assignmentId]) });
       await ok(call("instructor", "DELETE", `${A}/:courseId/:assignmentId`));
       expect(await leftovers([f.assignmentId])).to.deep.equal({ grades: 0, docs: 0, blobs: 0, chunks: 0 });
       expect((await CourseModel.findById(f.courseId)).assignments.map(String)).to.deep.equal([f.secondId]);
+      expect((await ModuleModel.findById(f.modId)).activities.map((a) => String(a.content))).to.deep.equal([f.secondId]);
+      expect((await ModuleModel.findById(elsewhere._id)).activities).to.have.length(1);
+      const [mod] = await ok(call("student", "GET", "/api/modules/:courseId"));
+      expect(mod.activities.map((a) => a.content?._id)).to.deep.equal([f.secondId]);
+    });
+
+    it("a failed upload or link step on create leaves no assignment or file and frees its title and weight", async () => {
+      const gridCounts = () => Promise.all([FileModel.countDocuments(), ...["files", "chunks"].map((c) => mongoose.connection.db.collection(`fs.${c}`).countDocuments())]);
+      const before = await gridCounts();
+      const post = () => call("instructor", "POST", `${A}/:courseId`).field("title", "asg_fail").field("total", "10").field("weight", "70")
+        .attach("files", Buffer.from("a"), "a.txt");
+      await failOnce(FileModel, "create", () => ok(post().attach("files", Buffer.from("b"), "b.txt"), 500), 2);
+      await failOnce(CourseModel, "updateOne", () => ok(post(), 500));
+      expect([await AssignmentModel.exists({ title: "asg_fail" }), await gridCounts()]).to.deep.equal([null, before]);
+      const { _id } = await ok(post(), 201);
+      expect((await CourseModel.findById(f.courseId)).assignments.map(String)).to.deep.equal([f.secondId, _id]);
     });
 
     it("DELETE all leaves nothing; a second one -> 404", async () => {
@@ -169,6 +192,7 @@ describe("assignments feature", () => {
       await ok(call("instructor", "DELETE", `${A}/:courseId`));
       expect(await leftovers([f.secondId])).to.deep.equal({ grades: 0, docs: 0, blobs: 0, chunks: 0 });
       expect((await CourseModel.findById(f.courseId)).assignments).to.have.length(0);
+      expect((await ModuleModel.findById(f.modId)).activities).to.have.length(0);
       await ok(call("instructor", "DELETE", `${A}/:courseId`), 404);
     });
   });
@@ -248,6 +272,117 @@ describe("submissions", () => {
     const left = await leftovers([]);
     expect([left.docs, left.blobs]).to.deep.equal([1, 1]);
     expect((await ok(call("student", "GET", `${S}/${f.subAsg}`))).submissionFiles.map((x) => x.filename)).to.deep.equal(["work.txt"]);
+  });
+});
+
+describe("failed saves leave no uploads", () => {
+  const S = `${A}/submit/:courseId`;
+  const counts = () => Promise.all([FileModel.countDocuments(), ...["files", "chunks"].map((c) => mongoose.connection.db.collection(`fs.${c}`).countDocuments())]);
+  // Lets a request pass the "already exists" check, as a concurrent one would.
+  async function racing(fn) {
+    GradeModel.exists = async () => null;
+    try {
+      return await fn();
+    } finally {
+      delete GradeModel.exists;
+    }
+  }
+  before(() => GradeModel.createIndexes());
+
+  it("a racing duplicate first submission or first grade is a 409 and leaves no files", async () => {
+    const before = await counts();
+    const res = await racing(() => ok(call("student", "POST", `${S}/${f.subAsg}`).attach("files", Buffer.from("dup"), "dup.txt"), 409));
+    expect(res.message).to.equal("You have already submitted this assignment");
+    const graded = await racing(() =>
+      ok(call("instructor", "PATCH", `${A}/grades/:courseId/${f.subAsg}/${VALID}/${f.student.id}`).attach("files", Buffer.from("fb"), "fb.txt"), 409));
+    expect(graded.message).to.equal("This student already has a submission; use its id");
+    expect(await counts()).to.deep.equal(before);
+  });
+
+  it("a failed resubmission save removes the new upload and keeps the old file", async () => {
+    const before = await counts();
+    const path = `${S}/${f.subAsg}/${f.sub._id}`;
+    await failOnce(GradeModel.prototype, "save", () => ok(call("student", "PATCH", path).attach("files", Buffer.from("v3"), "work.txt"), 500));
+    expect(await counts()).to.deep.equal(before);
+    const [file] = (await ok(call("student", "GET", `${S}/${f.subAsg}`))).submissionFiles;
+    expect((await call("student", "GET", file.url).buffer(true)).text).to.equal("v2");
+  });
+
+  it("a failed second upload removes the first and saves no submission", async () => {
+    const asg = (await create({ title: "asg_upload_fail" }))._id;
+    const before = await counts();
+    const post = () => call("student", "POST", `${S}/${asg}`).attach("files", Buffer.from("1"), "1.txt").attach("files", Buffer.from("2"), "2.txt");
+    await failOnce(FileModel, "create", () => ok(post(), 500), 2);
+    expect([await GradeModel.countDocuments({ assignment: asg }), await counts()]).to.deep.equal([0, before]);
+  });
+});
+
+describe("submission limits", () => {
+  const S = `${A}/submit/:courseId`;
+  const MiB = 1024 * 1024;
+  const FILES = `A submission can hold at most ${MAX_SUBMISSION_FILES} files.`;
+  const BYTES = "A submission can hold at most 25 MB of files.";
+  // A fresh student in the course, so the shared ones keep their rate-limit budget.
+  const student = async (name) => {
+    f[name] = await newUser(name);
+    await ok(call(name, "POST", "/api/courses/:courseId/join"));
+    return name;
+  };
+  const send = (req, files) => files.reduce((r, [name, size]) => r.attach("files", Buffer.alloc(size), name), req);
+  const post = (who, files, status = 201) => ok(send(call(who, "POST", `${S}/${f.limAsg}`), files), status);
+  const patch = (who, files, status = 200, id = f[`${who}Sub`]) => ok(send(call(who, "PATCH", `${S}/${f.limAsg}/${id}`), files), status);
+  const named = (prefix) => [1, 2, 3, 4, 5].map((i) => [`${prefix}${i}.txt`, 1]);
+  const stored = (who) => FileModel.countDocuments({ uploadedBy: f[who].id });
+
+  before(async () => {
+    f.limAsg = (await create({ title: "asg_limits" }))._id;
+  });
+
+  it(`a submission holds at most ${MAX_SUBMISSION_FILES} files; a same-name file replaces and does not count`, async () => {
+    const who = await student("lim_files");
+    f[`${who}Sub`] = (await post(who, named("a")))._id;
+    expect((await patch(who, named("b"))).submissionFiles).to.have.length(10);
+    expect((await patch(who, [["c1.txt", 1]], 413)).message).to.equal(FILES);
+    expect([await stored(who), (await GradeModel.findById(f[`${who}Sub`])).submissionFiles.length]).to.deep.equal([10, 10]);
+    const old = await FileModel.findOne({ uploadedBy: f[who].id, filename: "a1.txt" });
+    expect((await patch(who, [["a1.txt", 2]])).submissionFiles).to.have.length(10);
+    expect(await mongoose.connection.db.collection("fs.files").countDocuments({ _id: old.fileId })).to.equal(0);
+  });
+
+  it("a submission holds at most 25 MB; create is capped too", async function () {
+    this.timeout(30000);
+    expect(MAX_SUBMISSION_BYTES).to.equal(25 * MiB);
+    const who = await student("lim_bytes");
+    f[`${who}Sub`] = (await post(who, [["x1.bin", 8 * MiB], ["x2.bin", 8 * MiB], ["x3.bin", 8 * MiB]]))._id;
+    expect((await patch(who, [["y.bin", 2 * MiB]], 413)).message).to.equal(BYTES);
+    expect(await stored(who)).to.equal(3);
+    await patch(who, [["z.bin", 1000]]);
+    await patch(who, [["x1.bin", 8 * MiB]]);
+    const late = await student("lim_create");
+    expect((await post(late, [1, 2, 3, 4].map((i) => [`w${i}.bin`, 7 * MiB]), 413)).message).to.equal(BYTES);
+    expect([await GradeModel.countDocuments({ assignment: f.limAsg, student: f[late].id }), await stored(late)]).to.deep.equal([0, 0]);
+  });
+
+  it("a comment-only edit is never refused by the cap", async () => {
+    const who = await student("lim_legacy");
+    f[`${who}Sub`] = (await post(who, named("a")))._id;
+    await patch(who, named("b"));
+    const extra = await FileModel.create({ filename: "extra.txt", uploadedBy: f[who].id, location: { type: "grade", refId: f[`${who}Sub`] }, fileId: new mongoose.Types.ObjectId() });
+    await GradeModel.updateOne({ _id: f[`${who}Sub`] }, { $push: { submissionFiles: extra._id } });
+    expect((await ok(call(who, "PATCH", `${S}/${f.limAsg}/${f[`${who}Sub`]}`).send({ submissionComments: "ok" }))).submissionComments).to.equal("ok");
+    expect((await patch(who, [["z.txt", 1]], 413)).message).to.equal(FILES);
+  });
+
+  it("submit and resubmit are limited to 30 a user per 10 minutes; refused checks do not count", async () => {
+    const [who, other, stray] = [await student("lim_rate"), await student("lim_rate2"), await student("lim_rate3")];
+    f[`${who}Sub`] = (await post(who, []))._id;
+    for (let i = 0; i < 29; i++) await patch(who, []);
+    expect((await patch(who, [["late.txt", 1]], 429)).message).to.equal("Too many submissions, try again in a few minutes");
+    expect(await stored(who)).to.equal(0);
+    f[`${other}Sub`] = (await post(other, []))._id;
+    await patch(other, []);
+    for (let i = 0; i < 31; i++) await patch(stray, [], 404, VALID);
+    await post(stray, []);
   });
 });
 

@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
-import { mergeFiles, removeFiles } from "../files/files.service.js";
+import { linkOrDiscard, mergeFiles, removeFiles } from "../files/files.service.js";
 import { storeFiles, toSubmissionDto } from "./submissions.controller.js";
 import { deleteGrades } from "./assignments.service.js";
 
@@ -26,16 +26,23 @@ export async function list(req, res) {
 export async function grade(req, res) {
   const { submissionId, studentId } = req.params;
   if (req.body.mark > req.assignment.total) throw new HttpError(400, "The mark cannot exceed the assignment's total.");
+  const taken = () => new HttpError(409, "This student already has a submission; use its id");
   let grade = await GradeModel.findOne({ ...scope(req), _id: submissionId, student: studentId });
   if (!grade) {
     if (getCourseRole(req.course, studentId) !== "student") throw new HttpError(404, "Student not found in this course");
-    if (await GradeModel.exists({ ...scope(req), student: studentId }))
-      throw new HttpError(409, "This student already has a submission; use its id");
+    if (await GradeModel.exists({ ...scope(req), student: studentId })) throw taken();
     grade = new GradeModel({ ...scope(req), student: studentId, submissionDate: new Date() });
   }
-  const replaced = await mergeFiles(grade.feedbackFiles, await storeFiles(req, grade));
-  grade.set({ ...req.body, feedbackDate: new Date() });
-  await grade.save();
+  // A failed save (e.g. a concurrent first submission) removes the feedback files just stored.
+  const stored = await storeFiles(req, grade);
+  const replaced = await linkOrDiscard(stored, async () => {
+    const replaced = await mergeFiles(grade.feedbackFiles, stored);
+    grade.set({ ...req.body, feedbackDate: new Date() });
+    await grade.save();
+    return replaced;
+  }).catch((err) => {
+    throw err.code === 11000 ? taken() : err;
+  });
   await AssignmentModel.updateOne({ _id: req.assignment._id }, { $addToSet: { grades: grade._id } });
   await removeFiles(replaced);
   res.json(await toSubmissionDto(grade));

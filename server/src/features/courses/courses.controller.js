@@ -3,6 +3,7 @@ import { DocumentModel } from "../../../models/documentSchema.js";
 import { UserModel, USER_PUBLIC, USER_STAFF } from "../../../models/userSchema.js";
 import { HttpError } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
+import { limits } from "../../lib/quotas.js";
 import { closeCourseDocument } from "../documents/documents.socket.js";
 import { deleteCourse } from "./courses.service.js";
 
@@ -34,6 +35,8 @@ async function assertTitleFree(title, exceptId) {
 }
 
 export async function createCourse(req, res) {
+  if ((await CourseModel.countDocuments({ instructor: req.user._id })) >= limits.maxOwnedCourses)
+    throw new HttpError(403, `You can teach at most ${limits.maxOwnedCourses} courses. Delete one before creating another.`);
   await assertTitleFree(req.body.title);
   const course = await CourseModel.create({ ...req.body, instructor: req.user._id });
   // The course's collaborative document shares its id.

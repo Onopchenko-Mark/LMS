@@ -275,12 +275,17 @@ const TextEditorPage = () => {
       });
 
       // Shows the server copy, with this client's unacknowledged edits rebased onto it.
-      const sync = (data: { ops: Delta["ops"] }, version: number) => {
+      const sync = (data: { ops: Delta["ops"] }, version: number, keep = true) => {
         const range = quill.getSelection();
-        quill.setContents(ot!.reset(version, new Delta(data.ops)), "api");
+        quill.setContents(ot!.reset(version, new Delta(data.ops), keep), "api");
         if (range) quill.setSelection(Math.min(range.index, quill.getLength() - 1), 0, "silent");
       };
       listen("document-resync", ({ data, version }) => sync(data, version));
+      // Too large, or storage nearly full: the server kept its copy, so this client's pending edits go.
+      listen("document-refused", ({ message, data, version }) => {
+        toast.error(message);
+        sync(data, version, false);
+      });
 
       // The first open, and every rejoin after a reconnect.
       listen("load-document", (document) => {

@@ -11,7 +11,8 @@ import mongoose from "mongoose";
 import { once } from "events";
 import { createServer } from "http";
 import { createApp } from "../src/app.js";
-import { session } from "./setup.js";
+import { failOnce, session } from "./setup.js";
+import { limits, resetStorageCache } from "../src/lib/quotas.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
 import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
@@ -283,6 +284,68 @@ describe("courses feature", () => {
       expect(await count(), "control: one of each, three files").to.deep.equal([1, 1, 1, 1, 1, 3, 3, 3, 1, 1]);
       await ok(ins.delete(`/api/courses/${id}`), 204);
       expect(await count()).to.deep.equal([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    });
+
+    it("a failed blob or File delete keeps the course and its children; a retry leaves nothing", async () => {
+      f.retry = await newUser("retry");
+      const ins = f.retry.agent;
+      const chunks = function () {
+        return this.collectionName === "fs.chunks";
+      };
+      for (const [obj, method, match] of [[mongoose.mongo.Collection.prototype, "deleteMany", chunks], [FileModel, "deleteMany", 1]]) {
+        const id = (await ok(ins.post("/api/courses").send({ title: `crs_retry_${method}_${match === 1}`, visibility: "Private" }), 201))._id;
+        const mod = await ok(ins.post(`/api/modules/${id}`).field("title", "m").attach("files", Buffer.from("m"), "m.txt"));
+        const asg = await ok(ins.post(`/api/assignments/${id}`).field("title", "a").field("total", "10").attach("files", Buffer.from("a"), "a.txt"));
+        const files = await FileModel.find({ "location.refId": { $in: [mod._id, asg._id] } }).lean();
+        const count = () => Promise.all([
+          ...[AssignmentModel, ModuleModel].map((M) => M.countDocuments({ course: id })),
+          FileModel.countDocuments({ _id: { $in: files.map((x) => x._id) } }),
+          mongoose.connection.db.collection("fs.chunks").countDocuments({ files_id: { $in: files.map((x) => x.fileId) } }),
+          CourseModel.countDocuments({ _id: id }),
+        ]);
+        await failOnce(obj, method, () => ok(ins.delete(`/api/courses/${id}`), 500), match);
+        expect((await count()).filter((_, i) => i !== 3), method).to.deep.equal([1, 1, 2, 1]);
+        await ok(ins.delete(`/api/courses/${id}`), 204);
+        expect(await count(), method).to.deep.equal([0, 0, 0, 0, 0]);
+      }
+    });
+  });
+
+  describe("quotas", () => {
+    it(`a user teaches at most ${limits.maxOwnedCourses} courses`, async () => {
+      f.quota = await newUser("quota");
+      for (let i = 0; i < limits.maxOwnedCourses; i++) await CourseModel.create({ title: `crs_quota_${i}`, visibility: "Private", instructor: f.quota.id });
+      const docs = await DocumentModel.countDocuments();
+      const res = await ok(f.quota.agent.post("/api/courses").send({ title: "crs_quota_over", visibility: "Private" }), 403);
+      expect(res.message).to.equal(`You can teach at most ${limits.maxOwnedCourses} courses. Delete one before creating another.`);
+      expect([await CourseModel.countDocuments({ instructor: f.quota.id }), await DocumentModel.countDocuments()]).to.deep.equal([limits.maxOwnedCourses, docs]);
+    });
+
+    it("a user creates at most 10 courses an hour", async () => {
+      f.rate = await newUser("rate");
+      for (let i = 0; i < 10; i++) {
+        const { _id } = await ok(f.rate.agent.post("/api/courses").send({ title: `crs_rate_${i}`, visibility: "Private" }), 201);
+        await ok(f.rate.agent.delete(`/api/courses/${_id}`), 204);
+      }
+      const res = await ok(f.rate.agent.post("/api/courses").send({ title: "crs_rate_over", visibility: "Private" }), 429);
+      expect(res.message).to.equal("Too many new courses, try again later");
+    });
+
+    it("while storage is nearly full, growth is refused with 507 and sign-in still works", async () => {
+      const saved = limits.storageSoftLimitBytes;
+      try {
+        limits.storageSoftLimitBytes = 1;
+        resetStorageCache();
+        const res = await ok(f.outsider.agent.post("/api/courses").send({ title: "crs_full", visibility: "Private" }), 507);
+        expect(res.message).to.equal("Storage is almost full. Try again later.");
+        await ok(f.instructor.agent.post(`/api/modules/${f.open}`).field("title", "crs_full").attach("files", Buffer.from("x"), "x.txt"), 507);
+        await ok(f.instructor.agent.post(`/api/modules/${f.open}`).field("title", "crs_full"), 507);
+        await ok(request.agent(server).post("/api/signin").send({ email: "crs_outsider@test.com", password: "pw123456" }), 200);
+        expect(await CourseModel.exists({ title: "crs_full" })).to.equal(null);
+      } finally {
+        limits.storageSoftLimitBytes = saved;
+        resetStorageCache();
+      }
     });
   });
 

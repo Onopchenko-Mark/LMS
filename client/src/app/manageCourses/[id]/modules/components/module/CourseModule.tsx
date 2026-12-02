@@ -1,5 +1,6 @@
 "use client";
 import Module from "@/schema/module.types";
+import Activity from "@/schema/activity.types";
 import { ChevronDown, ChevronUp, Undo2 as Undo } from "lucide-react";
 import { useState } from "react";
 import AddActivityButton from "../material/AddActivityButton";
@@ -95,6 +96,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
       {deletingModule && (
         <DeleteModuleModal
           moduleTitle={title}
+          activities={module.activities}
           closeModal={() => setDeletingModule(false)}
           deleteModule={deleteModule}
         />
@@ -238,15 +240,24 @@ export default CourseModule;
 
 type DeleteModuleModalProps = {
   moduleTitle: string;
+  activities: Activity[];
   closeModal: () => void;
   deleteModule: () => void;
 };
 
-const DeleteModuleModal = ({
+// The server deletes a module's quizzes (with attempts) and exercises with it; assignments stay.
+export const DeleteModuleModal = ({
   moduleTitle,
+  activities,
   closeModal,
   deleteModule,
 }: DeleteModuleModalProps) => {
+  const quizzes = activities.filter((a) => a.type === "Quiz").length;
+  const exercises = activities.filter((a) => a.type === "Exercise").length;
+  const parts = [
+    quizzes && `${quizzes} ${quizzes === 1 ? "quiz" : "quizzes"} (with all student attempts)`,
+    exercises && `${exercises} ${exercises === 1 ? "exercise" : "exercises"}`,
+  ].filter(Boolean);
   return (
     <Modal
       title={"Delete Module?"}
@@ -256,6 +267,12 @@ const DeleteModuleModal = ({
       <div className="label text-center">
         Are you sure you want to delete the module{" "}
         <span className="label-bold">{moduleTitle}</span>?<br />
+        {parts.length > 0 && (
+          <>
+            This also deletes {parts.join(" and ")} in this module. Assignments linked here are kept on the Assignments tab.
+            <br />
+          </>
+        )}
         This action cannot be undone!
       </div>
     </Modal>

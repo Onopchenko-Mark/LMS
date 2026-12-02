@@ -157,7 +157,7 @@ const Submission = ({ courseId, assignment, onView }: SubmissionProps) => {
           <FileUpload files={files} setFiles={setFiles} maxFiles={MAX_FILES} />
           {submission && (
             <p className="label-sm text-lms-black-300">
-              New files are added to your submission; one with the same name as a current file replaces it.
+              New files are added to your submission; one with the same name as a current file replaces it (up to 10 files, 25 MB in total).
             </p>
           )}
           <Input

@@ -16,6 +16,7 @@ import { io as connect } from "socket.io-client";
 import { createApp } from "../src/app.js";
 import { attachSockets, SOCKET_OPTIONS } from "../src/features/documents/documents.socket.js";
 import { google } from "../src/features/auth/google.service.js";
+import { limits, resetStorageCache, storageFull } from "../src/lib/quotas.js";
 import { DocumentModel } from "../models/documentSchema.js";
 import { session } from "./setup.js";
 
@@ -315,6 +316,34 @@ describe("document sockets", () => {
     s.emit("send-changes", { version: version + 1, ops: [{ insert: "x".repeat(SOCKET_OPTIONS.maxHttpBufferSize) }] });
     expect((await dropped)[1]).to.equal("transport close");
     expect((await stored(id)).version).to.equal(version + 1);
+  });
+
+  it("a change over the size cap, or one that grows the document while storage is nearly full, is refused", async () => {
+    const id = await freshDoc("doc_quota");
+    const [a, [, { version }]] = await openDoc(f.instructor.cookie, id);
+    const [b] = await openDoc(f.student.cookie, id);
+    const relayed = [];
+    a.on("receive-changes", (c) => relayed.push(c.version));
+    const saved = { ...limits };
+    try {
+      limits.maxDocumentBytes = 100;
+      b.emit("send-changes", { version, ops: [{ insert: "x".repeat(200) }] });
+      expect((await first(b, "document-refused"))[1]).to.deep.equal(
+        { message: "This document is too large to save.", data: { ops: [{ insert: "\n" }] }, version });
+      expect(await send(b, version, [{ insert: "a longer text" }])).to.equal(version + 1);
+      Object.assign(limits, saved, { storageSoftLimitBytes: 1 });
+      resetStorageCache();
+      await storageFull();
+      b.emit("send-changes", { version: version + 1, ops: [{ insert: "more" }] });
+      expect((await first(b, "document-refused"))[1].message).to.equal("Storage is almost full. Try again later.");
+      expect(await send(b, version + 1, [{ delete: 9 }])).to.equal(version + 2); // shrinking: allowed
+      await b.timeout(4000).emitWithAck("save-document", null);
+      expect(await stored(id)).to.deep.equal({ data: { ops: [{ insert: "text\n" }] }, version: version + 2 });
+      expect(relayed).to.deep.equal([version + 1, version + 2]);
+    } finally {
+      Object.assign(limits, saved);
+      resetStorageCache();
+    }
   });
 
   it("a socket that has not (re)joined the document is ignored until get-document admits it", async () => {

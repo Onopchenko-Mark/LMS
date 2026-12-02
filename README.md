@@ -4,6 +4,7 @@ CourseNest is a learning management system for programming courses: instructors 
 ## Features
 - **Courses and modules:** instructors create courses (draft, published, archived; public or private) and organise them into modules they can reorder. Students join public courses and can leave a course.
 - **Files:** course material, submissions and feedback files are stored in MongoDB (GridFS) and served only to course members.
+- **Limits:** so one account cannot fill the database, a user teaches at most 20 courses (10 new ones an hour), a course has at most 100 modules, each user's uploads total at most 50 MB, instructors make at most 30 uploads (module, assignment and exercise creates and file additions) per 10 minutes, and a submission holds at most 10 files and 25 MB with 30 submits per 10 minutes.
 - **Announcements** posted, edited and deleted by the instructor or a TA.
 - **Assignments:** due dates with a time of day, file and comment submissions with resubmission until graded, late work accepted and flagged, grading with mark, feedback and feedback files, and per-assignment grade release (students see the mark only once it is released).
 - **Gradebook:** students x graded items with weighted totals (current grade and final so far), CSV export, a weight chart with the unallocated remainder, and withdrawn students kept on record. Students see their own released grades.
@@ -152,6 +153,9 @@ docker run --rm -i --env-file <(grep '^MONGO_URI_PROD=' .env.prod) \
   sh -c 'exec mongorestore --uri="$MONGO_URI_PROD" --gzip --archive --drop' < backups/lms-<time>.archive.gz
 ```
 The backups cover the database (with uploaded files, which are in GridFS) but not profile pictures, and they sit on the server's disk: copy them off now and then, or turn on Lightsail's automatic snapshots.
+
+### Storage
+Atlas M0 stops all writes at 512 MB. `STORAGE_SOFT_LIMIT_MB` (400 by default in `compose.prod.yaml`) keeps room for sessions and grading: once the database's data and index size (checked at most once a minute) reaches it, uploads, new courses, new modules, new exercises and document edits that grow a document are refused with 507 "Storage is almost full. Try again later.", while sign-in, reads, deletes and grading without files keep working. `docker compose logs backend` then shows "Database storage over STORAGE_SOFT_LIMIT_MB". Empty turns the guard off.
 
 ### Demo accounts
 The demo accounts (see [Demo](#demo)) are reset every night at 04:00 by `npm run demo:reset` in the backend container (`journalctl -t lms-demo-reset` shows its output). Create them straight after the first deploy rather than waiting for that run, because sign-up does not verify email addresses and anyone who registers a demo address first makes every seed fail. To create or reset them now, as `deploy` in `/srv/lms`: `docker compose -f compose.prod.yaml --env-file .env.prod exec backend npm run demo:reset`.

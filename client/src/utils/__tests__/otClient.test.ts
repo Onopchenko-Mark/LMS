@@ -114,6 +114,18 @@ describe("OtClient", () => {
     expect([ot.version, ot.inflight, ot.buffer]).toEqual([7, null, null]);
   });
 
+  it("reset with keep = false drops the pending edits (a refused change)", () => {
+    const send = jest.fn();
+    const ot = new OtClient(2, new Delta().insert("AB\n"), send);
+    ot.local(new Delta().insert("x"));
+    ot.local(new Delta().insert("y"));
+    send.mockClear();
+    const server = new Delta().insert("AB\n");
+    expect(ot.reset(2, server, false)).toBe(server);
+    expect(send).not.toHaveBeenCalled();
+    expect([ot.version, ot.inflight, ot.buffer]).toEqual([2, null, null]);
+  });
+
   it("converges under random edits and delivery orders", () => {
     let seed = 42; // mulberry32, fixed seed
     const random = () => {

@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
-import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
+import { storeUploads, linkOrDiscard, mergeFiles, removeFiles, storedBytes, toFileDto } from "../files/files.service.js";
 
 // A submission is a Grade doc. Late work (submitted after the due date) is accepted and flagged,
 // never rejected; without a due date nothing is late. markLate applies the same rule.
@@ -10,8 +10,22 @@ function stamp(grade, { dueDate }) {
   grade.submissionDate = new Date();
   grade.late = Boolean(dueDate) && grade.submissionDate > dueDate;
 }
-export const storeFiles = (req, grade) =>
-  Promise.all((req.files ?? []).map((file) => uploadFile(req.user._id, file, { type: "grade", refId: grade._id })));
+export const storeFiles = (req, grade) => storeUploads(req.user._id, req.files, { type: "grade", refId: grade._id });
+
+// A submission holds at most this many files and bytes once new files are merged in
+// (a new file replaces a current one of the same name). Checked before anything is stored;
+// a request without files (a comment edit) is never refused. Keep the messages in sync.
+export const MAX_SUBMISSION_FILES = 10;
+export const MAX_SUBMISSION_BYTES = 25 * 1024 * 1024;
+async function checkLimits(added, currentIds = []) {
+  if (!added.length) return;
+  const names = new Set(added.map((f) => f.originalname));
+  const kept = (await FileModel.find({ _id: { $in: currentIds } }, "filename fileId")).filter((f) => !names.has(f.filename));
+  if (kept.length + added.length > MAX_SUBMISSION_FILES)
+    throw new HttpError(413, `A submission can hold at most ${MAX_SUBMISSION_FILES} files.`);
+  const bytes = (await storedBytes(kept)) + added.reduce((sum, f) => sum + f.size, 0);
+  if (bytes > MAX_SUBMISSION_BYTES) throw new HttpError(413, "A submission can hold at most 25 MB of files.");
+}
 
 export async function toSubmissionDto(grade) {
   await grade.populate("submissionFiles feedbackFiles");
@@ -42,16 +56,21 @@ export async function get(req, res) {
   res.json(await toOwnDto(grade, req.assignment));
 }
 
-// One submission per student and assignment; later changes go through PATCH.
+// One submission per student and assignment (a concurrent duplicate hits the unique index after
+// its uploads, which are then removed); later changes go through PATCH.
 export async function create(req, res) {
   const { assignment, user } = req;
-  if (await GradeModel.exists({ assignment: assignment._id, student: user._id }))
-    throw new HttpError(409, "You have already submitted this assignment");
+  const already = () => new HttpError(409, "You have already submitted this assignment");
+  if (await GradeModel.exists({ assignment: assignment._id, student: user._id })) throw already();
+  await checkLimits(req.files ?? []);
   // feedbackDate is required by the schema; grading sets it again.
   const grade = new GradeModel({ ...req.body, assignment: assignment._id, course: req.course._id, student: user._id, feedbackDate: new Date() });
   stamp(grade, assignment);
-  grade.submissionFiles = (await storeFiles(req, grade)).map((file) => file._id);
-  await grade.save();
+  const stored = await storeFiles(req, grade);
+  grade.submissionFiles = stored.map((file) => file._id);
+  await linkOrDiscard(stored, () => grade.save()).catch((err) => {
+    throw err.code === 11000 ? already() : err;
+  });
   await AssignmentModel.updateOne({ _id: assignment._id }, { $push: { grades: grade._id } });
   res.status(201).json(await toOwnDto(grade, assignment));
 }
@@ -60,10 +79,15 @@ export async function create(req, res) {
 // an existing one replaces it, and the old one is removed only after the save. Stamped again.
 export async function update(req, res) {
   const { submission } = req;
-  const replaced = await mergeFiles(submission.submissionFiles, await storeFiles(req, submission));
-  submission.set(req.body);
-  stamp(submission, req.assignment);
-  await submission.save();
+  await checkLimits(req.files ?? [], submission.submissionFiles);
+  const stored = await storeFiles(req, submission);
+  const replaced = await linkOrDiscard(stored, async () => {
+    const replaced = await mergeFiles(submission.submissionFiles, stored);
+    submission.set(req.body);
+    stamp(submission, req.assignment);
+    await submission.save();
+    return replaced;
+  });
   await removeFiles(replaced);
   res.json(await toOwnDto(submission, req.assignment));
 }

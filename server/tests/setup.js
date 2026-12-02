@@ -19,6 +19,29 @@ export const session = createSessionMiddleware(client);
 export const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
 
+// Makes obj[method] reject with "injected" once while fn runs, then restores it: on call number
+// `match`, or on the first call the function `match` accepts (`this` is the receiver).
+// For faults a healthy database never has.
+export async function failOnce(obj, method, fn, match = 1) {
+  const own = Object.hasOwn(obj, method);
+  const original = obj[method];
+  let [failed, calls] = [false, 0];
+  const hit = typeof match === "number" ? () => ++calls === match : match;
+  obj[method] = function (...args) {
+    if (!failed && hit.apply(this, args)) {
+      failed = true;
+      return Promise.reject(new Error("injected"));
+    }
+    return original.apply(this, args);
+  };
+  try {
+    return await fn();
+  } finally {
+    if (own) obj[method] = original;
+    else delete obj[method];
+  }
+}
+
 export const mochaHooks = {
   beforeEach() {
     resetRateLimits(); // per-IP auth limits would otherwise accumulate across the whole suite
