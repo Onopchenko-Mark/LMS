@@ -59,13 +59,17 @@ export const get = (docId) => states.get(docId);
 
 // Applies a change based on `version` and returns it transformed to the current copy, or null when
 // it cannot be applied: older than the kept history, newer than the copy, or reaching past its end.
-export function apply(docId, version, ops) {
+// refuse(next, current) may veto the resulting copy with a message, which is returned instead.
+export function apply(docId, version, ops, refuse = () => null) {
   const s = states.get(docId);
   if (!s || version < s.base || version > s.version) return null;
   let op = new Delta(ops);
   for (const done of s.history.slice(version - s.base)) op = done.transform(op, true);
   if (op.reduce((n, o) => n + (o.retain ?? o.delete ?? 0), 0) > s.delta.length()) return null;
-  s.delta = normalize(s.delta.compose(op));
+  const next = normalize(s.delta.compose(op));
+  const refusal = refuse(next, s.delta);
+  if (refusal) return refusal;
+  s.delta = next;
   s.history.push(op);
   s.version++;
   if (s.history.length > HISTORY) { s.history.shift(); s.base++; }

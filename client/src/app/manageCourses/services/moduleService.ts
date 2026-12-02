@@ -30,11 +30,16 @@ export const addModuleToCourse = async (
   return title;
 };
 
+// Assignments are served under /assignments/:courseId; quizzes and exercises under /courses/:courseId.
 export const deleteActivityFromModule = async (
   courseId: string,
-  activity: Activity
+  { type, content }: Activity
 ) => {
-  await api.delete(`/courses/${courseId}/${ACTIVITY_PATHS[activity.type]}/${activity.content._id}`);
+  const url =
+    type === "Assignment"
+      ? `/assignments/${courseId}/${content._id}`
+      : `/courses/${courseId}/${ACTIVITY_PATHS[type]}/${content._id}`;
+  await api.delete(url);
 };
 
 // Upload files to a module

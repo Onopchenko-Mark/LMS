@@ -4,6 +4,7 @@ import { DocumentModel } from "../../../models/documentSchema.js";
 import { UserModel } from "../../../models/userSchema.js";
 import { getCourseRole } from "../../lib/courseRole.js";
 import { logger } from "../../lib/logger.js";
+import { limits, storageFullCached } from "../../lib/quotas.js";
 import { objectId } from "../../lib/schemas.js";
 import { requireSocketAuth } from "../../middleware/auth.js";
 import * as docState from "./docState.js";
@@ -25,6 +26,13 @@ const deltaOp = z.union([
 // A change to the server copy as it was at `version`.
 const change = z.object({ version: z.number().int().nonnegative(), ops: z.array(deltaOp) });
 const cursorIndex = z.number().int().nonnegative();
+const jsonBytes = (delta) => Buffer.byteLength(JSON.stringify(delta.ops));
+// Refuses a change that takes the document over the size cap, or grows it while storage is nearly full.
+function refuse(next, current) {
+  const bytes = jsonBytes(next);
+  if (bytes > limits.maxDocumentBytes) return "This document is too large to save.";
+  if (storageFullCached() && bytes > jsonBytes(current)) return "Storage is almost full. Try again later.";
+}
 // The attached Servers (one in production; tests attach several in one process), for signout,
 // session revocation, membership end and renames.
 const servers = new Set();
@@ -130,9 +138,12 @@ export function attachSockets(io, session) {
     // copy back instead. No await in here: the event loop keeps changes in order.
     socket.on("send-changes", inDoc((docId, payload, ack) => {
       const { version, ops } = change.parse(payload);
-      const op = docState.apply(docId, version, ops);
+      const op = docState.apply(docId, version, ops, refuse);
       const s = docState.get(docId);
-      if (!op) return socket.emit("document-resync", { data: { ops: s.delta.ops }, version: s.version });
+      const copy = { data: { ops: s.delta.ops }, version: s.version };
+      // Refused: the sender drops its pending edits and shows the server copy.
+      if (typeof op === "string") return socket.emit("document-refused", { message: op, ...copy });
+      if (!op) return socket.emit("document-resync", copy);
       socket.broadcast.to(docId).emit("receive-changes", { version: s.version, ops: op.ops });
       if (typeof ack === "function") ack(s.version);
       presence.shiftCursors(docId, socket.id, op.ops);

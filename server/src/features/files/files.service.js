@@ -3,6 +3,7 @@ import mime from "mime-types";
 import { finished } from "stream/promises";
 import { getGridFSBucket } from "../../config/db.js";
 import { HttpError } from "../../lib/http-error.js";
+import { logger } from "../../lib/logger.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 
 // Only these types are shown in the browser; everything else is downloaded.
@@ -24,11 +25,60 @@ export const toFileDto = (file) => ({
   url: `/api/files/${file._id}`,
 });
 
+// Deletes GridFS blobs (files and chunks) by id; a blob that is already gone is fine.
+function dropBlobs(blobIds) {
+  const db = mongoose.connection.db;
+  return Promise.all([
+    db.collection("fs.files").deleteMany({ _id: { $in: blobIds } }),
+    db.collection("fs.chunks").deleteMany({ files_id: { $in: blobIds } }),
+  ]);
+}
+
 // Stores a multer memory file in GridFS and records it; returns the File document.
+// If either step fails, the blob is removed.
 export async function uploadFile(uploadedBy, file, location) {
   const stream = getGridFSBucket().openUploadStream(file.originalname);
-  await finished(stream.end(file.buffer));
-  return FileModel.create({ filename: file.originalname, uploadedBy, location, fileId: stream.id });
+  try {
+    await finished(stream.end(file.buffer));
+    return await FileModel.create({ filename: file.originalname, uploadedBy, location, fileId: stream.id });
+  } catch (err) {
+    await dropBlobs([stream.id]).catch((e) => logger.error({ err: e }, "Could not remove a failed upload"));
+    throw err;
+  }
+}
+
+// Removes files a request stored but could not link; never throws (the caller's error wins).
+const discard = (files) =>
+  files.length ? removeFiles(files).catch((err) => logger.error({ err }, "Could not remove unlinked uploads")) : undefined;
+
+// Uploads every file for one parent. All or nothing: if one fails, the others are removed
+// and the first error is thrown.
+export async function storeUploads(uploadedBy, files = [], location) {
+  const results = await Promise.allSettled(files.map((file) => uploadFile(uploadedBy, file, location)));
+  const failed = results.find((r) => r.status === "rejected");
+  if (!failed) return results.map((r) => r.value);
+  await discard(results.filter((r) => r.status === "fulfilled").map((r) => r.value));
+  throw failed.reason;
+}
+
+// Runs `link` (which saves the parent that references the stored files). If it fails, the
+// files are removed and the error is rethrown; otherwise returns link's result.
+export async function linkOrDiscard(stored, link) {
+  try {
+    return await link();
+  } catch (err) {
+    await discard(stored);
+    throw err;
+  }
+}
+
+// Total GridFS bytes of these File docs (each needs fileId); a missing blob counts as 0.
+export async function storedBytes(files) {
+  const blobs = await mongoose.connection.db
+    .collection("fs.files")
+    .find({ _id: { $in: files.map((f) => f.fileId) } }, { projection: { length: 1 } })
+    .toArray();
+  return blobs.reduce((sum, b) => sum + b.length, 0);
 }
 
 // Adds new File docs to a parent's File id array; one with the name of a listed file replaces it.
@@ -40,15 +90,11 @@ export async function mergeFiles(ids, added) {
   return replaced;
 }
 
-// Deletes File documents and their GridFS blobs; a blob that is already gone is fine.
+// Deletes GridFS blobs, then their File documents, so a failure leaves the File docs in place
+// and a retry can finish. A blob that is already gone is fine.
 export async function removeFiles(files) {
-  const blobIds = files.map((f) => f.fileId);
-  const db = mongoose.connection.db;
-  await Promise.all([
-    db.collection("fs.files").deleteMany({ _id: { $in: blobIds } }),
-    db.collection("fs.chunks").deleteMany({ files_id: { $in: blobIds } }),
-    FileModel.deleteMany({ _id: { $in: files.map((f) => f._id) } }),
-  ]);
+  await dropBlobs(files.map((f) => f.fileId));
+  await FileModel.deleteMany({ _id: { $in: files.map((f) => f._id) } });
 }
 
 // RFC 6266: a quoted ASCII fallback plus the exact UTF-8 name (RFC 5987).

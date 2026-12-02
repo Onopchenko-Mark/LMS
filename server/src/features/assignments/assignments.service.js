@@ -3,6 +3,7 @@ import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../../../models/courseSchemas/gradeSchema.js";
+import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
 import { QuizModel } from "../../../models/courseSchemas/quizSchema.js";
 import { removeFiles } from "../files/files.service.js";
 
@@ -30,10 +31,11 @@ export async function deleteGrades(filter) {
   return ids.length;
 }
 
-// Deletes assignments with their submissions and files, and unlinks them from the course.
+// Deletes assignments with their submissions and files, and unlinks them from the course and its modules.
 export async function deleteAssignments(course, ids) {
   await deleteGrades({ course, assignment: { $in: ids } });
   await removeFiles(await FileModel.find({ "location.refId": { $in: ids } }, "fileId"));
   await AssignmentModel.deleteMany({ _id: { $in: ids } });
   await CourseModel.updateOne({ _id: course }, { $pull: { assignments: { $in: ids } } });
+  await ModuleModel.updateMany({ course }, { $pull: { activities: { content: { $in: ids } } } });
 }

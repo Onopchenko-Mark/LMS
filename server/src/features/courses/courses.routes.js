@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { optionalAuth, requireAuth, loadCourse, requireMember, requireInstructor } from "../../middleware/auth.js";
+import { courseCreateLimit, storageGuard } from "../../lib/quotas.js";
 import * as courses from "./courses.controller.js";
 import { createCourseBody, updateCourseBody, statusBody, memberBody } from "./courses.schemas.js";
 
@@ -13,7 +14,7 @@ const instructorOf = [signedIn, loadCourse("id"), requireInstructor];
 const memberOrOpen = (req, res, next) =>
   req.courseRole || courses.isOpen(req.course) ? next() : signedIn(req, res, () => requireMember(req, res, next));
 
-router.post("/", signedIn, validate({ body: createCourseBody }), courses.createCourse);
+router.post("/", signedIn, courseCreateLimit, storageGuard, validate({ body: createCourseBody }), courses.createCourse);
 router.get("/enrolled", signedIn, courses.listEnrolled);
 router.get("/public", optionalAuth, courses.listPublic);
 router.get("/managing", signedIn, courses.listManaging);

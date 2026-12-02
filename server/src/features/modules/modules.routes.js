@@ -2,18 +2,20 @@ import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { requireAuth, loadCourse, requireMember, requireInstructor } from "../../middleware/auth.js";
 import { upload } from "../../middleware/upload.js";
+import { storageGuard, uploadLimit, uploadQuota } from "../../lib/quotas.js";
 import * as modules from "./modules.controller.js";
 import { createBody, orderBody, updateBody } from "./modules.schemas.js";
 
 const router = Router();
 ["courseId", "moduleId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 router.use(requireAuth());
-const files = upload().array("files", 5);
+// Upload rate limit before multer reads the body, storage quota after it parsed the files.
+const files = [uploadLimit, upload().array("files", 5), uploadQuota];
 const member = [loadCourse(), requireMember];
 const instructor = [loadCourse(), requireInstructor];
 
-// Reads: course members. Writes: the course instructor; multer only runs after that check.
-router.post("/:courseId", instructor, files, validate({ body: createBody }), modules.create);
+// Reads: course members. Writes: the course instructor; the limits and multer only run after that check.
+router.post("/:courseId", instructor, files, storageGuard, validate({ body: createBody }), modules.create);
 router.get("/:courseId", member, modules.list);
 router.delete("/:courseId", instructor, modules.removeAll);
 router.patch("/editFiles/:courseId/:moduleId", instructor, modules.loadModule, files, modules.addFiles);

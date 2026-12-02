@@ -46,8 +46,9 @@ export class OtClient {
   // Starts over from the server copy `doc` (rejoin after a reconnect, or a resync): unacknowledged
   // edits are rebased onto it and sent again. Returns the contents the editor should show. (A change
   // the server applied but whose ack was lost in the drop is sent twice; that window is tiny.)
-  reset(version: number, doc: Delta): Delta {
-    const pending = this.inflight && this.buffer ? this.inflight.compose(this.buffer) : this.inflight ?? this.buffer;
+  // keep = false drops them instead (the server refused the inflight change).
+  reset(version: number, doc: Delta, keep = true): Delta {
+    const pending = !keep ? null : this.inflight && this.buffer ? this.inflight.compose(this.buffer) : this.inflight ?? this.buffer;
     const rebased = pending && this.doc.diff(doc).transform(pending, true);
     this.version = version;
     this.doc = doc;

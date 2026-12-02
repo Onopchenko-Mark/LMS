@@ -5,6 +5,7 @@ import { upload } from "../../middleware/upload.js";
 import * as exercises from "./exercises.controller.js";
 import { createBody, runBody, updateBody } from "./exercises.schemas.js";
 import { rateLimit } from "../../lib/rateLimit.js";
+import { storageGuard, uploadLimit } from "../../lib/quotas.js";
 
 // Mounted at /api/courses, after the course router.
 const router = Router();
@@ -16,8 +17,9 @@ const one = "/:courseId/exercises/:exerciseId";
 const runLimit = rateLimit({ limit: 10, windowMs: 60000, key: (req) => req.user._id, message: "Too many runs, try again in a minute" });
 
 // Reads and runs: course members (testingCode for staff only; runs limited per user).
-// Writes: the course instructor; multer runs after that check.
-router.post("/:courseId/exercises", instructor, files, validate({ body: createBody }), exercises.create);
+// Writes: the course instructor; multer runs after that check. Creation shares the upload rate
+// limit (code is stored inline, so the storage guard applies instead of the file quota).
+router.post("/:courseId/exercises", instructor, uploadLimit, files, storageGuard, validate({ body: createBody }), exercises.create);
 router.get("/:courseId/exercises", member, exercises.list);
 router.get(one, member, exercises.loadExercise, exercises.get);
 router.post(`${one}/run`, member, exercises.loadExercise, validate({ body: runBody }), runLimit, exercises.run);

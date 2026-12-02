@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { AssignmentModel } from "../../../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { FileModel } from "../../../models/courseSchemas/fileSchema.js";
-import { uploadFile, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
+import { storeUploads, linkOrDiscard, mergeFiles, removeFiles, toFileDto } from "../files/files.service.js";
 import { assertWeightWithinLimit, deleteAssignments, markLate } from "./assignments.service.js";
 
 // `grades` (submission ids) is never populated and goes to staff only.
@@ -10,8 +10,7 @@ function toAssignmentDto(assignment, role) {
   const { grades, ...dto } = assignment.toObject();
   return { ...dto, files: assignment.files.map(toFileDto), ...(role !== "student" && { grades }) };
 }
-const storeFiles = (req, assignment) =>
-  Promise.all((req.files ?? []).map((file) => uploadFile(req.user._id, file, { type: "assignment", refId: assignment._id })));
+const storeFiles = (req, assignment) => storeUploads(req.user._id, req.files, { type: "assignment", refId: assignment._id });
 
 async function assertTitleFree(course, title, exceptId) {
   if (title && (await AssignmentModel.exists({ course, title, _id: { $ne: exceptId } })))
@@ -34,15 +33,25 @@ export async function get(req, res) {
   res.json(toAssignmentDto(await req.assignment.populate("files"), req.courseRole));
 }
 
-// Title and weight are checked before anything is written (one response).
+// Title and weight are checked before anything is written (one response). All or nothing: if a
+// later step fails, the assignment and its files are removed again.
 export async function create(req, res) {
   const course = req.course._id;
   await assertTitleFree(course, req.body.title);
   await assertWeightWithinLimit(course, req.body.weight);
-  const assignment = await AssignmentModel.create({ ...req.body, course });
-  assignment.files = (await storeFiles(req, assignment)).map((file) => file._id);
-  await assignment.save();
-  await CourseModel.updateOne({ _id: course }, { $push: { assignments: assignment._id } });
+  const assignment = new AssignmentModel({ ...req.body, course });
+  await assignment.validate();
+  const stored = await storeFiles(req, assignment);
+  assignment.files = stored.map((file) => file._id);
+  await linkOrDiscard(stored, async () => {
+    try {
+      await assignment.save();
+      await CourseModel.updateOne({ _id: course }, { $push: { assignments: assignment._id } });
+    } catch (err) {
+      await AssignmentModel.deleteOne({ _id: assignment._id }).catch(() => {});
+      throw err;
+    }
+  });
   res.status(201).json(assignment);
 }
 
@@ -64,11 +73,16 @@ export async function release(req, res) {
 }
 
 // Adds files; one with the name of an existing assignment file replaces it. The new files are
-// stored and linked before the old ones are removed, so a failed upload keeps the old versions.
+// stored and linked before the old ones are removed, so a failed upload keeps the old versions
+// and a failed save removes the new ones.
 export async function addFiles(req, res) {
   if (!req.files?.length) throw new HttpError(400, "No file uploaded");
-  const replaced = await mergeFiles(req.assignment.files, await storeFiles(req, req.assignment));
-  await req.assignment.save();
+  const stored = await storeFiles(req, req.assignment);
+  const replaced = await linkOrDiscard(stored, async () => {
+    const replaced = await mergeFiles(req.assignment.files, stored);
+    await req.assignment.save();
+    return replaced;
+  });
   await removeFiles(replaced);
   res.json(req.assignment);
 }
