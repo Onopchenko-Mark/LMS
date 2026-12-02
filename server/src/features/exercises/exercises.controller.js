@@ -2,7 +2,7 @@ import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../../../models/courseSchemas/exerciseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
-import { buildProgram, runProgram } from "./runner.service.js";
+import { buildProgram, runProgram, withRunSlot } from "./runner.service.js";
 
 const EXTENSIONS = { python: ["py"], javascript: ["js", "mjs"], java: ["java"] };
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -36,12 +36,31 @@ export function get(req, res) {
   res.json({ ...req.exercise.toObject(), testingCode: isStaff(req) ? req.exercise.testingCode : undefined });
 }
 
+// Students see only the verdict: their code shares the process (and file) with the hidden
+// tests, so anything the run prints could be the tests' source. Exit code and signal are
+// dropped too, so they cannot carry it out a byte at a time.
+const VERDICTS = {
+  pass: "All tests passed.",
+  compile: "Your code did not compile.",
+  stopped: "Your code was stopped: it ran too long or used too much memory.",
+  fail: "Your code did not pass the tests.",
+};
+const verdict = ({ stage, ok, signal }) => ({
+  stage,
+  ok,
+  output: VERDICTS[ok ? "pass" : stage === "compile" ? "compile" : signal ? "stopped" : "fail"],
+  exitCode: null,
+  signal: null,
+});
+
 // Runs the edited file with the stored other one: students their code against the hidden
-// tests, staff also edited tests against the stored starter code.
+// tests (and get only the verdict), staff also edited tests against the stored starter code.
 export async function run(req, res) {
   const { code, file } = req.valid.body;
   if (file === "testingCode" && !isStaff(req)) throw new HttpError(403, "Only staff can run the testing code");
-  res.json(await runProgram(req.exercise.language, buildProgram(req.exercise, file, code)));
+  const source = buildProgram(req.exercise, file, code);
+  const result = await withRunSlot(String(req.user._id), req.ip, () => runProgram(req.exercise.language, source));
+  res.json(isStaff(req) ? result : verdict(result));
 }
 
 // Everything is checked before anything is written, so a failed request creates nothing.

@@ -29,6 +29,50 @@ export async function runProgram(language, source) {
     return { stage, ok: code === 0 && !signal, output: truncate(text), exitCode: code, signal };
   } catch (err) {
     logger.error({ err }, "Code runner request failed");
-    throw new HttpError(503, "Code runner unavailable");
+    // A timed-out request is dropped here, but Piston still runs the job
+    throw Object.assign(new HttpError(503, "Code runner unavailable"), { abandoned: err.name === "TimeoutError" });
+  }
+}
+
+// In-flight runs to Piston, kept in this process's memory like rateLimit.js: at most 4 in total
+// (2x PISTON_MAX_CONCURRENT_JOBS in compose.prod.yaml, so the last one admitted still finishes
+// before the 30 s abort), 1 per user and 2 per address. More are refused at once.
+const MAX_IN_FLIGHT = 4;
+const MAX_PER_IP = 2;
+// Piston keeps running a job whose request timed out, so its slot is held this much longer.
+const HOLD_AFTER_ABORT = LIMITS.compile_timeout + LIMITS.run_timeout;
+let total = 0;
+const users = new Set();
+const ips = new Map();
+
+function admit(user, ip) {
+  if (users.has(user)) throw new HttpError(429, "Your previous run is still in progress");
+  if ((ips.get(ip) ?? 0) >= MAX_PER_IP)
+    throw new HttpError(429, "Too many runs from your network at once, try again in a few seconds");
+  if (total >= MAX_IN_FLIGHT) throw new HttpError(503, "Code runner is busy, try again in a few seconds");
+  total++;
+  users.add(user);
+  ips.set(ip, (ips.get(ip) ?? 0) + 1);
+  return () => {
+    total--;
+    users.delete(user);
+    const n = ips.get(ip) - 1;
+    if (n) ips.set(ip, n);
+    else ips.delete(ip);
+  };
+}
+
+// Runs fn (a Piston request) in a slot for `user` (a string id) from `ip`, or refuses at once.
+export async function withRunSlot(user, ip, fn) {
+  const release = admit(user, ip);
+  let hold = 0;
+  try {
+    return await fn();
+  } catch (err) {
+    if (err.abandoned) hold = HOLD_AFTER_ABORT;
+    throw err;
+  } finally {
+    if (hold) setTimeout(release, hold).unref();
+    else release();
   }
 }

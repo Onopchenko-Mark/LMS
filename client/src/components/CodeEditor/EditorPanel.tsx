@@ -1,10 +1,15 @@
 import { Editor } from "@monaco-editor/react";
-import { LANGUAGE_CONFIG } from "./constants";
+import type { editor } from "monaco-editor";
+import { useEffect } from "react";
+import { EditorFile, LANGUAGE_CONFIG } from "./constants";
 import useEditor from "./EditorContext";
 import SaveButton from "./SaveButton";
 import RevertButton from "./RevertButton";
 import { fileName } from "./EditorNavigation";
 import { defineTheme, THEME_NAME } from "./theme";
+
+// One Monaco model per exercise file, so each file keeps its own undo history
+const modelPath = (exerciseId: string, file: EditorFile) => `inmemory://exercise/${exerciseId}/${file}`;
 
 const EditorPanel = () => {
   const {
@@ -14,7 +19,19 @@ const EditorPanel = () => {
     isInstructor,
     selectedFile,
     handleMount,
+    monaco,
   } = useEditor();
+
+  // Drops this exercise's models on leaving it, so a later visit starts from the server content
+  const exerciseId = exercise?._id;
+  useEffect(() => {
+    if (!monaco || !exerciseId) return;
+    // The Monaco type resolves to any here (its editor.api subpath is not exported), so type the models
+    return () =>
+      (monaco.editor.getModels() as editor.ITextModel[])
+        .filter(({ uri }) => uri.scheme === "inmemory" && uri.authority === "exercise" && uri.path.startsWith(`/${exerciseId}/`))
+        .forEach((model) => model.dispose());
+  }, [monaco, exerciseId]);
 
   if (!exercise) return null;
 
@@ -40,6 +57,7 @@ const EditorPanel = () => {
       {/* Editor */}
       <div className="min-h-0 flex-1">
         <Editor
+          path={modelPath(exercise._id, selectedFile)}
           language={editorLanguage}
           value={exercise[selectedFile]}
           onChange={onChange}

@@ -58,7 +58,7 @@ services:
     privileged: true
     mem_limit: 700m
     environment:
-      PISTON_MAX_CONCURRENT_JOBS: 2 # more wait in Piston's queue
+      PISTON_MAX_CONCURRENT_JOBS: 2 # more wait in Piston's queue; the backend lets at most 4 in flight (runner.service.js MAX_IN_FLIGHT)
       PISTON_COMPILE_MEMORY_LIMIT: 256000000
       PISTON_RUN_MEMORY_LIMIT: 256000000
       PISTON_MAX_FILE_SIZE: 1000000

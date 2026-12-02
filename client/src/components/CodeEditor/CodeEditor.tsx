@@ -24,7 +24,7 @@ const CodeEditor = ({ exerciseId }: CodeEditorProps) => (
 export default CodeEditor;
 
 const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
-  const { course } = useCourseContext();
+  const { course, loadingCourse } = useCourseContext();
   const { exercise, fetchExercise } = useEditor();
   // Exercises open from a module, in the student or the staff view of the course
   const modulesUrl = `${usePathname().split("/exercises/")[0]}/modules`;
@@ -35,7 +35,14 @@ const CodeEditorPanel = ({ exerciseId }: { exerciseId: string }) => {
     if (courseId) fetchExercise(courseId, exerciseId);
   }, [courseId, exerciseId, fetchExercise]);
 
-  if (!course) return null;
+  // The student exercise route skips the course layout's guards, so show them here. Keyed on
+  // course, not loadingCourse, so a course refresh never unmounts the editor.
+  if (!course)
+    return loadingCourse ? (
+      <LoadingSpinner text="Loading course..." />
+    ) : (
+      <ErrorScreen text="Couldn't load course info" />
+    );
 
   if (exercise === undefined)
     return <LoadingSpinner text="Loading exercise..." />;

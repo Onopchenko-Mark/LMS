@@ -25,17 +25,21 @@ const OutputPanel = () => {
             </div>
             <pre className="whitespace-pre-wrap break-words font-mono text-red-200/80">{error}</pre>
           </div>
-        ) : output ? (
+        ) : output !== null ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 font-medium text-emerald-300">
               <CheckCircle size={16} className="shrink-0" /> The run finished
             </div>
-            <pre className="whitespace-pre-wrap break-words font-mono text-white/80">{output}</pre>
+            {output ? (
+              <pre className="whitespace-pre-wrap break-words font-mono text-white/80">{output}</pre>
+            ) : (
+              <p className="font-mono text-white/50">(no output)</p>
+            )}
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-white/50">
             <Terminal size={24} />
-            <p className="max-w-[16rem]">Run your code to see what it prints and whether the tests pass.</p>
+            <p className="max-w-[16rem]">Run your code to check it against the tests.</p>
           </div>
         )}
       </div>
