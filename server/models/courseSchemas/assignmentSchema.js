@@ -38,4 +38,7 @@ assignmentSchema.pre("save", function (next) {
   next();
 });
 
+// One title per course; the controller's pre-check gives the message, this closes the race.
+assignmentSchema.index({ course: 1, title: 1 }, { unique: true });
+
 export const AssignmentModel = mongoose.model("Assignment", assignmentSchema);

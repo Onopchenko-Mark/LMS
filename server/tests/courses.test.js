@@ -10,8 +10,9 @@ import { request } from "chai-http";
 import mongoose from "mongoose";
 import { once } from "events";
 import { createServer } from "http";
+import { spawn } from "child_process";
 import { createApp } from "../src/app.js";
-import { failOnce, session } from "./setup.js";
+import { client, failOnce, session } from "./setup.js";
 import { limits, resetStorageCache } from "../src/lib/quotas.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { AnnouncementModel } from "../models/courseSchemas/announcementSchema.js";
@@ -21,6 +22,7 @@ import { FileModel } from "../models/courseSchemas/fileSchema.js";
 import { GradeModel } from "../models/courseSchemas/gradeSchema.js";
 import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { DocumentModel } from "../models/documentSchema.js";
+import { UserModel } from "../models/userSchema.js";
 
 const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -36,6 +38,7 @@ const ok = async (req, status) => {
 };
 const keysDeep = (v) => (v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [k, ...keysDeep(x)]) : []);
 const leaked = (body, keys) => keysDeep(body).filter((k) => keys.includes(k));
+const TITLE_TAKEN = "Course with this title already exists";
 
 async function newUser(name) {
   const agent = request.agent(server);
@@ -127,6 +130,48 @@ describe("courses feature", () => {
       expect((await put({ endDate: "" })).endDate).to.equal(null);
     });
 
+    it("titles are per instructor: other instructors' hidden titles are no oracle and cannot be squatted", async () => {
+      const id = (await ok(as("outsider").post("/api/courses").send({ title: "crs_probe", visibility: "Private" }), 201))._id;
+      for (const title of ["crs_private", "crs_draft"]) await ok(as("outsider").put(`/api/courses/${id}`).send({ title }), 200);
+      await ok(as("outsider").post("/api/courses").send({ title: "crs_probe2", visibility: "Private" }), 201);
+      expect((await ok(as("outsider").put(`/api/courses/${id}`).send({ title: "crs_probe2" }), 400)).message).to.equal(TITLE_TAKEN);
+      for (const who of ["outsider", "instructor"])
+        await ok(as(who).post("/api/courses").send({ title: "crs_squat", visibility: "Private" }), 201);
+      expect(await CourseModel.countDocuments({ title: "crs_squat" })).to.equal(2);
+    });
+
+    it("a unique index backs the title rule: a create or rename that loses the race gets the pre-check's 400", async () => {
+      await CourseModel.createIndexes();
+      expect((await CourseModel.create({ title: "crs_open", visibility: "Public", instructor: f.instructor.id }).catch((e) => e)).code).to.equal(11000);
+      const res = await Promise.all([1, 2].map(() => as("instructor").post("/api/courses").send({ title: "crs_race", visibility: "Private" })));
+      expect(res.map((r) => r.status).sort()).to.deep.equal([201, 400]);
+      expect(res.find((r) => r.status === 400).body.message).to.equal(TITLE_TAKEN);
+      expect(await CourseModel.countDocuments({ title: "crs_race" })).to.equal(1);
+      expect(await DocumentModel.countDocuments({ course: res.find((r) => r.status === 201).body._id })).to.equal(1);
+      CourseModel.exists = async () => null; // the index has to answer
+      try {
+        expect((await ok(as("instructor").post("/api/courses").send({ title: "crs_open", visibility: "Public" }), 400)).message).to.equal(TITLE_TAKEN);
+        expect((await ok(as("instructor").put(`/api/courses/${f.private}`).send({ title: "crs_open" }), 400)).message).to.equal(TITLE_TAKEN);
+      } finally {
+        delete CourseModel.exists;
+      }
+      expect((await CourseModel.findById(f.private)).title).to.equal("crs_private");
+      await ok(as("instructor").post("/api/courses").send({ title: "CRS_OPEN", visibility: "Private" }), 201);
+    });
+
+    it("create removes the course again when its document cannot be stored", async () => {
+      const body = { title: "crs_atomic", visibility: "Private" };
+      DocumentModel.create = () => Promise.reject(new Error("insert failed"));
+      try {
+        await ok(as("instructor").post("/api/courses").send(body), 500);
+      } finally {
+        delete DocumentModel.create;
+      }
+      expect(await CourseModel.countDocuments({ title: "crs_atomic" })).to.equal(0);
+      const { _id } = await ok(as("instructor").post("/api/courses").send(body), 201);
+      expect(await DocumentModel.exists({ _id })).to.not.equal(null);
+    });
+
 
     it("a TA joining their own course -> 409", () => ok(as("ta").post(`/api/courses/${f.open}/join`), 409));
 
@@ -184,6 +229,63 @@ describe("courses feature", () => {
       await ok(remove("instructor", f.instructor.id), 400);
       await ok(remove("instructor", f.outsider.id), 404);
       expect(await roleIn("instructor")).to.equal("instructor");
+    });
+
+    const lists = async (id) => {
+      const { students, tas } = await CourseModel.findById(id);
+      return [students.map(String), tas.map(String)];
+    };
+
+    it("a join between the check and the write of addMember -> 409, one role", async () => {
+      const id = await newCourse("race_add");
+      const x = await newUser("race_add");
+      UserModel.findOne = async function (...args) { // runs after loadCourse, before the check
+        delete UserModel.findOne;
+        await CourseModel.updateOne({ _id: id }, { $addToSet: { students: x.id } });
+        return UserModel.findOne(...args);
+      };
+      try {
+        await ok(add("instructor", "crs_race_add@test.com", "ta", id), 409);
+      } finally {
+        delete UserModel.findOne;
+      }
+      expect(await lists(id)).to.deep.equal([[x.id], []]);
+    });
+
+    it("a TA add between loadCourse and the write of joinCourse -> 409, one role", async () => {
+      const id = await newCourse("race_join");
+      f.racer = await newUser("race_join");
+      CourseModel.findById = async function (...args) { // loadCourse's read, then the concurrent add
+        delete CourseModel.findById;
+        const course = await CourseModel.findById(...args);
+        await CourseModel.updateOne({ _id: id }, { $addToSet: { tas: f.racer.id } });
+        return course;
+      };
+      try {
+        await ok(f.racer.agent.post(`/api/courses/${id}/join`), 409);
+      } finally {
+        delete CourseModel.findById;
+      }
+      expect(await lists(id)).to.deep.equal([[], [f.racer.id]]);
+      expect(await roleIn("racer", id)).to.equal("ta");
+    });
+
+    it("a parallel TA add and join leave the user in exactly one list", async () => {
+      const x = await newUser("race_both");
+      for (let i = 0; i < 5; i++) {
+        const id = await newCourse(`race_both_${i}`);
+        const res = await Promise.all([add("instructor", "crs_race_both@test.com", "ta", id), x.agent.post(`/api/courses/${id}/join`)]);
+        expect(res.filter((r) => r.status >= 300).map((r) => r.status)).to.deep.equal([409]);
+        expect((await lists(id)).flat()).to.deep.equal([x.id]);
+      }
+    });
+
+    it("removing a user who is in both lists clears both", async () => {
+      const id = await newCourse("dup_roles");
+      await CourseModel.updateOne({ _id: id }, { $addToSet: { students: f.extra.id, tas: f.extra.id } });
+      await ok(remove("instructor", f.extra.id, id));
+      expect(await lists(id)).to.deep.equal([[], []]);
+      expect(await roleIn("extra", id)).to.equal(null);
     });
 
     it("removing a student keeps their submissions", async () => {
@@ -432,5 +534,42 @@ describe("courses feature", () => {
       const docs = await DocumentModel.find({ course: { $in: ids } }, "course").sort({ _id: 1 }).lean();
       expect(docs.map((d) => [d._id, String(d.course)])).to.deep.equal(ids.map((id) => [id, id]));
     });
+  });
+});
+
+describe("migrate-unique-titles script", function () {
+  this.timeout(20000);
+  const uri = new URL(process.env.MONGO_URI_TEST);
+  uri.pathname += "_migrate_titles";
+  const db = client.db(uri.pathname.slice(1));
+  const migrate = async () => {
+    const child = spawn(process.execPath, ["scripts/migrate-unique-titles.js"], {
+      cwd: new URL("..", import.meta.url),
+      env: { ...process.env, NODE_ENV: "test", MONGO_URI_TEST: uri.href },
+    });
+    let out = "";
+    child.stdout.on("data", (chunk) => (out += chunk));
+    const [code] = await once(child, "close");
+    return [code, out.trim().split("\n").pop()];
+  };
+  const [a, b] = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()];
+  const titles = async (name, owner) =>
+    (await db.collection(name).find({ [owner]: a }).sort({ _id: 1 }).toArray()).map((x) => x.title);
+  before(async () => {
+    await db.collection("courses").insertMany(
+      [[a, "Dup"], [a, "Dup"], [a, "Dup (2)"], [a, "Dup"], [b, "Dup"]].map(([instructor, title]) => ({ instructor, title })));
+    await db.collection("modules").insertMany([[a, "A"], [a, "A"], [b, "A"]].map(([course, title]) => ({ course, title })));
+  });
+  after(() => db.dropDatabase());
+
+  it("renames all but the oldest of each owner's duplicates, builds the unique indexes, and a second run renames nothing", async () => {
+    expect(await migrate()).to.deep.equal([0, "Renamed 3 duplicate title(s)"]);
+    expect(await titles("courses", "instructor")).to.deep.equal(["Dup", "Dup (3)", "Dup (2)", "Dup (4)"]);
+    expect(await titles("modules", "course")).to.deep.equal(["A", "A (2)"]);
+    expect(await db.collection("courses").countDocuments({ instructor: b, title: "Dup" })).to.equal(1);
+    for (const [name, index] of [["courses", "instructor_1_title_1"], ["modules", "course_1_title_1"],
+      ["assignments", "course_1_title_1"], ["exercises", "course_1_title_1"]])
+      expect((await db.collection(name).indexes()).find((i) => i.name === index), name).to.include({ unique: true });
+    expect(await migrate()).to.deep.equal([0, "Renamed 0 duplicate title(s)"]);
   });
 });

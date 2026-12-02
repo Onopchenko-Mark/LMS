@@ -1,4 +1,4 @@
-import { HttpError } from "../../lib/http-error.js";
+import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../../../models/courseSchemas/exerciseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
@@ -52,11 +52,12 @@ export async function create(req, res) {
   const starterCode = readCode(starter, fields.language, "starter code");
   const testingCode = readCode(testing, fields.language, "testing code");
   const course = req.course._id;
-  if (await ExerciseModel.exists({ course, title: fields.title }))
-    throw new HttpError(409, "Exercise with this name already exists");
+  // The unique {course, title} index answers a request that passed this check concurrently.
+  const taken = () => new HttpError(409, "Exercise with this name already exists");
+  if (await ExerciseModel.exists({ course, title: fields.title })) throw taken();
   if (moduleId && !(await ModuleModel.exists({ _id: moduleId, course }))) throw new HttpError(404, "Module not found");
 
-  const exercise = await ExerciseModel.create({ ...fields, course, starterCode, testingCode });
+  const exercise = await ExerciseModel.create({ ...fields, course, starterCode, testingCode }).catch(duplicateTitleAs(taken()));
   await CourseModel.updateOne({ _id: course }, { $push: { exercises: exercise._id } });
   if (moduleId) await ModuleModel.updateOne({ _id: moduleId }, { $push: { activities: { type: "Exercise", content: exercise._id } } });
   res.status(201).json(exercise);

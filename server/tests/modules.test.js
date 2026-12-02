@@ -112,6 +112,25 @@ describe("modules feature", () => {
       await ok(call("instructor", "POST", `${M}/:courseId`).field("title", "mod_1"), 409);
     });
 
+    it("a unique {course, title} index backs the 409: a create or rename that loses the race gets the module message", async () => {
+      await ModuleModel.createIndexes();
+      expect((await ModuleModel.create({ course: f.courseId, title: "mod_1" }).catch((e) => e)).code).to.equal(11000);
+      const res = await Promise.all([1, 2].map(() => call("instructor", "POST", `${M}/:courseId`).field("title", "mod_race")));
+      expect(res.map((r) => r.status).sort()).to.deep.equal([201, 409]);
+      expect(res.find((r) => r.status === 409).body.message).to.equal("Module with title 'mod_race' already exists");
+      const race = res.find((r) => r.status === 201).body._id;
+      ModuleModel.exists = async () => null; // the index has to answer
+      try {
+        const taken = "Module with title 'mod_1' already exists";
+        expect((await ok(call("instructor", "POST", `${M}/:courseId`).field("title", "mod_1"), 409)).message).to.equal(taken);
+        expect((await ok(call("instructor", "PATCH", `${M}/:courseId/${race}`).send({ title: "mod_1" }), 409)).message).to.equal(taken);
+      } finally {
+        delete ModuleModel.exists;
+      }
+      expect((await ModuleModel.find({ course: f.courseId }).sort({ _id: 1 })).map((m) => m.title)).to.deep.equal(["mod_1", "mod_race"]);
+      await ok(call("instructor", "DELETE", `${M}/:courseId/${race}`));
+    });
+
     it("PATCH changes only the keys sent and can clear the description", async () => {
       await ok(call("instructor", "PATCH", `${M}/:courseId/:moduleId`).send({ description: "" }));
       expect(await getModule()).to.include({ title: "mod_1", description: "" });

@@ -102,5 +102,7 @@ const courseSchema = new Schema(
 courseSchema.index({ instructor: 1 });
 courseSchema.index({ students: 1 });
 courseSchema.index({ tas: 1 });
+// Titles are unique per instructor; the controller's pre-check gives the message, this closes the race.
+courseSchema.index({ instructor: 1, title: 1 }, { unique: true });
 
 export const CourseModel = mongoose.model("Course", courseSchema);

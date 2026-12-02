@@ -122,6 +122,25 @@ describe("assignments feature", () => {
       expect((await create({ title: "asg_x", total: -1 }, 400)).message).to.equal("The total mark must be greater than 0.");
     });
 
+    it("a unique {course, title} index backs the 409: a create or rename that loses the race gets the assignment message", async () => {
+      await AssignmentModel.createIndexes();
+      expect((await AssignmentModel.create({ course: f.courseId, title: "asg_1", total: 1 }).catch((e) => e)).code).to.equal(11000);
+      const res = await Promise.all([1, 2].map(() => call("instructor", "POST", `${A}/:courseId`).send({ title: "asg_race", total: 10, weight: 0 })));
+      expect(res.map((r) => r.status).sort()).to.deep.equal([201, 409]);
+      expect(res.find((r) => r.status === 409).body.message).to.equal("Assignment with title 'asg_race' already exists");
+      const race = res.find((r) => r.status === 201).body._id;
+      AssignmentModel.exists = async () => null; // the index has to answer
+      try {
+        const taken = "Assignment with title 'asg_1' already exists";
+        expect((await create({ title: "asg_1" }, 409)).message).to.equal(taken);
+        expect((await ok(call("instructor", "PATCH", `${A}/:courseId/${race}`).send({ title: "asg_1" }), 409)).message).to.equal(taken);
+      } finally {
+        delete AssignmentModel.exists;
+      }
+      expect((await AssignmentModel.find({ course: f.courseId }).sort({ _id: 1 })).map((a) => a.title)).to.deep.equal(["asg_1", "asg_race"]);
+      await ok(call("instructor", "DELETE", `${A}/:courseId/${race}`));
+    });
+
     it("H8: weight overflow plus another error answers once and the server stays up", async () => {
       expect((await create({ weight: 150 }, 400)).message).to.equal("Missing assignment title or total mark.");
       expect((await create({ title: "asg_1", weight: 50 }, 409)).message).to.include("already exists");

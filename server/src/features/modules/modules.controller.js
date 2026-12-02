@@ -1,4 +1,4 @@
-import { HttpError } from "../../lib/http-error.js";
+import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { limits } from "../../lib/quotas.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../../../models/courseSchemas/exerciseSchema.js";
@@ -11,9 +11,10 @@ const POPULATE = [{ path: "files" }, { path: "activities.content", select: "titl
 const toModuleDto = (module) => ({ ...module.toObject(), files: module.files.map(toFileDto) });
 const storeFiles = (req, module) => storeUploads(req.user._id, req.files, { type: "module", refId: module._id });
 
+// The unique {course, title} index answers a request that passed this check concurrently.
+const titleTaken = (title) => new HttpError(409, `Module with title '${title}' already exists`);
 async function assertTitleFree(course, title, exceptId) {
-  if (title && (await ModuleModel.exists({ course, title, _id: { $ne: exceptId } })))
-    throw new HttpError(409, `Module with title '${title}' already exists`);
+  if (title && (await ModuleModel.exists({ course, title, _id: { $ne: exceptId } }))) throw titleTaken(title);
 }
 
 // Deletes modules with their quizzes (and attempts), exercises, File records and GridFS blobs,
@@ -78,7 +79,7 @@ export async function create(req, res) {
   module.files = stored.map((file) => file._id);
   await linkOrDiscard(stored, async () => {
     try {
-      await module.save();
+      await module.save().catch(duplicateTitleAs(titleTaken(req.body.title)));
       await CourseModel.updateOne({ _id: course }, { $push: { modules: module._id } });
     } catch (err) {
       await ModuleModel.deleteOne({ _id: module._id }).catch(() => {});
@@ -90,7 +91,7 @@ export async function create(req, res) {
 
 export async function update(req, res) {
   await assertTitleFree(req.course._id, req.body.title, req.module._id);
-  res.json(await req.module.set(req.body).save());
+  res.json(await req.module.set(req.body).save().catch(duplicateTitleAs(titleTaken(req.body.title))));
 }
 
 // Adds files; one with the name of an existing module file replaces it. The new files are
