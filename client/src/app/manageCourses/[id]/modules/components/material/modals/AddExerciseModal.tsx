@@ -34,6 +34,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
   // These are arrays but really only one file is being uploaded
   const [starterCodeFiles, setStarterCodeFiles] = useState<File[]>([]);
   const [testingCodeFiles, setTestingCodeFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const [exercise, setExercise] = useState<InitialExerciseInfo>({
     title: "",
@@ -61,6 +62,8 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
 
   const handleAddExercise = async () => {
     if (!course || !currentModule) return;
+    if (saving) return;
+    setSaving(true);
 
     try {
       await addExerciseToModule(course._id, currentModule._id, {
@@ -73,6 +76,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
       closeModal();
     } catch (error) {
       handleAxiosError(error);
+      setSaving(false);
     }
   };
 
@@ -80,7 +84,13 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
     <Modal
       title="Add Exercise"
       closeModal={closeModal}
-      footer={<Button text="Add to Module" onClick={handleAddExercise} />}
+      footer={
+        <Button
+          text={saving ? "Saving..." : "Add to Module"}
+          onClick={handleAddExercise}
+          disabled={saving}
+        />
+      }
     >
       <Input
         name="title"

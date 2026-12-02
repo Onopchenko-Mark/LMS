@@ -29,7 +29,7 @@ const Button = ({
     <button
       type={type}
       disabled={disabled}
-      className={`flex h-fit shadow-small w-fit py-3 rounded-lg items-center gap-3 label justify-center button-hover-effect disabled:opacity-50 ${appearanceStyles[appearanceType]}
+      className={`flex h-fit shadow-small w-fit py-3 rounded-lg items-center gap-3 label justify-center button-hover-effect disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:brightness-100 ${appearanceStyles[appearanceType]}
       ${className}`}
       onClick={onClick}
     >

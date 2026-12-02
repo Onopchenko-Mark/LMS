@@ -1,6 +1,6 @@
 import Button from "@/components/Buttons/Button";
-import IconButton from "@/components/Buttons/IconButton";
 import Input from "@/components/Inputs/Input";
+import Modal from "@/components/layouts/Modal";
 import { Announcement } from "@/schema/announcement.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -41,44 +41,30 @@ const EditAnnounceModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12"
-      style={{
-        background:
-          "radial-gradient(105.86% 61.37% at 50% 50%, rgba(0, 0, 0, 0.60) 0%, rgba(58, 58, 58, 0.60) 100%)",
-      }}
-    >
-      <div className="px-24 w-[35vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start items-center gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
-        <IconButton
-          onClick={() => setEditModalOpen(false)}
-          icon={"close"}
-          className="absolute top-4 right-4"
+    <Modal title="Edit Announcement" closeModal={() => setEditModalOpen(false)}>
+      <form
+        onSubmit={onSubmit}
+        className="w-full h-fit flex flex-col gap-4 items-center"
+      >
+        <Input
+          type={"text"}
+          name={"title"}
+          label={"Title"}
+          required
+          value={editTitle}
+          onChange={(e) => setEditTitle(e.target.value)}
         />
-        <h3 className="w-full text-center">Edit Announcement</h3>
-        <form
-          onSubmit={onSubmit}
-          className="w-full h-fit flex flex-col gap-4 items-center"
-        >
-          <Input
-            type={"text"}
-            name={"title"}
-            label={"Title"}
-            required
-            value={editTitle}
-            onChange={(e) => setEditTitle(e.target.value)}
-          />
-          <Input
-            type={"textarea"}
-            label={"Content"}
-            name={"content"}
-            rows={3}
-            value={editContent}
-            onChange={(e) => setEditContent(e.target.value)}
-          />
-          <Button type="submit" text="Edit Announcement" appearance="normal" />
-        </form>
-      </div>
-    </div>
+        <Input
+          type={"textarea"}
+          label={"Content"}
+          name={"content"}
+          rows={3}
+          value={editContent}
+          onChange={(e) => setEditContent(e.target.value)}
+        />
+        <Button type="submit" text="Edit Announcement" appearance="normal" />
+      </form>
+    </Modal>
   );
 };
 

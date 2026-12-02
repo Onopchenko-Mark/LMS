@@ -1,6 +1,8 @@
+"use client";
 import { Undo2 } from "lucide-react";
 import Image from "next/image";
 import File from "@/schema/file.types";
+import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 
 type FileViewProps = {
   file: File;
@@ -8,6 +10,7 @@ type FileViewProps = {
 };
 
 const FileView = ({ file, setIsViewing }: FileViewProps) => {
+  useBodyScrollLock();
   // The server sends the type it serves the file as: only text/plain and PDF open in the frame.
   const inFrame = ["text/plain", "application/pdf"].includes(file.contentType);
   const isImage = file.contentType.startsWith("image/");
@@ -34,13 +37,16 @@ const FileView = ({ file, setIsViewing }: FileViewProps) => {
       </div>
 
       {inFrame ? (
-        <iframe
-          src={fileUrl}
-          width="100%"
-          height="100%"
-          style={{ border: "none" }}
-          title={file.filename}
-        />
+        // An opaque sheet behind the frame: a plain-text document paints no background of its
+        // own. The wrapper stays unpositioned so the fixed Back button still paints above it.
+        <div className="w-full h-full p-4 pb-28 sm:p-8 sm:pb-28">
+          <iframe
+            src={fileUrl}
+            title={file.filename}
+            className="block w-full h-full rounded bg-white shadow-medium"
+            style={{ border: "none", colorScheme: "light" }}
+          />
+        </div>
       ) : isImage ? (
         <div className="w-full h-full flex flex-col justify-center items-center gap-4">
           <h3 className="text-white p-4 bg-white/40 rounded shadow-medium border border-white/80 backdrop-blur-lg">

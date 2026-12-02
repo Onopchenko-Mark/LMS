@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
 import Button from "../Buttons/Button";
 import { formatDateTime } from "@/utils/dueDate";
+import Modal from "../layouts/Modal";
 
 const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
   const { _id, title, visibility, difficulty, students, price, updatedAt } =
@@ -18,39 +19,17 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
 
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
 
-  const DeleteModal = () => {
-    const handleDelete = async (_id: string) => {
-      try {
-        await api.delete(`/courses/${_id}`);
-        toast.success("Successfully Delete the Course!");
-        setDeleteModalOpen(false);
-        if (onDelete) {
-          onDelete();
-        }
-      } catch (error) {
-        handleAxiosError(error);
+  const handleDelete = async () => {
+    try {
+      await api.delete(`/courses/${_id}`);
+      toast.success("Successfully Delete the Course!");
+      setDeleteModalOpen(false);
+      if (onDelete) {
+        onDelete();
       }
-    };
-
-    return (
-      <div className="fixed inset-0 backdrop-blur-sm justify-center items-center gap-2.5 inline-flex z-50 py-12">
-        <div className="px-24 w-[40vw] max-h-[80vh] py-12 bg-white rounded-2xl flex-col justify-start gap-12 inline-flex overflow-y-scroll relative no-scrollbar">
-          <h3 className="w-full text-center">Do you confirm the deletion?</h3>
-          <div className="flex flex-row gap-6 justify-center">
-            <Button
-              text="Cancel"
-              appearance="hollow"
-              onClick={() => setDeleteModalOpen(false)}
-            />
-            <Button
-              text="Delete"
-              appearance="normal"
-              onClick={() => handleDelete(_id)}
-            />
-          </div>
-        </div>
-      </div>
-    );
+    } catch (error) {
+      handleAxiosError(error);
+    }
   };
 
   return (
@@ -124,7 +103,21 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
         <LinkButton text={"Enter"} href={`/manageCourses/${_id}/modules`} />
       </div>
 
-      {deleteModalOpen && <DeleteModal />}
+      {deleteModalOpen && (
+        <Modal
+          title="Do you confirm the deletion?"
+          closeModal={() => setDeleteModalOpen(false)}
+        >
+          <div className="flex flex-row gap-6 justify-center">
+            <Button
+              text="Cancel"
+              appearance="hollow"
+              onClick={() => setDeleteModalOpen(false)}
+            />
+            <Button text="Delete" appearance="normal" onClick={handleDelete} />
+          </div>
+        </Modal>
+      )}
     </>
   );
 };
