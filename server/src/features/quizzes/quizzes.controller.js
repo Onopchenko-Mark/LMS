@@ -2,7 +2,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
 import { QuizAttemptModel, QuizModel, answersVisible, dueTime } from "../../../models/courseSchemas/quizSchema.js";
-import { assertWeightWithinLimit } from "../assignments/assignments.service.js";
+import { writeWithinWeightLimit } from "../assignments/assignments.service.js";
 import { staffUserSelect } from "../../lib/demo.js";
 
 const GRACE = 60 * 1000;
@@ -48,8 +48,7 @@ export async function create(req, res) {
   const { moduleId, ...fields } = req.body;
   const course = req.course._id;
   if (moduleId && !(await ModuleModel.exists({ _id: moduleId, course }))) throw new HttpError(404, "Module not found");
-  await assertWeightWithinLimit(course, fields.weight);
-  const quiz = await QuizModel.create({ ...fields, course });
+  const quiz = await writeWithinWeightLimit(course, fields.weight, null, () => QuizModel.create({ ...fields, course }));
   await CourseModel.updateOne({ _id: course }, { $push: { quizzes: quiz._id } });
   if (moduleId) await ModuleModel.updateOne({ _id: moduleId }, { $push: { activities: { type: "Quiz", content: quiz._id } } });
   res.status(201).json(quiz);
@@ -60,9 +59,9 @@ export async function update(req, res) {
   const { questions, weight } = req.body;
   if (questions && (await QuizAttemptModel.exists({ quiz: req.quiz._id })))
     throw new HttpError(409, "The questions cannot change once a student has started the quiz.");
-  if (weight !== undefined) await assertWeightWithinLimit(req.course._id, weight, req.quiz._id);
   const moved = req.quiz.set(req.body).isModified("dueDate");
-  await req.quiz.save();
+  const save = () => req.quiz.save();
+  await (weight !== undefined ? writeWithinWeightLimit(req.course._id, weight, req.quiz._id, save) : save());
   const { _id, dueDate } = req.quiz;
   if (moved) await QuizAttemptModel.updateMany({ quiz: _id }, [{ $set: { late: dueDate ? { $gt: ["$submittedAt", dueDate] } : false } }]);
   res.json(req.quiz);

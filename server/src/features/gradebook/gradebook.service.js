@@ -81,18 +81,19 @@ function totals(items, marks) {
 }
 
 // Staff: every enrolled student (by name) x every graded item, with totals over all marks and
-// studentTotals over released marks only (what the student sees). Former students with any entry
-// follow by name, flagged withdrawn.
+// studentTotals over released marks only (what the student sees). Anyone else with an entry
+// (left, removed, or now staff) follows by name, flagged withdrawn.
 export async function staffGradebook(course, select = USER_STAFF) {
   const { items, entryOf, students: withEntries } = await gradedItems(course._id);
-  const former = withEntries.filter((id) => !getCourseRole(course, id));
+  const isStudent = (id) => getCourseRole(course, id) === "student";
+  const former = withEntries.filter((id) => !isStudent(id));
   const users = await UserModel.find({ _id: { $in: [...course.students, ...former] } }, select).sort({ username: 1 }).lean();
   const now = Date.now();
   const rows = users.map(({ _id, username, email }) => {
     const cells = items.map((item) => toCell(item, entryOf(item, _id), true, now));
     const marks = cells.map((cell) => cell.mark);
     const released = marks.map((mark, k) => (items[k].released ? mark : null));
-    const withdrawn = !getCourseRole(course, _id);
+    const withdrawn = !isStudent(_id);
     return { _id, username, email, withdrawn, cells, totals: totals(items, marks), studentTotals: totals(items, released) };
   });
   return { items, students: rows.sort((a, b) => a.withdrawn - b.withdrawn) };

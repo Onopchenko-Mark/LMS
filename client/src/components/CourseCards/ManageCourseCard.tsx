@@ -46,7 +46,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
         <div className="flex gap-2 items-center">
           <h3 className="text-lms-black-600">{title}</h3>
           {isTa && (
-            <span className="label-sm px-2 rounded-full bg-lms-purple-500 text-lms-white">
+            <span className="label-sm px-2 rounded-full bg-purple-100 text-lms-purple-600">
               TA
             </span>
           )}

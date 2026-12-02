@@ -126,7 +126,7 @@ const CourseAssignment = ({ index, assignment }: AssignmentProps) => {
               <h3 className="break-words">{title}</h3>
             )}
             {assignment.released && !editMode && (
-              <span className="shrink-0 label-sm px-3 py-1 rounded-full bg-lms-green text-lms-white">Released</span>
+              <span className="shrink-0 label-sm px-3 py-1 rounded-full bg-green-100 text-green-700">Released</span>
             )}
           </div>
 

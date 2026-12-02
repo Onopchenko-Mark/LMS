@@ -166,6 +166,23 @@ describe("gradebook feature", () => {
       expect((await rows()).map(([name, withdrawn]) => [name, withdrawn]).slice(-2)).to.deep.equal([["gb_dave", false], ["gb_erin", true]]);
       expect((await mine("dave")).body.items[0]).to.include({ status: "graded", mark: 7 });
     });
+
+    it("a former student added back as a TA keeps their row, flagged withdrawn; a TA with no work has none", async () => {
+      await newUser("gina");
+      await ok(as("gina").post(`/api/courses/${f.courseId}/join`));
+      await grade({ _id: f.items[0] }, "gina", { mark: 6, submissionComments: "mine" });
+      await ok(as("instructor").delete(`/api/courses/${f.courseId}/members/${f.gina.id}`));
+      await ok(as("instructor").post(`/api/courses/${f.courseId}/members`).send({ email: "gb_gina@test.com", role: "ta" }), 201);
+      const all = await rows();
+      expect(all.at(-1)).to.deep.equal(["gb_gina", true, ["graded", "missing", "missing", "open", "open"]]);
+      expect(all.map(([name]) => name)).to.include("gb_erin").and.not.include("gb_ta");
+      expect((await book("instructor", 200, "?format=csv")).text.split("\r\n")).to.include(
+        '"gb_gina","gb_gina@test.com","Withdrawn","6","Missing","Missing","","","60.00","24.00","60.00","24.00"',
+      );
+      await book("gina", 200);
+      await CourseModel.updateOne({ _id: f.courseId }, { $pull: { tas: f.gina.id } });
+      await GradeModel.deleteMany({ student: f.gina.id });
+    });
   });
 
   describe("student grades", () => {

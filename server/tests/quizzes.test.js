@@ -10,6 +10,7 @@ import { once } from "events";
 import { createServer } from "http";
 import { createApp } from "../src/app.js";
 import { session } from "./setup.js";
+import { AssignmentModel } from "../models/courseSchemas/assignmentSchema.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ModuleModel } from "../models/courseSchemas/moduleSchema.js";
 import { QuizAttemptModel, QuizModel } from "../models/courseSchemas/quizSchema.js";
@@ -138,6 +139,37 @@ describe("quizzes feature", () => {
       expect(await ok(call("instructor", "PATCH", ONE).send({ weight: 40 }))).to.include({ weight: 40 }); // its own 20 is left out
       expect((await ok(call("instructor", "PATCH", ONE).send({ weight: 41 }), 400)).message).to.equal(message);
       await ok(call("instructor", "PATCH", ONE).send({ weight: 20 }));
+    });
+
+    it("concurrent weight writes in one course run one at a time and never pass 100", async () => {
+      const message = "Total weight of assignments and quizzes cannot exceed 100.";
+      const agent = f.instructor.agent;
+      const course = await newCourse("instructor", "qz_race");
+      const postA = (title, weight) => agent.post(`/api/assignments/${course}`).send({ title, total: 10, weight });
+      const postQ = (title, weight) => agent.post(`/api/courses/${course}/quizzes`).send({ title, weight });
+      const statuses = (responses) => responses.map((res) => res.status).sort();
+      const total = async (course) =>
+        (await Promise.all([AssignmentModel, QuizModel].map((Model) => Model.find({ course }, "weight")))).flat().reduce((sum, d) => sum + d.weight, 0);
+
+      const created = await Promise.all([postA("qz_r1", 30), postQ("qz_r2", 30), postA("qz_r3", 30), postQ("qz_r4", 30), postA("qz_r5", 30)]);
+      expect(statuses(created)).to.deep.equal([201, 201, 201, 400, 400]);
+      expect(created.find((res) => res.status === 400).body.message).to.equal(message);
+      expect(await total(course)).to.equal(90);
+
+      // A rejected write in the queue does not fail the next one.
+      const [tooMuch, fits] = await Promise.all([postA("qz_r6", 20), postQ("qz_r7", 10)]);
+      expect([tooMuch.status, fits.status]).to.deep.equal([400, 201]);
+      expect((await ok(agent.patch(`/api/courses/${course}/quizzes/${fits.body._id}`).send({ weight: 5 }))).weight).to.equal(5);
+
+      const other = await newCourse("instructor", "qz_race2");
+      const a = await ok(agent.post(`/api/assignments/${other}`).send({ title: "qz_r8", total: 10, weight: 30 }), 201);
+      const q = await ok(agent.post(`/api/courses/${other}/quizzes`).send({ title: "qz_r9", weight: 30 }), 201);
+      const updated = await Promise.all([
+        agent.patch(`/api/assignments/${other}/${a._id}`).send({ weight: 60 }),
+        agent.patch(`/api/courses/${other}/quizzes/${q._id}`).send({ weight: 60 }),
+      ]);
+      expect(statuses(updated)).to.deep.equal([200, 400]);
+      expect(await total(other)).to.equal(90);
     });
 
     it("PATCH changes only the keys sent; questions may change until someone starts", async () => {
