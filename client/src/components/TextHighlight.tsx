@@ -12,12 +12,12 @@ type ElementColors = {
 
 const colorMap: Record<TextHighlightProps["color"], ElementColors> = {
   green: {
-    textColor: "text-[#1B9936]",
-    bgColor: "bg-[#44A559]/30",
+    textColor: "text-green-800", // #166534 on #dcfce7, 6.49:1
+    bgColor: "bg-green-100",
   },
   yellow: {
-    textColor: "text-[#DABB0F]",
-    bgColor: "bg-[#BCB92B]/30",
+    textColor: "text-amber-800", // #92400e on #fef3c7, 6.37:1
+    bgColor: "bg-amber-100",
   },
   red: {
     textColor: "text-[#A52310]",
@@ -29,7 +29,7 @@ const TextHighlight = ({ color, text }: TextHighlightProps) => {
   const { textColor, bgColor } = colorMap[color];
   return (
     <div
-      className={`h-fit px-3 py-1 rounded-lg shadow-small backdrop-blur-blur justify-center items-center inline-flex ${bgColor}`}
+      className={`h-fit px-3 py-1 rounded-lg shadow-small justify-center items-center inline-flex ${bgColor}`}
     >
       <div className={`label ${textColor} `}>{text}</div>
     </div>

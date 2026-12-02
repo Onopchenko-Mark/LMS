@@ -14,10 +14,10 @@ const AdderInput: FC<AdderInputProps> = ({
   return (
     <>
       <div
-        className={`h-fit pl-4 pr-1 py-1 bg-white rounded-lg shadow-medium border-2 border-white/50 items-center justify-between gap-4 inline-flex ${className}`}
+        className={`h-fit pl-4 pr-1 py-1 bg-white rounded-lg shadow-medium border-2 border-white/50 items-center justify-between gap-4 inline-flex focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lms-purple-500 ${className}`}
       >
         <input
-          className="label-reg text-lms-black-600 py-3 outline-none border-none bg-transparent w-full focus:outline-none focus:border-none focus:bg-transparent"
+          className="label text-lms-black-600 py-3 outline-none border-none bg-transparent w-full focus:outline-none focus:border-none focus:bg-transparent"
           {...props}
         />
         <Button text="Add" appearance="normal" onClick={handleAddObject} />

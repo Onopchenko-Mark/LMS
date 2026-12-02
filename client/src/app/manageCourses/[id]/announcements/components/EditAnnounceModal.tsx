@@ -32,7 +32,7 @@ const EditAnnounceModal = ({
         title: editTitle,
         content: editContent,
       });
-      toast.success(`Successfully edit the announcement.`);
+      toast.success("Announcement updated");
       setEditModalOpen(false);
       fetchCourse(cid);
     } catch (error) {
