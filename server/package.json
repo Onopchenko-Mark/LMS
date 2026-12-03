@@ -4,7 +4,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "dev": "node --watch src/index.js",
     "test": "cross-env NODE_ENV=test mocha \"tests/*.test.js\" --ignore tests/security.test.js",
     "test:security": "cross-env NODE_ENV=test mocha tests/security.test.js",
     "test:runner": "node --test tests/runner.smoke.js",
@@ -46,7 +46,6 @@
     "chai-http": "^5.1.1",
     "cross-env": "^7.0.3",
     "mocha": "^12.0.3",
-    "nodemon": "^3.1.9",
     "socket.io-client": "^4.8.1"
   },
   "overrides": {
