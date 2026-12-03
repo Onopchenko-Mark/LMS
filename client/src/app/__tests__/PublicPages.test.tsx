@@ -1,11 +1,13 @@
+import fs from "fs";
+import path from "path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import LandingPage from "../LandingPage";
 import Privacy from "../privacy/page";
 import NotFound from "../not-found";
 import robots from "../robots";
 import sitemap from "../sitemap";
-import { PUBLIC_PATHS } from "@/context/AuthContext";
-import { useAuth } from "@/context/AuthContext";
+import { PUBLIC_PATHS, useAuth } from "@/context/AuthContext";
+import { SITE_URL } from "@/utils/siteUrl";
 import useLoadCourses from "@/hooks/useLoadCourses";
 
 const replace = jest.fn();
@@ -154,6 +156,13 @@ describe("robots and sitemap", () => {
     expect(sitemap().map(({ url }) => new URL(url).pathname).sort()).toEqual([...PUBLIC_PATHS].sort());
     const { rules, sitemap: map } = robots();
     expect(rules).toMatchObject({ allow: "/", disallow: expect.arrayContaining(["/dashboard", "/manageCourses"]) });
-    expect(map).toBe("http://localhost:3000/sitemap.xml");
+    expect(map).toBe(`${SITE_URL}/sitemap.xml`);
+  });
+});
+
+describe("link preview image", () => {
+  it("has alt text without a trailing newline, which Next.js would put in og:image:alt", () => {
+    const alt = fs.readFileSync(path.join(__dirname, "../opengraph-image.alt.txt"), "utf8");
+    expect(alt).toBe(alt.trim());
   });
 });
