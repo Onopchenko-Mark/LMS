@@ -17,11 +17,12 @@ type TableProps<T> = {
 };
 
 // A plain data table: one header row and one row per item. With no rows it is an empty state
-// instead of a header over nothing. A table wider than its container scrolls inside it, not the page.
+// instead of a header over nothing. A table wider than its container scrolls inside it, not the page,
+// with a shadow on the right edge while columns are hidden there.
 const Table = <T,>({ columns, rows, rowKey, empty = "Nothing here yet", emptyHint }: TableProps<T>) => {
   if (!rows.length) return <EmptyState compact title={empty} text={emptyHint} />;
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="scroll-cue w-full overflow-x-auto">
       <table className="w-full text-left">
         <thead>
           <tr className="border-b-2 border-white/50">

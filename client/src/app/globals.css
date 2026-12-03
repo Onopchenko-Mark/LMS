@@ -87,6 +87,14 @@ h3 {
   display: none;
 }
 
+/* A shadow on the right edge of a sideways scroller while more content is hidden there: the
+   cover scrolls with the content and hides the shadow once the end is reached */
+.scroll-cue {
+  background:
+    linear-gradient(to left, var(--white) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgba(104, 112, 192, 0.45), transparent) right / 0.75rem 100% no-repeat scroll;
+}
+
 .inner-shadow-sm {
   @apply before:content-[''] before:absolute before:inset-0 before:shadow-[inset_0px_0px_8px_rgba(255,255,255,0.9)] before:pointer-events-none;
 }
