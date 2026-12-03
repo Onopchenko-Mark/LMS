@@ -38,9 +38,6 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
     <>
       {/* PREREQUISITE ICONS */}
       {prerequisites && <CardPrerequisites prerequisites={prerequisites} />}
-      {/* HEART ICON */}
-      {/* <IconButton icon={"heart"} className="absolute top-4 right-4" /> */}
-      {/* IMAGE */}
       {/* TITLE SECTION */}
       <div
         className="flex w-full justify-between items-start gap-4"

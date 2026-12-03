@@ -1,9 +1,8 @@
-import IconButton from "@/components/Buttons/IconButton";
 import CardPrerequisites from "@/components/CourseCards/CardPrerequisites";
 import DetailsRow from "@/components/CourseCards/DetailsRow";
 import { InitialCourseInfo } from "@/schema/course.types";
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
+import CourseCover from "./CourseCover";
 
 type CreateCourseCardProps = {
   course: InitialCourseInfo;
@@ -17,16 +16,7 @@ const CreateCourseCard: React.FC<CreateCourseCardProps> = ({ course }) => {
   return (
     <div className="w-full overflow-hidden h-fit rounded-xl bg-white shadow-large lg:sticky lg:top-[10vh]">
       <div className="relative w-full">
-        <Image
-          // TODO: get image from course object
-          src={"/sampleImg.png"}
-          alt={"Course Preview Image"}
-          className="w-full h-full"
-          width={500}
-          height={500}
-        />
-
-        <IconButton icon={"heart"} className="absolute top-4 right-4" />
+        <CourseCover title={title || "Course Title"} />
         {prerequisites && <CardPrerequisites prerequisites={prerequisites} />}
 
         {/* BOTTOM SECTION */}

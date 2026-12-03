@@ -37,10 +37,3 @@ export interface Course extends InitialCourseInfo {
   // The caller's role: sent by GET /courses/:id and by the My Courses list
   role?: CourseRole;
 }
-
-// TODO: add course review to course object
-export interface CourseReview {
-  rating: number;
-  review: string;
-  reviewer: User;
-}
