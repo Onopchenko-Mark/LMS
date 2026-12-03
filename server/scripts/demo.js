@@ -117,17 +117,17 @@ const QUIZZES = [
 const EXERCISES = [
   { module: 0, language: "python", title: "FizzBuzz",
     description: "Return \"Fizz\" for multiples of 3, \"Buzz\" for 5, \"FizzBuzz\" for both, else the number.",
-    starterCode: 'def fizzbuzz(n):\n    if n % 15 == 0:\n        return "FizzBuzz"\n    if n % 3 == 0:\n        return "Fizz"\n    if n % 5 == 0:\n        return "Buzz"\n    return str(n)',
-    testingCode: 'assert [fizzbuzz(n) for n in (3, 5, 15, 7)] == ["Fizz", "Buzz", "FizzBuzz", "7"]\nprint("all tests passed")' },
+    starterCode: 'def fizzbuzz(n):\n    # TODO: return "Fizz", "Buzz", "FizzBuzz" or the number as a string\n    return ""',
+    testingCode: 'assert [fizzbuzz(n) for n in (1, 3, 5, 15, 7, 30)] == ["1", "Fizz", "Buzz", "FizzBuzz", "7", "FizzBuzz"]\nprint("all tests passed")' },
   { module: 2, language: "javascript", title: "Reverse a string",
     description: "Return the string reversed.",
-    starterCode: 'function reverse(s) {\n  return s.split("").reverse().join("");\n}',
-    testingCode: 'if (reverse("abc") !== "cba" || reverse("") !== "") throw new Error("reverse failed");\nconsole.log("all tests passed");' },
+    starterCode: 'function reverse(s) {\n  // TODO: return s with its characters in reverse order\n  return s;\n}',
+    testingCode: 'if (reverse("abc") !== "cba" || reverse("hello") !== "olleh" || reverse("") !== "") throw new Error("reverse failed");\nconsole.log("all tests passed");' },
   // Source-file mode runs the first class, so the starter holds main and calls the tests.
   { module: 3, language: "java", title: "Sum an array",
     description: "Return the sum of the numbers in the array.",
-    starterCode: "public class Main {\n  static int sum(int[] xs) {\n    int total = 0;\n    for (int x : xs) total += x;\n    return total;\n  }\n  public static void main(String[] args) { Tests.run(); }\n}",
-    testingCode: 'class Tests {\n  static void run() {\n    if (Main.sum(new int[] {1, 2, 3}) != 6) throw new AssertionError("sum failed");\n    System.out.println("all tests passed");\n  }\n}' },
+    starterCode: "public class Main {\n  static int sum(int[] xs) {\n    // TODO: add up the numbers in xs\n    return 0;\n  }\n  public static void main(String[] args) { Tests.run(); }\n}",
+    testingCode: 'class Tests {\n  static void run() {\n    if (Main.sum(new int[] {1, 2, 3}) != 6 || Main.sum(new int[] {}) != 0 || Main.sum(new int[] {-4, 4, 5}) != 5)\n      throw new AssertionError("sum failed");\n    System.out.println("all tests passed");\n  }\n}' },
 ];
 
 // Public courses by the demo instructor that the demo student has not joined, so Explore has
@@ -208,12 +208,12 @@ For a binary tree node with a left and a right child:
     exercises: [
       { module: 0, language: "python", title: "Two sum",
         description: "Return the indices of the two numbers that add up to the target, using a dictionary of the numbers seen so far.",
-        starterCode: "def two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n    return []",
-        testingCode: 'assert two_sum([2, 7, 11, 15], 9) == [0, 1]\nassert two_sum([3, 3], 6) == [0, 1]\nprint("all tests passed")' },
+        starterCode: "def two_sum(nums, target):\n    # TODO: remember each number's index in a dict and look up target - n\n    return []",
+        testingCode: 'assert two_sum([2, 7, 11, 15], 9) == [0, 1]\nassert two_sum([3, 2, 4], 6) == [1, 2]\nassert two_sum([3, 3], 6) == [0, 1]\nprint("all tests passed")' },
       { module: 1, language: "python", title: "Balanced brackets",
         description: "Return True when every bracket in the text is closed by the right one, in the right order. Use a stack.",
-        starterCode: 'def balanced(text):\n    pairs = {")": "(", "]": "[", "}": "{"}\n    stack = []\n    for ch in text:\n        if ch in "([{":\n            stack.append(ch)\n        elif ch in pairs and (not stack or stack.pop() != pairs[ch]):\n            return False\n    return not stack',
-        testingCode: 'assert balanced("([]{})") and not balanced("(]") and not balanced("((")\nprint("all tests passed")' },
+        starterCode: 'def balanced(text):\n    # TODO: push opening brackets on a stack and pop them at the matching closing one\n    return True',
+        testingCode: 'assert balanced("([]{})") and balanced("f(x[0])") and balanced("")\nassert not balanced("(]") and not balanced("((") and not balanced(")(")\nprint("all tests passed")' },
     ] },
   { course: { title: "Web Basics: HTML, CSS and JavaScript (Demo)", visibility: "Public", difficulty: "Beginner", prerequisites: ["javascript"],
       description: "Build and style a small website, then make it interactive.",
@@ -289,8 +289,8 @@ To put boxes in a row, give their parent display: flex and a gap.
     exercises: [
       { module: 2, language: "javascript", title: "Count the vowels",
         description: "Return how many vowels (a, e, i, o, u, in either case) the text contains.",
-        starterCode: "function countVowels(text) {\n  return (text.match(/[aeiou]/gi) || []).length;\n}",
-        testingCode: 'if (countVowels("Hello World") !== 3 || countVowels("xyz") !== 0) throw new Error("countVowels failed");\nconsole.log("all tests passed");' },
+        starterCode: "function countVowels(text) {\n  // TODO: count a, e, i, o and u in either case\n  return 0;\n}",
+        testingCode: 'if (countVowels("Hello World") !== 3 || countVowels("AEIOU") !== 5 || countVowels("xyz") !== 0) throw new Error("countVowels failed");\nconsole.log("all tests passed");' },
     ] },
 ];
 
