@@ -2,7 +2,6 @@
 interface LanguageDetails {
   id: string;
   label: string;
-  logoPath: string;
   monacoLanguage: string;
 }
 
@@ -14,19 +13,16 @@ export const LANGUAGE_CONFIG: LanguageConfig = {
   javascript: {
     id: "javascript",
     label: "JavaScript",
-    logoPath: "/javascript.png",
     monacoLanguage: "javascript",
   },
   python: {
     id: "python",
     label: "Python",
-    logoPath: "/python.png",
     monacoLanguage: "python",
   },
   java: {
     id: "java",
     label: "Java",
-    logoPath: "/java.png",
     monacoLanguage: "java",
   } as const,
 };
