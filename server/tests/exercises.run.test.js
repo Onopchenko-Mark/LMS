@@ -164,7 +164,7 @@ describe("exercise runs", () => {
     await run("student", { code: "x" });
   });
 
-  it("a new email account cannot run code until it is a day old", async () => {
+  it("a new email account cannot run code until it is a day old, and refusals use no run quota", async () => {
     await signedUpAgo("newbie", RUN_MIN_ACCOUNT_AGE_MS - 5 * 3600000 + 60000);
     const keys = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
     const saved = keys.map((key) => process.env[key]);
@@ -178,6 +178,8 @@ describe("exercise runs", () => {
     } finally {
       keys.forEach((key, i) => (saved[i] === undefined ? delete process.env[key] : (process.env[key] = saved[i])));
     }
+    // The gate comes before the run limits: past 10 refusals in this minute, a run still goes through.
+    for (let i = 0; i < 9; i++) await run("newbie", { code: "x" }, 403);
     expect(calls).to.equal(0);
     await signedUpAgo("newbie", RUN_MIN_ACCOUNT_AGE_MS);
     await run("newbie", { code: "x" });
