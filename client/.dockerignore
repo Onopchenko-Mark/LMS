@@ -6,3 +6,4 @@ Dockerfile*
 .dockerignore
 *.tsbuildinfo
 coverage
+public/monaco

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-monaco.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-monaco.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
@@ -16,6 +18,7 @@
     "axios": "^1.7.9",
     "chart.js": "^4.4.8",
     "lucide-react": "^0.474.0",
+    "monaco-editor": "^0.58.0",
     "next": "^15.5.29",
     "quill": "^2.0.2",
     "quill-delta": "^5.1.0",
@@ -51,6 +54,9 @@
     },
     "engine.io-client": {
       "ws": "^8.23.1"
+    },
+    "monaco-editor": {
+      "dompurify": "~3.4.18"
     }
   }
 }

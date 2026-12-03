@@ -7,9 +7,9 @@ import SaveButton from "./SaveButton";
 import RevertButton from "./RevertButton";
 import { fileName } from "./EditorNavigation";
 import { defineTheme, THEME_NAME } from "./theme";
-import { MONACO_CDN } from "@/constants/monaco";
 
-loader.config({ paths: { vs: `${MONACO_CDN}min/vs` } });
+// Monaco is served from this app (copied into public/ by scripts/copy-monaco.mjs), not a CDN
+loader.config({ paths: { vs: "/monaco/vs" } });
 
 // One Monaco model per exercise file, so each file keeps its own undo history
 const modelPath = (exerciseId: string, file: EditorFile) => `inmemory://exercise/${exerciseId}/${file}`;
