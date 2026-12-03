@@ -10,7 +10,7 @@ const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 
 // "connecting" until the first connect; "retrying" while socket.io-client retries after a failed
 // or dropped connection; "online" while connected.
-export type Connection = "connecting" | "online" | "retrying";
+type Connection = "connecting" | "online" | "retrying";
 
 // The editor's connection: asks who the user is on every connect, sends a signed-out user to
 // /login, and on leave gives the edits still pending in otRef (the editor's OtClient, set by
