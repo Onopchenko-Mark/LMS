@@ -2,6 +2,8 @@ import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { CourseModel } from "../../../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../../../models/courseSchemas/exerciseSchema.js";
 import { ModuleModel } from "../../../models/courseSchemas/moduleSchema.js";
+import { UserModel } from "../../../models/userSchema.js";
+import { googleEnabled } from "../auth/google.service.js";
 import { buildProgram, runProgram, withRunSlot } from "./runner.service.js";
 
 const EXTENSIONS = { python: ["py"], javascript: ["js", "mjs"], java: ["java"] };
@@ -34,6 +36,18 @@ const isStaff = (req) => req.courseRole === "instructor" || req.courseRole === "
 // The hidden tests are for staff only.
 export function get(req, res) {
   res.json({ ...req.exercise.toObject(), testingCode: isStaff(req) ? req.exercise.testingCode : undefined });
+}
+
+// Runs execute untrusted code on Piston, so throwaway sign-ups wait: only demo accounts,
+// accounts signed in with Google (a verified email) and accounts this old may run code.
+export const RUN_MIN_ACCOUNT_AGE_MS = 24 * 60 * 60000;
+export async function requireRunAccess(req, res, next) {
+  const user = await UserModel.findById(req.user._id, "demo googleId register_date").lean();
+  const wait = user ? user.register_date.getTime() + RUN_MIN_ACCOUNT_AGE_MS - Date.now() : RUN_MIN_ACCOUNT_AGE_MS;
+  if (user?.demo || user?.googleId || wait <= 0) return next();
+  const hours = Math.ceil(wait / 3600000);
+  const google = googleEnabled() ? " Continue with Google to run code now." : "";
+  throw new HttpError(403, `New accounts can run code ${RUN_MIN_ACCOUNT_AGE_MS / 3600000} hours after sign-up: try again in about ${hours} hour${hours === 1 ? "" : "s"}.${google}`);
 }
 
 // Students see only the verdict: their code shares the process (and file) with the hidden
