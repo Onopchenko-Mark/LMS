@@ -93,7 +93,7 @@ const GradebookPage = () => {
       key: item._id,
       header: needsQuizTag(item) ? `Quiz: ${item.title}` : item.title,
       sub: `${item.weight}%${item.released ? "" : ", not released"}`,
-      className: "min-w-36",
+      className: "min-w-48",
       cell: (row: GradebookRow) => <Mark cell={row.cells[k]} total={item.total} />,
     })),
   ];
