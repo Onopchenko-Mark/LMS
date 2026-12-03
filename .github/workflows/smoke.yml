@@ -1,0 +1,72 @@
+# Read-only Playwright smoke tests (e2e/) against a running deployment: the API health check, the
+# landing page and the demo student's and instructor's main pages. The schedule is the uptime check
+# (GitHub emails a failed scheduled run to whoever last changed the schedule); Release calls it after every
+# deploy. See "Smoke tests" in README.md.
+name: Smoke
+
+on:
+  # Every 30 minutes (off the top of the hour, when GitHub delays or drops scheduled runs), except
+  # 03:40 and 04:10 UTC: the nightly backup (03:30) and demo reset (04:00) run then
+  schedule:
+    - cron: "10,40 0-2,5-23 * * *"
+    - cron: "10 3 * * *"
+    - cron: "40 4 * * *"
+  workflow_dispatch:
+    inputs:
+      base-url:
+        description: Frontend origin
+        type: string
+        default: https://coursenest.dev
+      api-url:
+        description: API origin
+        type: string
+        default: https://api.coursenest.dev
+  workflow_call:
+    inputs:
+      base-url:
+        type: string
+        default: https://coursenest.dev
+      api-url:
+        type: string
+        default: https://api.coursenest.dev
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e
+    env:
+      # A scheduled run has no inputs
+      BASE_URL: ${{ inputs.base-url || 'https://coursenest.dev' }}
+      API_URL: ${{ inputs.api-url || 'https://api.coursenest.dev' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      # The lockfile pins the Playwright version, and with it the browser build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      # Downloads the browser only on a cache miss; the system libraries are installed every time
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: smoke-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14

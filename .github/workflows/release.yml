@@ -183,3 +183,10 @@ jobs:
       - name: Log the server out of GHCR
         if: always() && steps.login.outcome != 'skipped'
         run: ssh server docker logout ghcr.io
+
+  # The read-only smoke tests against production, so a deploy that is up but broken fails the release
+  smoke:
+    needs: deploy
+    uses: ./.github/workflows/smoke.yml
+    permissions:
+      contents: read
