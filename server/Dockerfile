@@ -1,4 +1,6 @@
-FROM node:24-alpine
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+# Alpine fixes published since the base image was built
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
 COPY package*.json ./
