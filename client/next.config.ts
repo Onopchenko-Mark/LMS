@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   // A self-contained server for the production image (see Dockerfile)
   output: "standalone",
   poweredByHeader: false,
+  // next dev would otherwise write an untracked AGENTS.md when run under a coding agent
+  agentRules: false,
   transpilePackages: ["lucide-react"],
   async headers() {
     return [
