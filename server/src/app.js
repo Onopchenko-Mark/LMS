@@ -20,9 +20,10 @@ import deadlineRouter from "./features/deadlines/deadlines.routes.js";
 export function createApp({ session }) {
   const app = express();
   app.disable("x-powered-by");
-  // The API answers JSON and files, never pages: nothing may load or frame it (files relax this in
-  // streamFile). The frontend is same-site (api.coursenest.dev, or another localhost port in dev),
-  // so same-site CORP still lets it show files in <img>. nginx-proxy already sends HSTS.
+  // The API answers JSON and files, never pages: responses load nothing and nothing may frame them
+  // (streamFile relaxes framing for files). The frontend is same-site (api.coursenest.dev, or another
+  // localhost port in dev), so same-site CORP still lets it show files in <img>. nginx-proxy already
+  // sends HSTS.
   app.use(
     helmet({
       contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
