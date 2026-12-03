@@ -15,7 +15,7 @@ CourseNest is a learning management system for programming courses: instructors 
 - **Deadlines:** a `/dashboard` with everything due in the next 14 days across your courses (plus overdue work from the last week), and each course's next deadlines beside its pages. Instructors and TAs also see what is due in the courses they run and a "To grade" list: per assignment, the submissions still waiting for a mark and how many were late.
 - **Accounts:** email and password sign-up, profiles with a picture, and "Continue with Google" when the server is configured for it. Sign-in and sign-up are rate limited per client address: 100 sign-in requests, 10 failed sign-ins per account and 20 sign-ups per 15 minutes; more answer 429. Changing the email or an existing password needs the current password.
 
-Stack: Next.js 15, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
+Stack: Next.js 16, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
 
 ## Demo
 When the frontend is built with `NEXT_PUBLIC_DEMO=true`, the landing and login pages offer "Try the demo" with two shared accounts (password `coursenest-demo` for both, public by design):
