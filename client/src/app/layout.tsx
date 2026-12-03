@@ -5,11 +5,12 @@ import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "react-hot-toast";
 import Navigation from "@/components/layouts/Nav/Navigation";
 import { SESSION_HINT_SCRIPT } from "@/utils/sessionHint";
+import { TITLE_TEMPLATE } from "@/components/layouts/TitleLayout";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "CourseNest", template: "%s - CourseNest" },
+  title: { default: "CourseNest", template: TITLE_TEMPLATE },
   description:
     "CourseNest is a learning management system for programming courses: modules, assignments, quizzes, a gradebook, live notes and coding exercises.",
 };
