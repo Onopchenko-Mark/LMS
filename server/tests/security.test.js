@@ -99,7 +99,8 @@ const submit = (user, courseId, assignmentId, comment = "x") =>
   );
 const alive = async () =>
   expect((await request.agent(server).get("/api/session")).status, "server alive").to.be.below(500);
-// File DTOs carry `url`; the per-area GridFS route is the fallback for a DTO without one.
+// File DTOs carry `url` (/api/files/:fileId); a DTO without it falls back to the removed per-area
+// GridFS path, so its access checks fail.
 const setFileUrls = (key, file, area) => {
   for (const kind of ["view", "download"]) f[`${key}_${kind}`] = file.url ?? `/api/${area}/files/${kind}/${file.fileId}`;
 };
@@ -168,7 +169,9 @@ const docState = async () => JSON.stringify(await DocumentModel.findById(f.cours
 describe("security regression", function () {
   before(async function () {
     this.timeout(30000);
-    await dropTestDb(); // the sign-in operator and {$ne:null} socket tests rely on f.courseId being the first course
+    // The sign-in operator test needs f.instructor as the first user, the {$ne:null} socket test
+    // needs f.courseId as the first course.
+    await dropTestDb();
     for (const who of ["instructor", "student", "classmate", "outsider", "otherInstructor"])
       f[who] = await newUser();
     f.courseId = await newCourse(f.instructor);
@@ -336,7 +339,7 @@ describe("security regression", function () {
       access(`:submissionFile_${kind}`, {
         anon: 401, outsider: 403, classmate: 403, student: 200, instructor: 200,
       }, " (submission file)");
-      // Submission and module files share a GridFS bucket: the modules route must not serve the former (404 is fine).
+      // All uploads share one GridFS bucket: the old modules file path must not serve a submission file (404 is fine).
       access(`:submissionViaModules_${kind}`, {
         anon: [401, 404], outsider: [403, 404], classmate: [403, 404],
       }, " (submission file via the modules route)");

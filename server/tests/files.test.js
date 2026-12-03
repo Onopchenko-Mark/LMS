@@ -1,6 +1,7 @@
 // Files: GET /api/files/:fileId by File id, readable only by whoever may read its parent module,
 // assignment or submission; nosniff on every response, only safe types inline (uploaded HTML is
-// never served as a page), CSP sandbox except on PDFs, UTF-8 filenames with a quoted Content-Disposition, module file delete by the DTO id.
+// never served as a page), CSP sandbox except on PDFs, UTF-8 filenames with a quoted
+// Content-Disposition, module file delete by the DTO id.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
