@@ -105,6 +105,15 @@ cd client && npm run lint && npm run typecheck && npm test
 ```
 CI (`.github/workflows/ci.yml`) runs all of these (the runner tests against a Piston container), the client production build and the Docker image builds on every pull request, and again on every push to `main` as the first step of a release.
 
+#### Smoke tests
+`e2e/` holds read-only Playwright smoke tests for a running deployment: the API health check, the landing page, and signing in to the demo student (dashboard, course) and instructor (gradebook). They never change data, so they are safe against production; the demo tests are skipped when `/login` has no demo buttons (`NEXT_PUBLIC_DEMO=false`). Against a local stack built with `NEXT_PUBLIC_DEMO=true` and seeded with `npm run demo:seed`:
+```sh
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test                       # BASE_URL and API_URL default to http://localhost:3000 and :8080
+BASE_URL=https://coursenest.dev API_URL=https://api.coursenest.dev npx playwright test
+```
+`.github/workflows/smoke.yml` runs them against production after every deploy (a failure marks the release red) and every 30 minutes, except during the nightly backup and demo reset. The scheduled run is the uptime check: GitHub emails a failed run to whoever last changed the schedule, and it pauses scheduled workflows after 60 days without activity in the repository (re-enable it under Actions > Smoke). On failure the run keeps the HTML report and traces as the `smoke-report` artifact.
+
 ## Deploy to production
 CourseNest runs at https://coursenest.dev with its API at https://api.coursenest.dev, on one 2 GB Lightsail server shared with another app. The server itself (Docker, the `deploy` user, SSH hardening and a shared reverse proxy) is set up by the portfolio-server repository, not by this one: [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy) on ports 80 and 443 routes each request by host name, and [acme-companion](https://github.com/nginx-proxy/acme-companion) obtains and renews Let's Encrypt certificates. The proxy creates the Docker network `proxy`; CourseNest is one app that joins it. Nothing is built on the server: GitHub Actions builds the images and the server pulls them.
 
@@ -115,6 +124,7 @@ CourseNest runs at https://coursenest.dev with its API at https://api.coursenest
 1. It checks the frontend build variables, then runs the whole CI workflow on the commit; nothing is published unless both pass.
 2. It builds both images for `linux/amd64` and pushes them to GHCR tagged with the commit SHA and `latest`. The packages are private: they keep their own visibility, whatever the repository's.
 3. Unless "deploy" was unticked, it connects to the server over SSH as `deploy` (the host key is pinned), copies `compose.prod.yaml`, `deploy/deploy.sh` and `deploy/backup.sh` from the same commit to `/srv/lms`, logs the server in to `ghcr.io` with the run's own `GITHUB_TOKEN` (sent on stdin; it expires when the job ends), runs `deploy/deploy.sh <sha>`, and logs the server out again, also when the deploy failed. No registry token stays on the server.
+4. It runs the smoke tests (see [Smoke tests](#smoke-tests)) against production; a failure marks the release failed but does not roll back.
 
 Only one release runs at a time, in the order they were started, so an older commit is never deployed over a newer one. A running release is never cancelled; when several are waiting, only the newest runs and the others are cancelled. `deploy/deploy.sh`:
 - stops with a clear message if `.env.prod` or the `proxy` network is missing;
