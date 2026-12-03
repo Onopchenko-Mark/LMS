@@ -69,11 +69,11 @@ const DeadlineList = ({ deadlines, showCourse = false, ...props }: ListProps & {
 
 // Staff: the assignments with submissions waiting for a mark. Past the due date it says when it
 // was due, not "overdue": the students handed their work in.
-export const ToGradeList = (props: ListProps & { items: ToGrade[] }) => (
+export const ToGradeList = ({ showCourse = false, ...props }: ListProps & { items: ToGrade[] }) => (
   <List
     {...props}
     card={(a) => (
-      <Card key={a._id} href={a.url} title={a.title} course={a.course.title} due={activityDueLabel(a.dueDate ?? "")}
+      <Card key={a._id} href={a.url} title={a.title} course={showCourse ? a.course.title : undefined} due={activityDueLabel(a.dueDate ?? "")}
         chips={[[`${a.ungraded} to grade`, CHIPS.submitted[1]], ...(a.late ? [[`${a.late} late`, CHIPS.late[1]] as Chip] : [])]} />
     )}
   />
