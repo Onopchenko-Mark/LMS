@@ -20,13 +20,18 @@ import QuizQuestionCard from "@/components/QuizQuestionCard";
 import QuizSummary from "@/components/QuizSummary";
 import TakeQuiz from "./TakeQuiz";
 
-// skew: the server's clock minus this device's, measured as the attempt arrives.
-type MyAttempt = QuizAttempt & { skew: number };
+// skew: the server's clock minus this device's, measured as the attempt arrives; loadedAt: the
+// server's time then, so the page decides once whether the attempt is still open (TakeQuiz then
+// runs the clock).
+type MyAttempt = QuizAttempt & { skew: number; loadedAt: number };
 
 // The student's attempt, or null when they have not started (404).
 const getAttempt = (url: string) =>
   api.get<QuizAttempt>(`${url}/attempt`).then(
-    ({ data }): MyAttempt => ({ ...data, skew: clockSkew(data.serverNow) }),
+    ({ data }): MyAttempt => {
+      const skew = clockSkew(data.serverNow);
+      return { ...data, skew, loadedAt: Date.now() + skew };
+    },
     (error) => {
       if (isAxiosError(error) && error.response?.status === 404) return null;
       throw error;
@@ -63,7 +68,7 @@ const QuizPage = () => {
   const finish = useCallback(
     (submitted?: QuizAttempt) => {
       setClosed(true);
-      if (submitted?.submittedAt) setAttempt({ ...submitted, skew: 0 }); // closed: the clock no longer matters
+      if (submitted?.submittedAt) setAttempt({ ...submitted, skew: 0, loadedAt: 0 }); // closed: the clock no longer matters
       else setChecking(true);
       load();
       refreshDeadlines();
@@ -87,7 +92,7 @@ const QuizPage = () => {
 
   const { questions, timeLimit, total } = quiz;
   const shown = attempt?.score !== undefined; // the score and correct answers are visible
-  const taking = attempt && !attempt.submittedAt && !closed && canStillSubmit(attempt.startedAt, timeLimit, Date.now() + attempt.skew);
+  const taking = attempt && !attempt.submittedAt && !closed && canStillSubmit(attempt.startedAt, timeLimit, attempt.loadedAt);
   const status = !student ? (
     <Link href={`/manageCourses/${courseId}/quizzes/${quizId}`} className="label-sm text-lms-purple-500">
       Open the results

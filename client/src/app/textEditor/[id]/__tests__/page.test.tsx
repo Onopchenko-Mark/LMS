@@ -57,6 +57,8 @@ jest.mock("quill", () => ({ __esModule: true, default: MockQuill }));
 jest.mock("next/navigation", () => ({ useParams: () => ({ id: "doc1" }) }));
 jest.mock("react-hot-toast", () => ({ __esModule: true, default: { error: jest.fn() } }));
 jest.mock("socket.io-client", () => ({ io: jest.fn() }));
+const mockSessionEnded = jest.fn();
+jest.mock("@/context/AuthContext", () => ({ useAuth: () => ({ sessionEnded: mockSessionEnded }) }));
 
 function fakeSocket() {
   const handlers: Record<string, Fn[]> = {};
@@ -114,8 +116,21 @@ describe("TextEditorPage", () => {
     expect(sent("request-user-info")).toHaveLength(2);
   });
 
+  it("sends a connection the server refuses or signs out to log in", () => {
+    render(<Page />);
+    socket.fire("connect_error", new Error("websocket error"));
+    expect(mockSessionEnded).not.toHaveBeenCalled();
+    socket.active = false;
+    socket.fire("connect_error", new Error("unauthorized"));
+    expect(mockSessionEnded).toHaveBeenCalledTimes(1);
+    socket.fire("disconnect", "io server disconnect");
+    expect(mockSessionEnded).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the blocked screen when the document is refused", () => {
     render(<Page />);
+    socket.connected = true;
+    socket.fire("connect");
     socket.fire("document-error", "You do not have access to this document");
     expect(screen.getByText("This document is not available")).toBeInTheDocument();
     expect(screen.queryByText("Loading document...")).toBeNull();

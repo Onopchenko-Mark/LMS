@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 import { AuthProvider, useAuth } from "../AuthContext";
 import api, { setOnSignedOut } from "@/utils/axiosInstance";
@@ -276,5 +276,18 @@ describe("AuthProvider session hint", () => {
     await renderAt("/");
     expect(localStorage.getItem("lms.sessionHint")).toBeNull();
     expect(document.documentElement.dataset.session).toBeUndefined();
+  });
+});
+
+describe("AuthProvider when the server ends the session", () => {
+  it("forgets the user and goes to log in, without remembering the page", async () => {
+    pathname = "/textEditor/d1";
+    (api.get as jest.Mock).mockResolvedValue({ data: { user: { username: "sam" } } });
+    const { result } = renderHook(useAuth, { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.user).toEqual({ username: "sam" }));
+    act(() => result.current.sessionEnded());
+    expect(result.current.user).toBeNull();
+    expect(push).toHaveBeenCalledWith("/login");
+    expect(hasIntent()).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -14,13 +14,16 @@ import useGoogleLogin from "@/hooks/useGoogleLogin";
 import { hasIntent } from "@/utils/signInIntent";
 import DemoSignIn from "@/components/DemoSignIn";
 
+// The query string does not change while the page is open: nothing to subscribe to
+const subscribeNever = () => () => {};
+const googleErrorInUrl = () => new URLSearchParams(window.location.search).get("error") === "google";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  // state for smoother transition to the dashboard and no flickering
-  const [redirecting, setRedirecting] = useState(false);
-  // The Google callback sends every failure here as ?error=google.
-  const [googleFailed, setGoogleFailed] = useState(false);
+  // The Google callback sends every failure here as ?error=google (read after hydration: the
+  // server snapshot is false).
+  const googleFailed = useSyncExternalStore(subscribeNever, googleErrorInUrl, () => false);
 
   const router = useRouter();
   const { user, loading, login } = useAuth();
@@ -28,14 +31,11 @@ export default function LoginPage() {
 
   const signIn = async (email: string, password: string) => {
     try {
-      if (loading || redirecting) return;
+      if (loading) return;
 
       await login(email, password);
 
-      if (user) {
-        setRedirecting(true);
-        toast.success("Login successful!");
-      }
+      if (user) toast.success("Login successful!");
     } catch (error) {
       handleAxiosError(error);
     }
@@ -46,22 +46,20 @@ export default function LoginPage() {
     signIn(email, password);
   };
 
-  useEffect(() => {
-    setGoogleFailed(new URLSearchParams(window.location.search).get("error") === "google");
-  }, []);
-
   // Redirect once: the user is set again when it is completed after sign-in, by which time
-  // AuthProvider has already taken the pending intent.
+  // AuthProvider has already taken the pending intent. Signed in, the page stays a spinner until
+  // the navigation lands.
+  const redirected = useRef(false);
   useEffect(() => {
-    if (user && !loading && !redirecting) {
-      setRedirecting(true);
+    if (user && !loading && !redirected.current) {
+      redirected.current = true;
       // AuthProvider carries on with a pending intent instead.
       if (!hasIntent()) router.replace("/dashboard");
     }
-  }, [user, loading, redirecting, router]);
+  }, [user, loading, router]);
 
   // Wait for the Google check too, so the button does not pop in and shift the form.
-  if (loading || redirecting || google === undefined) return <LoadingSpinner text="Loading..." />;
+  if (loading || user || google === undefined) return <LoadingSpinner text="Loading..." />;
 
   return (
     <div className="w-full min-h-page grid place-content-center bg-lms-white gap-2">
