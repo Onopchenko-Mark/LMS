@@ -3,7 +3,7 @@ import { Editor } from "@monaco-editor/react";
 import useEditor from "../EditorContext";
 import EditorPanel from "../EditorPanel";
 
-jest.mock("@monaco-editor/react", () => ({ Editor: jest.fn(() => null) }));
+jest.mock("@monaco-editor/react", () => ({ Editor: jest.fn(() => null), loader: { config: jest.fn() } }));
 jest.mock("../EditorContext", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../SaveButton", () => () => null);
 jest.mock("../RevertButton", () => () => null);

@@ -1,4 +1,4 @@
-import { Editor } from "@monaco-editor/react";
+import { Editor, loader } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { useEffect } from "react";
 import { EditorFile, LANGUAGE_CONFIG } from "./constants";
@@ -7,6 +7,9 @@ import SaveButton from "./SaveButton";
 import RevertButton from "./RevertButton";
 import { fileName } from "./EditorNavigation";
 import { defineTheme, THEME_NAME } from "./theme";
+import { MONACO_CDN } from "@/constants/monaco";
+
+loader.config({ paths: { vs: `${MONACO_CDN}min/vs` } });
 
 // One Monaco model per exercise file, so each file keeps its own undo history
 const modelPath = (exerciseId: string, file: EditorFile) => `inmemory://exercise/${exerciseId}/${file}`;
