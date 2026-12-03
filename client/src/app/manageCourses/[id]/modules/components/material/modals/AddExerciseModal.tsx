@@ -31,7 +31,7 @@ type AddExerciseModalProps = {
 
 const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
   const { course, currentModule, updateCourseModule } = useCourseContext();
-  // These are arrays but really only one file is being uploaded
+  // Single-file slots: FileUpload replaces the file on each new drop
   const [starterCodeFiles, setStarterCodeFiles] = useState<File[]>([]);
   const [testingCodeFiles, setTestingCodeFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
@@ -62,14 +62,22 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
 
   const handleAddExercise = async () => {
     if (!course || !currentModule) return;
+    const [starterCode] = starterCodeFiles;
+    const [testingCode] = testingCodeFiles;
+    if (!starterCode || !testingCode)
+      return toast.error(
+        !starterCode && !testingCode
+          ? "Please upload the starter code and testing code files."
+          : `Please upload the ${starterCode ? "testing" : "starter"} code file.`
+      );
     if (saving) return;
     setSaving(true);
 
     try {
       await addExerciseToModule(course._id, currentModule._id, {
         ...exercise,
-        starterCode: starterCodeFiles[0],
-        testingCode: testingCodeFiles[0],
+        starterCode,
+        testingCode,
       });
       updateCourseModule(currentModule._id);
       toast.success("Exercise added successfully!");
@@ -131,7 +139,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
           ] as { label: string; value: CodeLanguage }[]
         }
       />
-      <InputWrapper label={"Starter Code"} name={"starterCode"}>
+      <InputWrapper label={"Starter Code"} name={"starterCode"} required>
         <FileUpload
           files={starterCodeFiles}
           setFiles={setStarterCodeFiles}
@@ -142,6 +150,7 @@ const AddExerciseModal = ({ closeModal }: AddExerciseModalProps) => {
       <InputWrapper
         label={"Testing Code"}
         name={"testingCode"}
+        required
         description="Please upload the code that will be run to test the student's code."
       >
         <FileUpload

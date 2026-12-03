@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { requireAuth, loadCourse, requireStaff, requireInstructor } from "../../middleware/auth.js";
-import { upload } from "../../middleware/upload.js";
+import { MAX_FILES, upload } from "../../middleware/upload.js";
 import { uploadQuota } from "../../lib/quotas.js";
 import { loadAssignment } from "./assignments.controller.js";
 import * as grades from "./grades.controller.js";
@@ -12,7 +12,7 @@ import { gradeBody } from "./assignments.schemas.js";
 const router = Router();
 ["courseId", "assignmentId", "submissionId", "studentId"].forEach((p) => router.param(p, checkObjectId));
 // The grader's storage quota applies to feedback files; no rate limit, so a class can be graded.
-const files = [upload().array("files", 5), uploadQuota];
+const files = [upload().array("files", MAX_FILES), uploadQuota];
 const staff = [requireAuth(), loadCourse(), requireStaff];
 const instructor = [requireAuth(), loadCourse(), requireInstructor];
 

@@ -164,6 +164,21 @@ describe("assignments feature", () => {
       await patch({ title: "" }, 400);
     });
 
+    it("more than 5 files -> 400 with the limit and nothing is created or stored", async () => {
+      const six = (req) => {
+        for (let i = 1; i <= 6; i++) req.attach("files", Buffer.from(String(i)), `${i}.txt`);
+        return req;
+      };
+      const limit = "You can upload up to 5 files at a time.";
+      const docs = () => FileModel.countDocuments({ "location.refId": f.assignmentId });
+      const before = await docs();
+      const createSix = call("instructor", "POST", `${A}/:courseId`).field("title", "asg_six").field("total", "10");
+      expect((await ok(six(createSix), 400)).message).to.equal(limit);
+      expect(await AssignmentModel.countDocuments({ course: f.courseId, title: "asg_six" })).to.equal(0);
+      expect((await ok(six(call("instructor", "PATCH", `${A}/editFiles/:courseId/:assignmentId`)), 400)).message).to.equal(limit);
+      expect(await docs()).to.equal(before);
+    });
+
     it("re-uploading a name replaces that file; deleting a file removes it", async () => {
       const editFiles = `${A}/editFiles/:courseId/:assignmentId`;
       const [old] = (await getAssignment()).files;

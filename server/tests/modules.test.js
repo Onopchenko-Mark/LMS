@@ -137,6 +137,24 @@ describe("modules feature", () => {
       await ok(call("instructor", "PATCH", `${M}/:courseId/:moduleId`).send({ title: "" }), 400);
     });
 
+    it("more than 5 files -> 400 with the limit; another field name -> 400 Unexpected file field; nothing is stored", async () => {
+      const attach = (req, n, field = "files") => {
+        for (let i = 1; i <= n; i++) req.attach(field, Buffer.from(String(i)), `${i}.txt`);
+        return req;
+      };
+      const limit = "You can upload up to 5 files at a time.";
+      const docs = () => FileModel.countDocuments({ "location.refId": f.moduleId });
+      const before = await docs();
+      expect((await ok(attach(call("instructor", "POST", `${M}/:courseId`).field("title", "mod_six"), 6), 400)).message).to.equal(limit);
+      expect(await ModuleModel.countDocuments({ course: f.courseId, title: "mod_six" })).to.equal(0);
+      expect((await ok(attach(call("instructor", "PATCH", `${M}/editFiles/:courseId/:moduleId`), 6), 400)).message).to.equal(limit);
+      expect((await ok(attach(call("instructor", "PATCH", `${M}/editFiles/:courseId/:moduleId`), 1, "file"), 400)).message).to.equal("Unexpected file field");
+      expect(await docs()).to.equal(before);
+      const five = await ok(attach(call("instructor", "POST", `${M}/:courseId`).field("title", "mod_five"), 5), 201);
+      expect(five.files).to.have.length(5);
+      await ok(call("instructor", "DELETE", `${M}/:courseId/${five._id}`));
+    });
+
     it("re-uploading a name replaces that file and keeps the rest of the batch", async () => {
       const editFiles = `${M}/editFiles/:courseId/:moduleId`;
       const [old] = (await getModule()).files;

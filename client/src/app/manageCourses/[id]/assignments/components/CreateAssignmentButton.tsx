@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Input from "@/components/Inputs/Input";
-import FileUpload from "@/components/Inputs/FileUpload";
+import FileUpload, { MAX_UPLOAD_FILES } from "@/components/Inputs/FileUpload";
 import Button from "@/components/Buttons/Button";
 import { Plus } from "lucide-react";
 import handleAxiosError from "@/utils/handleAxiosError";
@@ -56,6 +56,8 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (files.length > MAX_UPLOAD_FILES)
+      return toast.error(`You can upload up to ${MAX_UPLOAD_FILES} files at a time.`);
     if (saving) return;
     setSaving(true);
 
@@ -136,7 +138,7 @@ const AddAssignmentModal = ({ setIsModalOpen }: AddAssignmentModalProps) => {
             Clear due date
           </button>
         )}
-        <FileUpload files={files} setFiles={setFiles} />
+        <FileUpload files={files} setFiles={setFiles} maxFiles={MAX_UPLOAD_FILES} />
         <Button
           type="submit"
           text={saving ? "Saving..." : "Add Assignment"}

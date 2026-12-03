@@ -74,7 +74,13 @@ const dialogs = [
     label: "Add to Module",
     service: addExerciseToModule as jest.Mock,
     open: () => render(<AddExerciseModal closeModal={closeExercise} />),
-    fill: () => type("title", "Loops"),
+    fill: async () => {
+      type("title", "Loops");
+      const inputs = document.querySelectorAll('input[type="file"]');
+      for (const [i, input] of Array.from(inputs).entries())
+        fireEvent.change(input, { target: { files: [new File(["x"], `code${i}.py`)] } });
+      await screen.findByText("code1.py");
+    },
     closed: () => {
       expect(updateCourseModule).toHaveBeenCalledWith("m1");
       expect(closeExercise).toHaveBeenCalledTimes(1);
@@ -93,7 +99,7 @@ describe.each(dialogs)("$name dialog", ({ name, label, service, open, fill, clos
   it("sends one request on a double submit and re-enables after a failure", async () => {
     const request = pending(service);
     open();
-    fill();
+    await fill();
     const button = screen.getByRole("button", { name: label });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -116,7 +122,7 @@ describe.each(dialogs)("$name dialog", ({ name, label, service, open, fill, clos
   it("refreshes and closes on success", async () => {
     const request = pending(service);
     open();
-    fill();
+    await fill();
     fireEvent.click(screen.getByRole("button", { name: label }));
     await act(async () => request.resolve({ data: {} }));
     expect(toast.success).toHaveBeenCalledTimes(1);

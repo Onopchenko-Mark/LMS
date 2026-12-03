@@ -9,7 +9,8 @@ import { useCourseContext } from "@/context/CourseContext";
 import Button from "@/components/Buttons/Button";
 import toast from "react-hot-toast";
 import handleAxiosError from "@/utils/handleAxiosError";
-import FileUpload from "@/components/Inputs/FileUpload";
+import FileUpload, { MAX_UPLOAD_FILES } from "@/components/Inputs/FileUpload";
+import { plural } from "@/utils/quiz";
 import { uploadFilesToAssignment } from "../../../services/assignmentService";
 
 type AddFileButtonProps = {
@@ -49,6 +50,8 @@ const AddFileModal = ({
 
     if (!files.length)
       return toast.error("Please select at least one file to upload!");
+    if (files.length > MAX_UPLOAD_FILES)
+      return toast.error(`You can upload up to ${MAX_UPLOAD_FILES} files at a time.`);
 
     setIsUploading(true);
 
@@ -60,7 +63,7 @@ const AddFileModal = ({
       );
 
       toast.success(
-        `${uploadedFilesCount} Files added to assignment ${assignment.title}!`
+        `${plural(uploadedFilesCount, "file")} added to assignment ${assignment.title}!`
       );
       fetchCourse(course._id);
       setIsModalOpen(false);
@@ -88,7 +91,7 @@ const AddFileModal = ({
           className="w-full h-full flex items-center justify-center flex-col gap-4 p-4"
         />
       ) : (
-        <FileUpload files={files} setFiles={setFiles} />
+        <FileUpload files={files} setFiles={setFiles} maxFiles={MAX_UPLOAD_FILES} />
       )}
     </Modal>
   );
