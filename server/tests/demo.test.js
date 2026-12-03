@@ -1,5 +1,5 @@
-// Demo accounts: they cannot change their sign-in details or delete or leave courses, never see
-// other users' emails as staff, and scripts/demo.js
+// Demo accounts: they cannot change their sign-in details, delete or leave courses or change a
+// course's status or visibility, never see other users' emails as staff, and scripts/demo.js
 // seeds and resets their data (run as a child process against a scratch database) without
 // touching anything else.
 import "mocha";
@@ -45,6 +45,27 @@ describe("demo accounts", () => {
     expect([res.status, res.body.message]).to.deep.equal([403, "Demo accounts cannot delete courses."]);
     const left = await agent.post(`/api/courses/${joined}/leave`);
     expect([left.status, left.body.message]).to.deep.equal([403, "Demo accounts cannot leave courses."]);
+  });
+
+  it("cannot change a course's status or visibility; the session says it is a demo account", async () => {
+    const agent = request.agent(server);
+    expect((await agent.post("/api/signup").send({ username: "demo_st", email: "demo_st@test.com", password: "pw123456" })).status).to.equal(201);
+    const { _id, demo } = (await agent.get("/api/session")).body.user;
+    expect(demo).to.equal(false);
+    const courseId = (await agent.post("/api/courses").send({ title: "demo_st_course", visibility: "Public", status: "Published" })).body._id;
+    expect((await agent.put(`/api/courses/status/${courseId}`).send({ status: "Published" })).status, "real accounts can").to.equal(200);
+    await UserModel.updateOne({ _id }, { demo: true });
+    expect((await agent.get("/api/session")).body.user.demo).to.equal(true);
+
+    for (const status of ["Draft", "Archived", "Published"]) {
+      const res = await agent.put(`/api/courses/status/${courseId}`).send({ status });
+      expect([res.status, res.body.message]).to.deep.equal([403, "Demo accounts cannot change a course's status."]);
+    }
+    const res = await agent.put(`/api/courses/${courseId}`).send({ visibility: "Private", description: "x" });
+    expect([res.status, res.body.message]).to.deep.equal([403, "Demo accounts cannot change a course's visibility."]);
+    const kept = await agent.put(`/api/courses/${courseId}`).send({ visibility: "Public", description: "edited" });
+    expect([kept.status, kept.body.description], "other details, with the same visibility, still save").to.deep.equal([200, "edited"]);
+    expect((await agent.get(`/api/courses/${courseId}`)).body).to.include({ status: "Published", visibility: "Public" });
   });
 
   describe("emails", () => {
