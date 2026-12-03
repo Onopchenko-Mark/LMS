@@ -1,7 +1,7 @@
 // Files: GET /api/files/:fileId by File id, readable only by whoever may read its parent module,
 // assignment or submission; nosniff on every response, only safe types inline (uploaded HTML is
-// never served as a page), CSP sandbox except on PDFs, UTF-8 filenames with a quoted
-// Content-Disposition, module file delete by the DTO id.
+// never served as a page), CSP sandbox except on PDFs, framed only by the frontend (FileView),
+// UTF-8 filenames with a quoted Content-Disposition, module file delete by the DTO id.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -17,6 +17,8 @@ const server = createServer(createApp({ session })).listen(0, "127.0.0.1");
 await once(server, "listening");
 const VALID = "17cb4c27783821d9764a1c2d"; // well-formed, matches no document
 const UTF8_NAME = "r\u00e9sum\u00e9 final.pdf";
+const FRAME = `frame-ancestors ${process.env.FRONTEND_URL}`;
+const SANDBOX = `sandbox; default-src 'none'; ${FRAME}`;
 const f = {};
 const ok = async (req, status = 200) => {
   const res = await req;
@@ -86,22 +88,22 @@ describe("files feature", () => {
   describe("headers", () => {
     const headers = async (name) => {
       const { status, headers: h, body } = await get("student", f.file[name].url);
-      expect(status).to.equal(200);
+      expect([status, h["x-frame-options"]]).to.deep.equal([200, undefined]);
       return { type: h["content-type"], disposition: h["content-disposition"].split(";")[0], csp: h["content-security-policy"], body };
     };
 
     it("an HTML upload is an attachment (whatever type the uploader sent), sandboxed", async () => {
-      expect(await headers("x.html")).to.include({ type: "text/html; charset=utf-8", disposition: "attachment", csp: "sandbox" });
+      expect(await headers("x.html")).to.include({ type: "text/html; charset=utf-8", disposition: "attachment", csp: SANDBOX });
     });
 
     it("text and source files are inline text/plain, sandboxed", async () => {
       for (const name of ["notes.txt", "app.ts", "run.sh"])
-        expect(await headers(name)).to.include({ type: "text/plain; charset=utf-8", disposition: "inline", csp: "sandbox" });
+        expect(await headers(name)).to.include({ type: "text/plain; charset=utf-8", disposition: "inline", csp: SANDBOX });
     });
 
-    it("a PDF is inline with no sandbox, its UTF-8 name quoted and RFC 5987 encoded", async () => {
+    it("a PDF is inline, framed only by the frontend with no sandbox, its UTF-8 name quoted and RFC 5987 encoded", async () => {
       const { headers: h } = await get("student", f.file[UTF8_NAME].url);
-      expect([h["content-type"], h["content-security-policy"]]).to.deep.equal(["application/pdf", undefined]);
+      expect([h["content-type"], h["content-security-policy"]]).to.deep.equal(["application/pdf", FRAME]);
       expect(h["content-disposition"]).to.equal(`inline; filename="r_sum_ final.pdf"; filename*=UTF-8''r%C3%A9sum%C3%A9%20final.pdf`);
     });
   });

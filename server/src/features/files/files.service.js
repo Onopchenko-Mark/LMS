@@ -103,7 +103,8 @@ function disposition(type, name) {
   return `${type}; filename="${name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"; filename*=UTF-8''${utf8}`;
 }
 
-// Streams a File's blob. Non-PDF responses get CSP sandbox (a sandboxed PDF breaks Chrome's viewer).
+// Streams a File's blob. Only the frontend may frame it (FileView shows PDFs and text in an iframe);
+// other types are also sandboxed and load nothing (a sandboxed PDF breaks Chrome's viewer).
 export async function streamFile(file, res) {
   const bucket = getGridFSBucket();
   const blob = await bucket.find({ _id: file.fileId }).next();
@@ -114,6 +115,8 @@ export async function streamFile(file, res) {
     "Content-Length": blob.length,
     "Content-Disposition": disposition(INLINE.has(type) ? "inline" : "attachment", file.filename),
   });
-  if (type !== "application/pdf") res.set("Content-Security-Policy", "sandbox");
+  const frame = `frame-ancestors ${process.env.FRONTEND_URL}`;
+  res.set("Content-Security-Policy", type === "application/pdf" ? frame : `sandbox; default-src 'none'; ${frame}`);
+  res.removeHeader("X-Frame-Options");
   bucket.openDownloadStream(blob._id).on("error", () => res.destroy()).pipe(res);
 }
