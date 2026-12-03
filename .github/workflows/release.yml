@@ -40,6 +40,7 @@ jobs:
           NEXT_PUBLIC_SERVER_URL: ${{ vars.NEXT_PUBLIC_SERVER_URL }}
           NEXT_PUBLIC_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
           NEXT_PUBLIC_DEMO: ${{ vars.NEXT_PUBLIC_DEMO }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
         run: |
           ok=true
           for v in NEXT_PUBLIC_SERVER_URL NEXT_PUBLIC_SOCKET_URL; do
@@ -50,6 +51,10 @@ jobs:
           done
           if [[ ! $NEXT_PUBLIC_DEMO =~ ^(true|false)$ ]]; then
             echo "::error::Repository variable NEXT_PUBLIC_DEMO must be true or false (Settings > Secrets and variables > Actions > Variables)"
+            ok=false
+          fi
+          if [[ -n $NEXT_PUBLIC_SITE_URL && ! $NEXT_PUBLIC_SITE_URL =~ ^https://[^/]+$ ]]; then
+            echo "::error::Repository variable NEXT_PUBLIC_SITE_URL, if set, must be the site's origin, https://<host> without a path or trailing slash (Settings > Secrets and variables > Actions > Variables)"
             ok=false
           fi
           [ "$ok" = true ]
