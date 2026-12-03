@@ -1,8 +1,9 @@
-// Step 4 (auth middleware, User select:false): the routes behind the old mis-imported guard
-// answer 401 when anonymous, course responses carry no hash or saved code at any depth,
-// and the shared middleware chain (requireAuth -> loadCourse -> requireRole -> validate)
-// behaves as specified. Step 6 (auth feature): sign-in input, emails, usernames, profile
-// pictures, password change and rename. Step 13: the legacy test.js auth flow (user1/user2).
+// Auth middleware and user secrets (User fields are select:false): routes that once sat behind a
+// mis-imported guard answer 401 when anonymous, course responses carry no hash or saved code at
+// any depth, and the shared middleware chain (requireAuth -> loadCourse -> requireRole ->
+// validate) behaves as specified. The auth feature: sign-in input, emails, usernames, profile
+// pictures, password change and rename. Last, the end-to-end auth flow (user1/user2) from the
+// original test.js.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -134,7 +135,7 @@ describe("auth middleware and user secrets", () => {
     const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"); // a PNG signature and IHDR
     const status = async (req) => (await req).status;
 
-    it("sign-in with a non-string email or password is a 400 and creates no session (RC6)", async () => {
+    it("sign-in with a non-string email or password is a 400 and creates no session", async () => {
       for (const body of [{ email: { $ne: null }, password: "pw123456" }, { email: "auth_student@test.com", password: 123 }]) {
         const agent = request.agent(app);
         const res = await agent.post("/api/signin").send(body);

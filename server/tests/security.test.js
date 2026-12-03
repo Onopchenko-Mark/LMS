@@ -1,8 +1,8 @@
-// Security regression suite for the Phase 0 findings (ids from DEFECTS.md).
-// Failing by design until the Phase 1 refactor lands (run: npm run test:security).
+// Security regression suite (run: npm run test:security): each block is named after an access
+// control or robustness hole the server once had, and checks that it stays closed.
 // Contract: no session -> 401, logged in but not allowed -> 403, malformed
 // ObjectId -> 400, well-formed but missing -> 404, no request may crash the process.
-// The "G" block holds already-secure guards: they pass today and must keep passing.
+// The "already-secure regression guards" block covers rules that were never broken.
 // Every "did not receive X" assertion has a positive control ("control: ...").
 import "mocha";
 import { expect } from "chai";
@@ -99,7 +99,7 @@ const submit = (user, courseId, assignmentId, comment = "x") =>
   );
 const alive = async () =>
   expect((await request.agent(server).get("/api/session")).status, "server alive").to.be.below(500);
-// Today files are served per area by GridFS id; the target design returns `url` on each file DTO.
+// File DTOs carry `url`; the per-area GridFS route is the fallback for a DTO without one.
 const setFileUrls = (key, file, area) => {
   for (const kind of ["view", "download"]) f[`${key}_${kind}`] = file.url ?? `/api/${area}/files/${kind}/${file.fileId}`;
 };
@@ -114,8 +114,8 @@ async function freshServer(env = "test") {
 }
 
 // One HTTP expectation: `who` sends `method path` and must get `status`.
-function rule(id, who, method, path, status, { body, check, note = "" } = {}) {
-  spec(`${id}: ${who} ${method} ${path}${note} -> ${statuses(status)}`, async () => {
+function rule(who, method, path, status, { body, check, note = "" } = {}) {
+  spec(`${who} ${method} ${path}${note} -> ${statuses(status)}`, async () => {
     const agent = agentOf(who);
     const res = await send(agent, method, path, body);
     expect(res.status, res.text.slice(0, 200)).to.be.oneOf([status].flat());
@@ -124,9 +124,9 @@ function rule(id, who, method, path, status, { body, check, note = "" } = {}) {
   });
 }
 // One path, several callers: each must get its status (members act as positive controls).
-function access(id, path, table, note = "") {
+function access(path, table, note = "") {
   const want = Object.entries(table);
-  spec(`${id}: GET ${path}${note} -> ${want.map(([w, s]) => `${w} ${statuses(s)}`).join(", ")}`, async () => {
+  spec(`GET ${path}${note} -> ${want.map(([w, s]) => `${w} ${statuses(s)}`).join(", ")}`, async () => {
     const wrong = [];
     for (const [who, s] of want) {
       const { status } = await send(agentOf(who), "GET", path);
@@ -138,7 +138,7 @@ function access(id, path, table, note = "") {
 }
 
 const sockets = [];
-setupSocket(new Server(server, SOCKET_OPTIONS), session); // the socket tests need a real port (P15)
+setupSocket(new Server(server, SOCKET_OPTIONS), session); // the socket tests need a real port
 function openDoc(user, docId = f.courseId) {
   const s = io(`http://127.0.0.1:${server.address().port}`, {
     transports: ["websocket"],
@@ -165,10 +165,10 @@ const memberDoc = async (user = f.instructor) => {
 };
 const docState = async () => JSON.stringify(await DocumentModel.findById(f.courseId, "title data").lean());
 
-describe("security regression (DEFECTS.md)", function () {
+describe("security regression", function () {
   before(async function () {
     this.timeout(30000);
-    await dropTestDb(); // RC6 and the {$ne:null} socket test rely on f.courseId being the first course
+    await dropTestDb(); // the sign-in operator and {$ne:null} socket tests rely on f.courseId being the first course
     for (const who of ["instructor", "student", "classmate", "outsider", "otherInstructor"])
       f[who] = await newUser();
     f.courseId = await newCourse(f.instructor);
@@ -223,18 +223,18 @@ describe("security regression (DEFECTS.md)", function () {
     await dropTestDb();
   });
 
-  describe("C1 anonymous course takeover", () => {
+  describe("anonymous course takeover", () => {
     const instructorUnchanged = async () =>
       expect(String((await CourseModel.findById(f.takeoverCourseId)).instructor)).to.equal(f.instructor.id);
-    rule("C1", "anon", "PUT", "/api/courses/:takeoverCourseId", 401, {
+    rule("anon", "PUT", "/api/courses/:takeoverCourseId", 401, {
       note: " (edit + instructor reassign)",
       body: () => ({ title: uniq(), instructor: f.outsider.id }),
       check: instructorUnchanged,
     });
-    rule("C1", "anon", "PUT", "/api/courses/status/:takeoverCourseId", 401, { body: { status: "Archived" } });
+    rule("anon", "PUT", "/api/courses/status/:takeoverCourseId", 401, { body: { status: "Archived" } });
   });
 
-  describe("C2 password hashes and emails in course responses", () => {
+  describe("password hashes and emails in course responses", () => {
     const leakFree = (staff) => ({
       note: ` (no hash/savedCode${staff ? "" : "/email"})`,
       check: (res) => {
@@ -251,17 +251,17 @@ describe("security regression (DEFECTS.md)", function () {
         expect([...(res.body.students ?? []), ...(res.body.tas ?? [])], "member lists").to.be.empty;
       },
     };
-    rule("C2", "anon", "GET", "/api/courses/:courseId", [401, 200], summaryOnly);
-    rule("C2", "outsider", "GET", "/api/courses/:courseId", [403, 200], summaryOnly);
-    rule("C2", "anon", "GET", "/api/courses/:privateCourseId", 401);
-    rule("C2", "outsider", "GET", "/api/courses/:privateCourseId", 403);
-    rule("C2", "instructor", "GET", "/api/courses/:courseId", 200, leakFree(true));
-    rule("C2", "student", "GET", "/api/courses/:courseId", 200, leakFree(false));
-    rule("C2", "instructor", "PUT", "/api/courses/:courseId", 200, {
+    rule("anon", "GET", "/api/courses/:courseId", [401, 200], summaryOnly);
+    rule("outsider", "GET", "/api/courses/:courseId", [403, 200], summaryOnly);
+    rule("anon", "GET", "/api/courses/:privateCourseId", 401);
+    rule("outsider", "GET", "/api/courses/:privateCourseId", 403);
+    rule("instructor", "GET", "/api/courses/:courseId", 200, leakFree(true));
+    rule("student", "GET", "/api/courses/:courseId", 200, leakFree(false));
+    rule("instructor", "PUT", "/api/courses/:courseId", 200, {
       ...leakFree(true),
       body: () => ({ title: uniq(), description: "sec", visibility: "Public", difficulty: "Beginner" }),
     });
-    spec("C2: join (student) and POST/DELETE members (instructor) responses leak nothing", async () => {
+    spec("join (student) and POST/DELETE members (instructor) responses leak nothing", async () => {
       const [joiner, added] = [await newUser(), await newUser()];
       noSecrets(await joiner.agent.post(`/api/courses/${f.courseId}/join`));
       const members = `/api/courses/${f.courseId}/members`;
@@ -270,7 +270,7 @@ describe("security regression (DEFECTS.md)", function () {
     });
   });
 
-  describe("C3 one request crashes the server", () => {
+  describe("one request crashes the server", () => {
     for (const [who, method, path] of [
       ["outsider", "GET", "/api/modules/not-an-id"],
       ["outsider", "GET", "/api/announcements/all/not-an-id"],
@@ -278,17 +278,17 @@ describe("security regression (DEFECTS.md)", function () {
       ["outsider", "POST", "/api/documents/not-an-id"],
       ["anon", "GET", "/api/announcements/all/not-an-id"],
     ])
-      rule("C3", who, method, path, who === "anon" ? [400, 401] : [400, 403, 404]);
-    // 404 once the unused REST document routes are deleted (architecture decision 7).
-    for (const method of ["POST", "DELETE"]) rule("C3", "anon", method, "/api/documents/:courseId", [401, 404]);
+      rule(who, method, path, who === "anon" ? [400, 401] : [400, 403, 404]);
+    // Documents live on sockets and have no REST routes, so 404 passes too.
+    for (const method of ["POST", "DELETE"]) rule("anon", method, "/api/documents/:courseId", [401, 404]);
   });
 
-  describe("C4 document sockets ignore course membership", () => {
-    spec("C4: non-member get-document receives no load-document", async () => {
+  describe("document sockets ignore course membership", () => {
+    spec("non-member get-document receives no load-document", async () => {
       const [, outsider] = await Promise.all([memberDoc(), openDoc(f.outsider)]);
       expect(got(outsider, "load-document"), "outsider received load-document").to.equal(false);
     });
-    spec("C4: non-member send-changes/update-title/save-document reach nobody and change nothing", async () => {
+    spec("non-member send-changes/update-title/save-document reach nobody and change nothing", async () => {
       const [a, b, outsider] = await Promise.all([memberDoc(), memberDoc(f.student), openDoc(f.outsider)]);
       const edit = (s, mark) => {
         const version = s.seen["load-document"] ? JSON.parse(s.seen["load-document"][0])[0].version : 0;
@@ -311,7 +311,7 @@ describe("security regression (DEFECTS.md)", function () {
       }).to.deep.equal({ outsiderGotMemberChanges: false, memberGotOutsiderChanges: false, memberGotOutsiderTitle: false });
       expect(await docState(), "document changed by a non-member").to.equal(saved);
     });
-    spec("C4: non-member update-cursor and presence reach no member", async () => {
+    spec("non-member update-cursor and presence reach no member", async () => {
       const [a, b, outsider] = await Promise.all([memberDoc(), memberDoc(f.student), openDoc(f.outsider)]);
       b.emit("update-cursor", 1, f.courseId);
       outsider.emit("update-cursor", 2, f.courseId);
@@ -323,27 +323,27 @@ describe("security regression (DEFECTS.md)", function () {
       }).to.deep.equal({ cursor: false, presence: false });
     });
     // f.courseId is the first document, so a membership-only fix still loads it through the operator.
-    spec("C4: member get-document with an object payload ({$ne: null}) is rejected", async () => {
+    spec("member get-document with an object payload ({$ne: null}) is rejected", async () => {
       const [, s] = await Promise.all([memberDoc(), openDoc(f.instructor, { $ne: null })]);
       expect(got(s, "load-document"), "operator payload loaded a document").to.equal(false);
     });
   });
 
-  describe("C5 course files readable without login or membership", () => {
+  describe("course files readable without login or membership", () => {
     for (const kind of ["view", "download"]) {
       for (const area of ["modules", "assignments"])
-        access("C5", `:${area}File_${kind}`, { anon: 401, outsider: 403, student: 200 }, ` (${area} file)`);
-      access("C5", `:submissionFile_${kind}`, {
+        access(`:${area}File_${kind}`, { anon: 401, outsider: 403, student: 200 }, ` (${area} file)`);
+      access(`:submissionFile_${kind}`, {
         anon: 401, outsider: 403, classmate: 403, student: 200, instructor: 200,
       }, " (submission file)");
-      // Today the modules route reads the same GridFS bucket; 404 is fine once it only serves module files or is gone.
-      access("C5", `:submissionViaModules_${kind}`, {
+      // Submission and module files share a GridFS bucket: the modules route must not serve the former (404 is fine).
+      access(`:submissionViaModules_${kind}`, {
         anon: [401, 404], outsider: [403, 404], classmate: [403, 404],
       }, " (submission file via the modules route)");
     }
   });
 
-  describe("C6 students read classmates' submissions", () => {
+  describe("students read classmates' submissions", () => {
     const hidesSubmission = {
       note: " (no classmate submission)",
       check: (res) => {
@@ -352,12 +352,12 @@ describe("security regression (DEFECTS.md)", function () {
         expect(res.text).not.to.include(f.submissionMarker);
       },
     };
-    rule("C6", "classmate", "GET", "/api/assignments/:courseId/:assignmentId", 200, hidesSubmission);
-    rule("C6", "classmate", "GET", "/api/assignments/:courseId", 200, hidesSubmission);
+    rule("classmate", "GET", "/api/assignments/:courseId/:assignmentId", 200, hidesSubmission);
+    rule("classmate", "GET", "/api/assignments/:courseId", 200, hidesSubmission);
   });
 
-  describe("C7 grade deletion is not scoped to the course", () => {
-    spec("C7: otherInstructor DELETE /api/assignments/grades/:otherCourseId/:studentId deletes only course B submissions", async () => {
+  describe("grade deletion is not scoped to the course", () => {
+    spec("otherInstructor DELETE /api/assignments/grades/:otherCourseId/:studentId deletes only course B submissions", async () => {
       const victim = await newUser();
       const ib = f.otherInstructor.agent;
       const otherAssignment = await ok(ib.post(`/api/assignments/${f.otherCourseId}`).send({ title: uniq(), total: 10 }));
@@ -376,12 +376,12 @@ describe("security regression (DEFECTS.md)", function () {
     });
   });
 
-  describe("C8 non-members can submit", () => {
-    rule("C8", "outsider", "POST", "/api/assignments/submit/:courseId/:assignmentId", 403, { body: { submissionComments: "x" } });
+  describe("non-members can submit", () => {
+    rule("outsider", "POST", "/api/assignments/submit/:courseId/:assignmentId", 403, { body: { submissionComments: "x" } });
   });
 
-  describe("H3 uploaded HTML served inline", () => {
-    spec("H3: member GET of an uploaded .html file -> nosniff and not inline text/html", async () => {
+  describe("uploaded HTML served inline", () => {
+    spec("member GET of an uploaded .html file -> nosniff and not inline text/html", async () => {
       const res = await f.student.agent.get(f.htmlFile_view).buffer(true);
       expect(res.status, "control: a member can open the file").to.equal(200);
       const { "x-content-type-options": nosniff, "content-type": type = "", "content-disposition": disp = "" } = res.headers;
@@ -390,7 +390,7 @@ describe("security regression (DEFECTS.md)", function () {
     });
   });
 
-  describe("H4 announcement routes have no working auth", () => {
+  describe("announcement routes have no working auth", () => {
     for (const [method, path] of [
       ["GET", "/api/announcements/"],
       ["GET", "/api/announcements/all/:courseId"],
@@ -399,41 +399,41 @@ describe("security regression (DEFECTS.md)", function () {
       ["PATCH", "/api/announcements/:announcementId"],
       ["DELETE", "/api/announcements/:announcementId"],
     ])
-      rule("H4", "anon", method, path, 401, method === "GET" ? {} : { body: { title: "x", content: "y" } });
-    rule("H4", "outsider", "GET", "/api/announcements/:announcementId", 403);
+      rule("anon", method, path, 401, method === "GET" ? {} : { body: { title: "x", content: "y" } });
+    rule("outsider", "GET", "/api/announcements/:announcementId", 403);
   });
 
-  describe("H5 exercises ignore membership and course scope", () => {
-    rule("H5", "outsider", "GET", "/api/courses/:courseId/exercises", 403);
-    rule("H5", "outsider", "GET", "/api/courses/:courseId/exercises/:exerciseId", 403);
-    rule("H5", "otherInstructor", "PATCH", "/api/courses/:otherCourseId/exercises/:exerciseId", [403, 404], {
+  describe("exercises ignore membership and course scope", () => {
+    rule("outsider", "GET", "/api/courses/:courseId/exercises", 403);
+    rule("outsider", "GET", "/api/courses/:courseId/exercises/:exerciseId", 403);
+    rule("otherInstructor", "PATCH", "/api/courses/:otherCourseId/exercises/:exerciseId", [403, 404], {
       body: { description: "sec_tampered" },
       check: async () => expect((await ExerciseModel.findById(f.exerciseId)).description).not.to.equal("sec_tampered"),
     });
   });
 
-  describe("RC1/H8 input errors crash the server", () => {
-    rule("RC1", "instructor", "POST", "/api/courses/:courseId/exercises", 400, {
+  describe("input errors crash the server", () => {
+    rule("instructor", "POST", "/api/courses/:courseId/exercises", 400, {
       note: " without files",
       body: { title: "x", language: "python" },
     });
-    rule("H8", "instructor", "POST", "/api/assignments/:courseId", 400, {
+    rule("instructor", "POST", "/api/assignments/:courseId", 400, {
       note: " with weight overflow and no title",
       body: { total: 10, weight: 150 },
     });
   });
 
-  describe("RC6 sign-in operator injection", () => {
-    // f.instructor is the first user and has this password, so today the operator logs in.
-    rule("RC6", "anon", "POST", "/api/signin", [400, 401], {
+  describe("sign-in operator injection", () => {
+    // f.instructor is the first user and has this password, so an operator that got through would log in.
+    rule("anon", "POST", "/api/signin", [400, 401], {
       note: " with email {$ne: null} (no session created)",
       body: { email: { $ne: null }, password: "pw123456" },
       check: async (res, agent) => expect((await agent.get("/api/session")).status, "session").to.not.equal(200),
     });
   });
 
-  describe("H10 send-changes without ops crashes the server", () => {
-    spec("H10: member send-changes without ops leaves the server running", async () => {
+  describe("send-changes without ops crashes the server", () => {
+    spec("member send-changes without ops leaves the server running", async () => {
       const s = await memberDoc();
       s.emit("send-changes", {});
       await sleep(SETTLE);
@@ -442,12 +442,12 @@ describe("security regression (DEFECTS.md)", function () {
   });
 
   // Last: a regression here (e.g. an outsider deleting the document) would disturb the blocks above.
-  describe("G already-secure regression guards", () => {
+  describe("already-secure regression guards", () => {
     for (const who of ["student", "outsider"])
-      rule("G", who, "PUT", "/api/courses/:courseId", 403, { body: () => ({ title: uniq() }) });
-    rule("G", "outsider", "GET", "/api/modules/:courseId", 403);
-    for (const method of ["POST", "DELETE"]) rule("G", "outsider", method, "/api/documents/:courseId", [403, 404]);
-    rule("G", "classmate", "PATCH", "/api/assignments/submit/:courseId/:assignmentId/:submissionId", [403, 404], {
+      rule(who, "PUT", "/api/courses/:courseId", 403, { body: () => ({ title: uniq() }) });
+    rule("outsider", "GET", "/api/modules/:courseId", 403);
+    for (const method of ["POST", "DELETE"]) rule("outsider", method, "/api/documents/:courseId", [403, 404]);
+    rule("classmate", "PATCH", "/api/assignments/submit/:courseId/:assignmentId/:submissionId", [403, 404], {
       note: " (another student's submission)",
       body: { submissionComments: "sec_tampered" },
       check: async () =>
@@ -455,15 +455,15 @@ describe("security regression (DEFECTS.md)", function () {
     });
   });
 
-  // After G: a regressed /integration drops the test database.
-  describe("P14 in-memory sessions, insecure cookie, /integration drops the database", () => {
-    spec("P14: a session survives a fresh app instance (Mongo-backed store)", async () => {
+  // After the guards: a regressed /integration drops the test database.
+  describe("in-memory sessions, insecure cookie, /integration drops the database", () => {
+    spec("a session survives a fresh app instance (Mongo-backed store)", async () => {
       const fresh = await freshServer();
       const res = await request.execute(fresh).keepOpen().get("/api/session").set("Cookie", f.student.cookie);
       fresh.close();
       expect([res.status, res.body.user?._id]).to.deep.equal([200, f.student.id]);
     });
-    spec("P14: production session cookie is Secure behind an https proxy", async () => {
+    spec("production session cookie is Secure behind an https proxy", async () => {
       const fresh = await freshServer("production");
       const name = uniq();
       const res = await request
@@ -474,6 +474,6 @@ describe("security regression (DEFECTS.md)", function () {
       fresh.close();
       expect(res.headers["set-cookie"]?.[0], "control: a session cookie is set").to.match(/^lms\.sid=.*; Secure/);
     });
-    rule("P14", "anon", "GET", "/integration", 404);
+    rule("anon", "GET", "/integration", 404);
   });
 });

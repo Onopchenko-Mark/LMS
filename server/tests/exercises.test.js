@@ -1,5 +1,5 @@
-// Step 10 (exercises feature): members read and only staff see the hidden tests, the instructor
-// writes and only to exercises of the course in the URL (H5), a missing upload is a 400 (RC1),
+// Exercises: members read and only staff see the hidden tests, the instructor writes and only
+// to exercises of the course in the URL, a missing upload is a 400 (not a crash),
 // the code types browsers send are accepted, and a failed create writes nothing.
 import "mocha";
 import { expect } from "chai";

@@ -1,4 +1,4 @@
-// Step 3 (sessions): Mongo-backed sessions survive a fresh app instance, cookie flags per
+// Sessions: Mongo-backed sessions survive a fresh app instance, cookie flags per
 // environment, a new sid on sign-in, sign-out clears the cookie, /integration is gone and
 // the reset script refuses outside NODE_ENV=test.
 import "mocha";

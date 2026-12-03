@@ -1,6 +1,6 @@
-// Step 8 (files feature): GET /api/files/:fileId by File id, access through the parent (C5, H2),
-// nosniff on every response, only safe types inline, CSP sandbox except on PDFs (H3), UTF-8
-// filenames with a quoted Content-Disposition, module file delete by the DTO id.
+// Files: GET /api/files/:fileId by File id, readable only by whoever may read its parent module,
+// assignment or submission; nosniff on every response, only safe types inline (uploaded HTML is
+// never served as a page), CSP sandbox except on PDFs, UTF-8 filenames with a quoted Content-Disposition, module file delete by the DTO id.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

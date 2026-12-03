@@ -1,4 +1,4 @@
-// Phase 3 step 6 (deadlines): a signed-in caller reads the assignments and quizzes due in the next
+// Deadlines: a signed-in caller reads the assignments and quizzes due in the next
 // `days` days (default 14, at most 60) in the courses they take as a student, plus work due in the
 // last week they have not handed in, by due date. Status: not started, submitted, late (past due,
 // nothing handed in) or graded (only once the mark is visible). Only the caller's own work counts;

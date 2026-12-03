@@ -1,8 +1,8 @@
-// Phase 3 step 3 (gradebook): staff read every enrolled student's marks per graded item with two
+// Gradebook: staff read every enrolled student's marks per graded item with two
 // totals over all marks and over released ones; a student reads only their own released marks.
 // currentGrade = percent over the counted graded items' weight (null when none weigh anything),
 // finalSoFar = points out of 100 (missing work adds 0); weight-0 items are listed and count for
-// nothing. The CSV export defuses spreadsheet formulas. Step 9: former students with any entry
+// nothing. The CSV export defuses spreadsheet formulas. Former students with any entry
 // follow as withdrawn rows (JSON flag, CSV Status column).
 import "mocha";
 import { expect } from "chai";

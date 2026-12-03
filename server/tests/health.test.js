@@ -1,4 +1,4 @@
-// Phase 5 step 2 (container healthcheck): GET /api/health needs no sign-in and never reaches the
+// Container healthcheck: GET /api/health needs no sign-in and never reaches the
 // session; it is 200 {ok:true} while mongoose is connected and 503 {ok:false} otherwise.
 import "mocha";
 import { expect } from "chai";

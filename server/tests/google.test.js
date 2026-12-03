@@ -1,4 +1,4 @@
-// Phase 3 step 8 (Google login): OAuth 2 code flow with a session state and nonce. The token
+// Google login: OAuth 2 code flow with a session state and nonce. The token
 // exchange (google.verifyCode) is replaced here, so no request reaches Google. Covers the
 // providers flag, the 404s without credentials, state/nonce/verified-email checks, find by
 // googleId, linking by email (which removes the old password), creation with a unique username,

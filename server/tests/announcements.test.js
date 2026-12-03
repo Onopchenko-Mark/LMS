@@ -1,6 +1,7 @@
-// Step 7 (announcements feature): members read, staff write (H4; TAs since Phase 3 step 4), 404 for a missing
-// announcement or course, 400 for a missing title or content, content can be cleared (RC7),
-// and the course's announcement list stays in sync. Step 13: the legacy test.js announcement flow.
+// Announcements: members read, staff (instructor and TAs) write, 404 for a missing announcement
+// or course, 400 for a missing title or content, content can be cleared (an empty value is saved),
+// and the course's announcement list stays in sync. Last, the end-to-end announcement flow from
+// the original test.js.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

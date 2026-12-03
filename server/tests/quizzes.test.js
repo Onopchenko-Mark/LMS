@@ -1,4 +1,4 @@
-// Phase 3 step 5a (quizzes): members read, the instructor writes, staff release and list attempts,
+// Quizzes: members read, the instructor writes, staff release and list attempts,
 // students start and submit once. A student sees the questions only once started and the correct
 // options, score and results only once submitted and visible (released or past due). A time limit
 // is enforced with a minute's grace, late work is flagged, assignment and quiz weights share one
