@@ -91,10 +91,6 @@ export default function Privacy() {
             files on it. Its web server keeps a short, automatically rotated access log (IP address, time,
             address requested and browser) for running and securing the service.
           </li>
-          <li>
-            When you open a coding exercise, the code editor&apos;s files are loaded from the jsDelivr CDN,
-            which receives your IP address and browser details as with any web request.
-          </li>
         </ul>
 
         <h2 className={h2}>Google sign-in</h2>
