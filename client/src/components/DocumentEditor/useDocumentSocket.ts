@@ -14,8 +14,8 @@ const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 type Connection = "connecting" | "online" | "retrying";
 
 // The editor's connection (socket is null until it first connects): asks who the user is on every
-// connect, sends a signed-out user to /login, and on leave gives the edits still pending in otRef (the editor's OtClient, set by
-// useQuillEditor) time to land before disconnecting.
+// connect, sends a signed-out user to /login, and on leave gives the edits still pending in otRef
+// (the editor's OtClient, set by useQuillEditor) time to land before disconnecting.
 export default function useDocumentSocket() {
   const otRef = useRef<OtClient | null>(null);
   const [socket, setSocket] = useState<DocumentSocket | null>(null);
