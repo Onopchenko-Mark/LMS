@@ -57,6 +57,16 @@ describe("TakeQuiz countdown on the server's clock", () => {
     await flush();
     expect(submits()).toBe(1);
   });
+
+  it("closes an open confirmation when time runs out", async () => {
+    post.mockResolvedValue({ data: {} });
+    mount("2026-12-01T10:09:58.000Z");
+    fireEvent.click(screen.getByRole("button", { name: "Submit quiz" }));
+    expect(screen.getByText("Submit quiz?")).toBeInTheDocument();
+    await advance(3000);
+    expect(screen.queryByText("Submit quiz?")).toBeNull();
+    expect(submits()).toBe(1);
+  });
 });
 
 describe("TakeQuiz auto-submit retry", () => {
