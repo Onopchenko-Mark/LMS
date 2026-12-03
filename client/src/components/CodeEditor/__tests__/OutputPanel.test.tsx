@@ -4,7 +4,7 @@ import OutputPanel from "../OutputPanel";
 
 jest.mock("../EditorContext", () => ({ __esModule: true, default: jest.fn() }));
 
-const show = (state: { output: string | null; error?: string | null; isRunning?: boolean }) => {
+const show = (state: { output: string | null; error?: string | null; notice?: string | null; isRunning?: boolean }) => {
   (useEditor as jest.Mock).mockReturnValue({ error: null, isRunning: false, selectedFile: "starterCode", runCode: jest.fn(), ...state });
   render(<OutputPanel />);
 };
@@ -34,6 +34,13 @@ describe("OutputPanel", () => {
     show({ output: null, error: "boom" });
     expect(screen.getByText("The run failed")).toBeInTheDocument();
     expect(screen.getByText("boom")).toBeInTheDocument();
+  });
+
+  it("shows a refused run as not run, not as failed", () => {
+    show({ output: null, notice: "New accounts can run code 24 hours after sign-up." });
+    expect(screen.getByText("Your code was not run")).toBeInTheDocument();
+    expect(screen.getByText("New accounts can run code 24 hours after sign-up.")).toBeInTheDocument();
+    expect(screen.queryByText("The run failed")).toBeNull();
   });
 
   it("shows neither the placeholder nor a result while running", () => {

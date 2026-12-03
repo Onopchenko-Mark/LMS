@@ -17,6 +17,8 @@ export interface CodeEditorState {
   isRunning: boolean;
   isFileEdited: boolean;
   error: string | null;
+  // Why the server refused to run the code (403: not allowed yet, 429: a run limit)
+  notice: string | null;
   monaco: Monaco | null;
   editor: editor.IStandaloneCodeEditor | null;
   selectedFile: EditorFile;
@@ -60,6 +62,7 @@ export const EditorContextProvider = ({
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [monaco, setMonaco] = useState<Monaco | null>(null);
   const [editor, setEditor] = useState<editor.IStandaloneCodeEditor | null>(
     null
@@ -141,6 +144,7 @@ export const EditorContextProvider = ({
     setIsRunning(true);
     setOutput(null);
     setError(null);
+    setNotice(null);
 
     // The server joins the code with the stored other file (the hidden tests for students,
     // who get back only the verdict, never the program's output)
@@ -153,11 +157,11 @@ export const EditorContextProvider = ({
       if (data.ok) setOutput(data.output.trim());
       else setError(data.output.trim() || `The ${data.stage} failed (${status})`);
     } catch (error) {
-      setError(
-        error instanceof AxiosError
-          ? error.response?.data?.message || error.message
-          : "An error occurred while running the code"
-      );
+      if (!(error instanceof AxiosError))
+        setError("An error occurred while running the code");
+      else if ([403, 429].includes(error.response?.status ?? 0))
+        setNotice(error.response?.data?.message || error.message);
+      else setError(error.response?.data?.message || error.message);
     }
     setIsRunning(false);
   };
@@ -243,6 +247,7 @@ export const EditorContextProvider = ({
         isRunning,
         isFileEdited,
         error,
+        notice,
         monaco,
         editor,
         handleMount,
