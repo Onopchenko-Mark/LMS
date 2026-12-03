@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { useCourseContext } from "@/context/CourseContext";
+import { useAuth } from "@/context/AuthContext";
 import Layout from "@/app/manageCourses/[id]/layout";
 
 const push = jest.fn();
@@ -14,6 +15,7 @@ jest.mock("@/context/CourseContext", () => ({
   CourseContextProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useCourseContext: jest.fn(),
 }));
+jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn(() => ({ user: { demo: false } })) }));
 jest.mock("@/utils/axiosInstance", () => ({ __esModule: true, default: { put: jest.fn() } }));
 jest.mock("@/utils/handleAxiosError", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("react-hot-toast", () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
@@ -75,5 +77,13 @@ describe("course status buttons", () => {
     await act(async () => request.resolve({ status: 200, data: {} }));
     expect(toast.success).toHaveBeenCalledWith(`Course status updated to ${next} successfully!`);
     expect(push).toHaveBeenCalledWith("/manageCourses");
+  });
+
+  it("disables the buttons for a demo account and says why", async () => {
+    (useAuth as jest.Mock).mockReturnValueOnce({ user: { demo: true } });
+    await renderLayout("Published");
+    expect(screen.getByRole("button", { name: "Set to Draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Set to Archived" })).toBeDisabled();
+    expect(screen.getByText("The demo course stays published for every visitor.")).toBeInTheDocument();
   });
 });

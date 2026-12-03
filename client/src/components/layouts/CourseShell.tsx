@@ -1,15 +1,20 @@
 type CourseShellProps = {
   title?: string;
+  actions?: React.ReactNode; // beside the title, e.g. the instructor's status buttons
   nav: React.ReactNode;
   aside?: React.ReactNode;
   children: React.ReactNode;
 };
 
-// The frame of every course tab in both views: the course title, the tab nav, the page and an
-// optional right column. Nothing here depends on the tab, so switching tabs never moves it.
-const CourseShell = ({ title, nav, aside, children }: CourseShellProps) => (
+// The frame of every course tab in both views: the course title (with optional actions), the tab
+// nav, the page and an optional right column. Nothing here depends on the tab, so switching tabs
+// never moves it.
+const CourseShell = ({ title, actions, nav, aside, children }: CourseShellProps) => (
   <div className="p-page flex flex-col gap-6">
-    <h2>{title}</h2>
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <h2 className="min-w-0">{title}</h2>
+      {actions}
+    </header>
     <main
       className={`grid w-full grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 lg:items-start ${
         aside ? "lg:grid-cols-[12rem_minmax(0,1fr)_17rem]" : "lg:grid-cols-[12rem_minmax(0,1fr)]"

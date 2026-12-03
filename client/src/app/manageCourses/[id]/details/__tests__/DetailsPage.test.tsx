@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useCourseContext } from "@/context/CourseContext";
+import { useAuth } from "@/context/AuthContext";
 import api from "@/utils/axiosInstance";
 import EditInfoPage from "../page";
 
 jest.mock("@/context/CourseContext", () => ({ useCourseContext: jest.fn() }));
+jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn(() => ({ user: { demo: false } })) }));
 jest.mock("@/utils/axiosInstance", () => ({ __esModule: true, default: { put: jest.fn() } }));
 jest.mock("react-hot-toast", () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 
@@ -77,5 +79,14 @@ describe("EditInfoPage dates", () => {
     renderWith({ startDate: start, endDate: end });
     fireEvent.change(screen.getByLabelText("End Date"), { target: { value: "2026-05-15" } });
     expect(await save()).toEqual(expect.objectContaining({ startDate: start, endDate: "2026-05-15" }));
+  });
+});
+
+describe("EditInfoPage for a demo account", () => {
+  it("locks the visibility and says why", () => {
+    (useAuth as jest.Mock).mockReturnValueOnce({ user: { demo: true } });
+    renderWith({});
+    expect(screen.getByLabelText("Course Visibility")).toBeDisabled();
+    expect(screen.getByText("Demo accounts cannot change who can see the demo courses.")).toBeInTheDocument();
   });
 });

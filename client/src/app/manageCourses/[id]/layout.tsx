@@ -10,10 +10,11 @@ import {
 import Button from "@/components/Buttons/Button";
 import CourseShell from "@/components/layouts/CourseShell";
 import { usePathname, useRouter } from "next/navigation";
-import api from "@/utils/axiosInstance"; // Import your axios instance
-import toast from "react-hot-toast"; // You might want to use toast for success messages
-import handleAxiosError from "@/utils/handleAxiosError"; // Import your error handling utility
+import api from "@/utils/axiosInstance";
+import toast from "react-hot-toast";
+import handleAxiosError from "@/utils/handleAxiosError";
 import { manageRedirect } from "@/utils/courseRole";
+import { useAuth } from "@/context/AuthContext";
 
 type CourseStatus = "Published" | "Draft" | "Archived";
 
@@ -72,34 +73,43 @@ const CourseInstructorViewContent = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const router = useRouter();
-
   const { course, role } = useCourseContext();
   // The tab comes from the URL (/manageCourses/:id/:tab), so a refresh keeps the right tab active;
   // a quiz opens from its module
   const tab = usePathname().split("/")[3];
   const selected = tab === "quizzes" ? "modules" : tab;
-  const courseId = course?._id; // Extract the course ID from the course object
+
+  return (
+    <CourseShell
+      title={course?.title}
+      actions={role === "instructor" && course && <StatusControls courseId={course._id} status={course.status} />}
+      nav={<CourseNav selected={selected} />}
+    >
+      {children}
+    </CourseShell>
+  );
+};
+
+// The statuses a course can move to from each one: [target, label, label while saving].
+const MOVES: Record<CourseStatus, [CourseStatus, string, string][]> = {
+  Published: [
+    ["Draft", "Set to Draft", "Setting to Draft..."],
+    ["Archived", "Set to Archived", "Archiving..."],
+  ],
+  Draft: [["Published", "Publish Course", "Publishing..."]],
+  Archived: [["Draft", "Set to Draft", "Setting to Draft..."]],
+};
+
+// The instructor's status buttons, beside the course title. Demo accounts share the demo courses,
+// so the server refuses them a status change and the buttons are disabled with the reason.
+const StatusControls = ({ courseId, status }: { courseId: string; status: CourseStatus }) => {
+  const router = useRouter();
+  const demo = useAuth().user?.demo === true;
   // The status being requested, so only the clicked button shows progress
   const [pendingStatus, setPendingStatus] = useState<CourseStatus | null>(null);
-  const statusUpdateLoading = pendingStatus !== null;
-
-  const handleSetToDraft = async () => {
-    await updateCourseStatus("Draft");
-  };
-
-  const handleSetToArchived = async () => {
-    await updateCourseStatus("Archived");
-  };
-
-  const handlePublishCourse = async () => {
-    await updateCourseStatus("Published");
-  };
 
   // A failure is reported by the toast only, so nothing stale stays on the other tabs
   const updateCourseStatus = async (newStatus: CourseStatus) => {
-    // The status buttons render only once the course is loaded.
-    if (!courseId) return;
     setPendingStatus(newStatus);
     try {
       await api.put(`/courses/status/${courseId}`, { status: newStatus });
@@ -113,47 +123,20 @@ const CourseInstructorViewContent = ({
   };
 
   return (
-    <>
-      <CourseShell title={course?.title} nav={<CourseNav selected={selected} />}>
-        {children}
-      </CourseShell>
-
-      {role !== "instructor" ? null : course?.status === "Archived" || course?.status === "Draft" ? (
-        <Button
-          className="fixed bottom-4 right-4"
-          text={
-            statusUpdateLoading
-              ? course?.status === "Archived"
-                ? "Setting to Draft..."
-                : "Publishing..."
-              : course?.status === "Archived"
-              ? "Set to Draft"
-              : "Publish Course"
-          }
-          appearance={"normal"}
-          onClick={
-            course?.status === "Archived"
-              ? handleSetToDraft
-              : handlePublishCourse
-          }
-          disabled={statusUpdateLoading}
-        />
-      ) : course?.status === "Published" ? (
-        <div className="fixed bottom-4 right-4 flex gap-2 z-50">
+    <div className="flex flex-col gap-2 items-start sm:items-end">
+      <div className="flex flex-wrap gap-3">
+        {MOVES[status].map(([next, label, saving]) => (
           <Button
-            text={pendingStatus === "Draft" ? "Setting to Draft..." : "Set to Draft"}
-            appearance={"normal"}
-            onClick={handleSetToDraft}
-            disabled={statusUpdateLoading}
+            key={next}
+            text={pendingStatus === next ? saving : label}
+            appearance={next === "Published" ? "normal" : "hollow"}
+            className="whitespace-nowrap"
+            onClick={() => updateCourseStatus(next)}
+            disabled={demo || pendingStatus !== null}
           />
-          <Button
-            text={pendingStatus === "Archived" ? "Archiving..." : "Set to Archived"}
-            appearance={"normal"}
-            onClick={handleSetToArchived}
-            disabled={statusUpdateLoading}
-          />
-        </div>
-      ) : null}
-    </>
+        ))}
+      </div>
+      {demo && <p className="label-sm">The demo course stays published for every visitor.</p>}
+    </div>
   );
 };

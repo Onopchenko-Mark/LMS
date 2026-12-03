@@ -4,4 +4,5 @@ export type User = {
   about: string;
   _id: string;
   profilePicture?: string | null;
+  demo?: boolean; // the signed-in user only: a shared demo account
 };
