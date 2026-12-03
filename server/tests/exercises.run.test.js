@@ -1,7 +1,8 @@
 // Code runner: POST .../exercises/:exerciseId/run sends the program to Piston
 // (a local stub here) with the hidden tests added server-side, maps its answer to a small
 // result (only the verdict for students), answers 503 when Piston is missing, failing or busy
-// and 429 past 10 runs a minute or one run in flight per user.
+// and 429 past 10 runs a minute, 200 a day or one run in flight per user. Only demo accounts,
+// Google accounts and accounts at least a day old may run code (403 for newer ones).
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -10,9 +11,13 @@ import { createServer } from "http";
 import { server } from "./setup.js";
 import { CourseModel } from "../models/courseSchemas/courseSchema.js";
 import { ExerciseModel } from "../models/courseSchemas/exerciseSchema.js";
+import { UserModel } from "../models/userSchema.js";
+import { RUN_MIN_ACCOUNT_AGE_MS } from "../src/features/exercises/exercises.controller.js";
+import { RUNS_PER_DAY } from "../src/features/exercises/exercises.routes.js";
 import { withRunSlot } from "../src/features/exercises/runner.service.js";
 
 const users = {};
+const signedUpAgo = (who, ms) => UserModel.updateOne({ username: `run_${who}` }, { register_date: new Date(Date.now() - ms) });
 let path, sent, reply, calls;
 const piston = createServer(async (req, res) => {
   let data = "";
@@ -47,12 +52,14 @@ const run = async (who, body, status = 200) => {
 
 describe("exercise runs", () => {
   before(async () => {
-    for (const who of ["instructor", "ta", "student", "outsider", "spammer", "pupil", "p1", "p2", "p3"]) {
+    const fresh = ["newbie", "demo", "googler", "daily"];
+    for (const who of ["instructor", "ta", "student", "outsider", "spammer", "pupil", "p1", "p2", "p3", ...fresh]) {
       users[who] = request.agent(server);
       await users[who].post("/api/signup").send({ username: `run_${who}`, email: `run_${who}@test.com`, password: "pw123456" });
+      if (!fresh.includes(who)) await signedUpAgo(who, RUN_MIN_ACCOUNT_AGE_MS);
     }
     const course = (await users.instructor.post("/api/courses").send({ title: "run_course", visibility: "Public", status: "Published" })).body;
-    for (const who of ["student", "spammer", "pupil", "p1", "p2", "p3"]) expect((await users[who].post(`/api/courses/${course._id}/join`)).status).to.equal(200);
+    for (const who of ["student", "spammer", "pupil", "p1", "p2", "p3", "newbie", "demo", "googler", "daily"]) expect((await users[who].post(`/api/courses/${course._id}/join`)).status).to.equal(200);
     const ta = (await users.ta.get("/api/session")).body.user._id;
     await CourseModel.updateOne({ _id: course._id }, { tas: [ta] });
     const exercise = await ExerciseModel.create({ title: "run_ex", course: course._id, language: "python", starterCode: "# starter", testingCode: "# tests" });
@@ -155,6 +162,48 @@ describe("exercise runs", () => {
     for (let i = 0; i < 10; i++) await run("spammer", { code: "x" });
     expect((await run("spammer", { code: "x" }, 429)).message).to.equal("Too many runs, try again in a minute");
     await run("student", { code: "x" });
+  });
+
+  it("a new email account cannot run code until it is a day old", async () => {
+    await signedUpAgo("newbie", RUN_MIN_ACCOUNT_AGE_MS - 5 * 3600000 + 60000);
+    const keys = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
+    const saved = keys.map((key) => process.env[key]);
+    const refusal = async (google) => {
+      for (const key of keys) process.env[key] = google ? "x" : "";
+      return (await run("newbie", { code: "x" }, 403)).message;
+    };
+    try {
+      const wait = "New accounts can run code 24 hours after sign-up: try again in about 5 hours.";
+      expect([await refusal(false), await refusal(true)]).to.deep.equal([wait, `${wait} Continue with Google to run code now.`]);
+    } finally {
+      keys.forEach((key, i) => (saved[i] === undefined ? delete process.env[key] : (process.env[key] = saved[i])));
+    }
+    expect(calls).to.equal(0);
+    await signedUpAgo("newbie", RUN_MIN_ACCOUNT_AGE_MS);
+    await run("newbie", { code: "x" });
+  });
+
+  it("demo and Google accounts can run code straight after sign-up", async () => {
+    for (const who of ["demo", "googler"]) await run(who, { code: "x" }, 403);
+    await UserModel.updateOne({ username: "run_demo" }, { demo: true });
+    await UserModel.updateOne({ username: "run_googler" }, { googleId: "g-run" }); // set only after a verified Google sign-in
+    for (const who of ["demo", "googler"]) await run(who, { code: "x" });
+  });
+
+  it(`allows ${RUNS_PER_DAY} runs a day per user`, async function () {
+    this.timeout(120000);
+    // Each run a minute later, so only the daily limit can refuse one.
+    const realNow = Date.now;
+    let offset = 0;
+    Date.now = () => realNow() + offset;
+    try {
+      await signedUpAgo("daily", RUN_MIN_ACCOUNT_AGE_MS);
+      for (let i = 0; i < RUNS_PER_DAY; i++, offset += 61000) await run("daily", { code: "x" });
+      expect((await run("daily", { code: "x" }, 429)).message).to.equal(`You have used your ${RUNS_PER_DAY} runs for today, try again tomorrow`);
+      await run("student", { code: "x" });
+    } finally {
+      Date.now = realNow;
+    }
   });
 
   // All test requests come from 127.0.0.1, so these exercise the per-user and per-address caps.
