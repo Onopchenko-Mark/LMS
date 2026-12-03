@@ -110,7 +110,7 @@ const CourseModule: React.FC<ModuleProps> = ({ index, module, moveUp, moveDown }
         {/* TOP SECTION */}
         <div className="w-full h-fit flex flex-wrap justify-between gap-4 px-4 sm:px-8 py-4 rounded-t-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium inner-shadow-md">
           {/* TITLE */}
-          <div className="flex gap-4 sm:gap-8 flex-1 min-w-0 justify-start items-center break-words">
+          <div className="flex gap-4 sm:gap-8 flex-1 basis-56 min-w-0 justify-start items-center break-words">
             <h3>{index}</h3>
             {editMode ? (
               <div className="relative w-full h-fit flex items-center">

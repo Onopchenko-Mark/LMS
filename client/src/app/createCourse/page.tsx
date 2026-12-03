@@ -188,7 +188,7 @@ const CreateCoursePage = () => {
               placeholder="Prerequisite Name"
               className="w-full"
               description={
-                "Please add all the prerequisites that are required to take this course, i.e. 'JavaScript', 'React', 'Node.js'"
+                "Please add all the prerequisites that are required to take this course, e.g. 'JavaScript', 'React', 'Node.js'"
               }
               value={prerequisite}
               maxLength={30}
