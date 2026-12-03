@@ -4,8 +4,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { API_URL } from "../env";
 
 const COURSE = "Intro to Programming (Demo)";
-// The dashboard's course link starts with the title; a deadline card names the course mid-text
-const courseLink = (page: Page) => page.getByRole("link", { name: /^Intro to Programming \(Demo\)/ });
+// The dashboard's course link holds the exact title; a deadline card names the course mid-text.
+// Exact, so a course a visitor makes with the shared instructor ("... (Demo) 2") never matches
+const courseLink = (page: Page) => page.getByRole("link").filter({ has: page.getByText(COURSE, { exact: true }) });
 
 // The "Try the demo" buttons on /login exist only in a frontend built with NEXT_PUBLIC_DEMO=true
 async function signInAsDemo(page: Page, role: "Student" | "Instructor") {
