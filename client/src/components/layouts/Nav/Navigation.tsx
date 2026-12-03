@@ -8,19 +8,21 @@ import { useAuth } from "@/context/AuthContext";
 import { isPrivatePath } from "@/constants/paths";
 import ProfileModal from "./ProfileModal";
 
-// The site pages. `also` is a route outside the page's own URL that belongs to the same section.
+// The site pages. `also` is a route outside the page's own URL that belongs to the same section;
+// `short` is the label below lg, so the pages fit across a phone and beside the profile on a tablet.
 const PAGES = [
   { label: "Dashboard", url: "/dashboard" },
-  { label: "My Enrollments", url: "/currentCourses" },
+  { label: "My Enrollments", short: "Enrolled", url: "/currentCourses" },
   { label: "My Courses", url: "/manageCourses", also: "/createCourse" },
-  { label: "Explore Courses", url: "/exploreCourses" },
+  { label: "Explore Courses", short: "Explore", url: "/exploreCourses" },
 ];
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lms-purple-500";
 
 // The bar across the top of every page: the wordmark, the site pages and the profile.
-// On small screens the pages move to a second row that scrolls sideways.
+// On small screens the pages move to a second row with shorter labels (it scrolls sideways only
+// on the narrowest phones).
 // Its height is mirrored by --nav-h in globals.css (data-nav-pages marks the second row).
 const Navigation = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -52,22 +54,29 @@ const Navigation = () => {
             <nav
               aria-label="Main"
               data-nav-pages
-              className="no-scrollbar order-last -mx-3 flex w-[calc(100%+1.5rem)] overflow-x-auto md:order-none md:mx-0 md:w-auto md:self-stretch"
+              className="no-scrollbar order-last -mx-2 flex w-[calc(100%+1rem)] overflow-x-auto md:order-none md:mx-0 md:w-auto md:self-stretch"
             >
-              {PAGES.map(({ label, url, also }) => {
+              {PAGES.map(({ label, short, url, also }) => {
                 const active = [url, also].some((p) => p && (pathname === p || pathname.startsWith(`${p}/`)));
                 return (
                   <Link
                     key={url}
                     href={url}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium transition-colors md:h-full ${focusRing} focus-visible:-outline-offset-2 ${
+                    className={`relative flex h-11 shrink-0 items-center whitespace-nowrap px-2 text-sm font-medium transition-colors md:h-full md:px-3 ${focusRing} focus-visible:-outline-offset-2 ${
                       active
-                        ? "text-lms-black-600 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-lms-purple-500"
+                        ? "text-lms-black-600 after:absolute after:inset-x-2 after:bottom-0 md:after:inset-x-3 after:h-0.5 after:rounded-full after:bg-lms-purple-500"
                         : "text-lms-black-200 hover:text-lms-black-600"
                     }`}
                   >
-                    {label}
+                    {short ? (
+                      <>
+                        <span className="lg:hidden">{short}</span>
+                        <span className="max-lg:hidden">{label}</span>
+                      </>
+                    ) : (
+                      label
+                    )}
                   </Link>
                 );
               })}
