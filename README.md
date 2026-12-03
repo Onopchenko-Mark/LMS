@@ -103,7 +103,7 @@ cd server && npm run test:security   # access-control and hardening regression s
 cd server && npm run test:runner     # real runs; needs a Piston at PISTON_URL with the runtimes installed
 cd client && npm run lint && npm run typecheck && npm test
 ```
-CI (`.github/workflows/ci.yml`) runs all of these (the runner tests against a Piston container), the client production build and the Docker image builds on every pull request, and again on every push to `main` as the first step of a release.
+CI (`.github/workflows/ci.yml`) runs all of these (the runner tests against a Piston container), `npm audit --omit=dev --audit-level=high` for the server and client (a new high advisory in a production dependency blocks releases until it is fixed), the client production build and the Docker image builds on every pull request, and again on every push to `main` as the first step of a release. Dependabot (`.github/dependabot.yml`) proposes npm, Docker base image and action updates weekly.
 
 #### Smoke tests
 `e2e/` holds read-only Playwright smoke tests for a running deployment: the API health check, the landing page, and signing in to the demo student (dashboard, course) and instructor (gradebook). They never change data, so they are safe against production; the demo tests are skipped when `/login` has no demo buttons (`NEXT_PUBLIC_DEMO=false`). Against a local stack built with `NEXT_PUBLIC_DEMO=true` and seeded with `npm run demo:seed`:
