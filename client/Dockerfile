@@ -12,6 +12,9 @@ ARG NEXT_PUBLIC_SERVER_URL
 ARG NEXT_PUBLIC_SOCKET_URL
 # "true" shows the demo sign-in buttons on the login page
 ARG NEXT_PUBLIC_DEMO
+# Optional: the site's own URL for link previews and the sitemap (default: the API's URL
+# without "api.", see src/utils/siteUrl.ts)
+ARG NEXT_PUBLIC_SITE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
