@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Deadline, DeadlineStatus, ToGrade } from "@/schema/deadline.types";
 import relativeDue, { activityDueLabel } from "@/utils/relativeDue";
+import { needsQuizTag } from "@/utils/gradebook";
 import EmptyState, { Art } from "@/components/EmptyState";
 
 type Chip = [string, string]; // label, colors
@@ -61,7 +62,7 @@ const DeadlineList = ({ deadlines, showCourse = false, ...props }: ListProps & {
     {...props}
     items={deadlines}
     card={(d) => (
-      <Card key={d._id} href={d.url} title={d.title} quiz={d.kind === "quiz"} course={showCourse ? d.course.title : undefined}
+      <Card key={d._id} href={d.url} title={d.title} quiz={needsQuizTag(d)} course={showCourse ? d.course.title : undefined}
         due={relativeDue(d.dueDate)} chips={d.role === "student" ? [CHIPS[d.status]] : []} />
     )}
   />

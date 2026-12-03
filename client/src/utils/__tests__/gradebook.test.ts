@@ -1,4 +1,4 @@
-import { formatMark, formatPercent, formatPoints, statusLabel, unallocatedWeight } from "../gradebook";
+import { formatMark, formatPercent, formatPoints, needsQuizTag, statusLabel, unallocatedWeight } from "../gradebook";
 
 describe("statusLabel", () => {
   it.each([
@@ -33,5 +33,15 @@ describe("unallocatedWeight", () => {
 describe("formatMark", () => {
   it("shows a mark out of a total without float noise", () => {
     expect([formatMark(0.1 + 0.2, 0.30000000000000004), formatMark(2, 5), formatMark(2.5, 10)]).toEqual(["0.3 / 0.3", "2 / 5", "2.5 / 10"]);
+  });
+});
+
+describe("needsQuizTag", () => {
+  it("tags a quiz only when its title does not already say quiz", () => {
+    expect(needsQuizTag({ kind: "quiz", title: "Loops" })).toBe(true);
+    expect(needsQuizTag({ kind: "quiz", title: "Quiz 1: Python basics" })).toBe(false);
+    expect(needsQuizTag({ kind: "quiz", title: "Pop quiz" })).toBe(false);
+    expect(needsQuizTag({ kind: "quiz", title: "Quizzes and loops" })).toBe(true);
+    expect(needsQuizTag({ kind: "assignment", title: "Loops" })).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
 import type { GradedItem, MyGrades } from "@/schema/gradebook.types";
 import api from "@/utils/axiosInstance";
-import { formatMark, formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import { formatMark, formatPercent, formatPoints, needsQuizTag, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
@@ -82,7 +82,7 @@ const MyGradesPage = () => {
             cell: (item) => (
               <Link href={href(item)} className="text-lms-purple-600 hover:underline">
                 {item.title}
-                {item.kind === "quiz" && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
+                {needsQuizTag(item) && <span className="label-sm text-lms-purple-500"> (quiz)</span>}
               </Link>
             ),
           },
@@ -96,7 +96,7 @@ const MyGradesPage = () => {
               </span>
             ),
           },
-          { header: "Mark", cell: (item) => (item.mark === null ? "-" : formatMark(item.mark, item.total)) },
+          { header: "Mark", className: "whitespace-nowrap", cell: (item) => (item.mark === null ? "-" : formatMark(item.mark, item.total)) },
           {
             header: "Feedback",
             cell: (item) =>

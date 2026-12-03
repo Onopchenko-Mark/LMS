@@ -7,6 +7,9 @@ const STUDENT: Record<CellStatus, string> = { graded: "Graded", submitted: "Subm
 // Staff read "submitted" as work to grade; a student reads it as handed in (marks not released yet).
 export const statusLabel = (status: CellStatus, staff = false) => (staff ? STAFF : STUDENT)[status];
 
+// Whether a quiz needs a "quiz" tag beside its title: not when the title already says so ("Quiz 1: ...").
+export const needsQuizTag = ({ kind, title }: { kind: string; title: string }) => kind === "quiz" && !/\bquiz\b/i.test(title);
+
 // "67.1%", or "-" when nothing counts yet.
 export const formatPercent = (value: number | null) => (value === null ? "-" : `${value.toFixed(1)}%`);
 export const formatPoints = (value: number) => `${value.toFixed(1)} / 100`;
