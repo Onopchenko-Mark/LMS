@@ -45,13 +45,17 @@
     "chai": "^5.2.0",
     "chai-http": "^5.1.1",
     "cross-env": "^7.0.3",
-    "mocha": "^11.1.0",
+    "mocha": "^12.0.3",
     "nodemon": "^3.1.9",
     "socket.io-client": "^4.8.1"
   },
   "overrides": {
     "engine.io-client": {
       "ws": "^8.23.1"
+    },
+    "mocha": {
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.10"
     }
   }
 }
