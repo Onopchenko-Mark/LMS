@@ -3,7 +3,7 @@
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import "quill/dist/quill.snow.css";
 import Quill, { Range as QuillRange } from "quill";
@@ -15,9 +15,16 @@ import { documentBackUrl } from "@/utils/courseRole";
 import { deltaBytes, imageRejection, MAX_DOCUMENT_BYTES, TOO_LARGE_FOR_IMAGE } from "@/utils/documentLimits";
 import { EDITOR_FORMATS } from "@/utils/editorFormats";
 import { OtClient } from "@/utils/otClient";
+import cursorPosition from "@/utils/editorCursor";
+import { createTitleSender } from "@/utils/titleSender";
+import userColor from "@/utils/userColor";
 
 // Longest wait, when leaving, for edits the server has not acknowledged yet before disconnecting.
 const LEAVE_TIMEOUT = 2000;
+// A title send not acknowledged by then (e.g. the socket is not in the document) frees the next one.
+const TITLE_ACK_TIMEOUT = 5000;
+// Matches the server's limit on update-title (documents.socket.js).
+const TITLE_MAX = 200;
 const serverUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
 
 // QUILL Editor Toolbar Options //
@@ -32,22 +39,6 @@ const EDITOR_TOOLBAR_OPTIONS = [
   ["link", "image", "blockquote"],
   ["clean"],
 ];
-
-// Function to generate a color based on the username
-function createColorForUser(username: string): string {
-  const colorPalette = [
-    "#007bff", // (Blue)
-    "#28a745", // (Green)
-    "#dc3545", // (Red)
-    "#ffc107", // (Yellow)
-    "#17a2b8", // (Cyan/Teal)
-    "#fd7e14", // (Orange)
-  ];
-  const userHash = username
-    .split("")
-    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return colorPalette[userHash % colorPalette.length];
-}
 
 function debounce<T extends (...args: unknown[]) => void>(
   fn: T,
@@ -99,7 +90,7 @@ const TextEditorPage = () => {
   // Debounced resize handler
   const debouncedResizeHandler = useRef(debounce(forceCursorReRender, 200));
   const [currentUserCursorIndex, setCurrentUserCursorIndex] =
-    useState<number>(0);
+    useState<number | null>(null);
   // Add event listener for window resize
   useEffect(() => {
     const resizeHandler = debouncedResizeHandler.current;
@@ -228,14 +219,15 @@ const TextEditorPage = () => {
       const send = (version: number, change: Delta) => {
         if (admitted) socketConnection.emit("send-changes", { version, ops: change.ops }, (v: number) => ot?.ack(v));
       };
-      const emitCursorUpdate = (index: number) => {
+      const emitCursorUpdate = (index: number | null) => {
         if (admitted) socketConnection.emit("update-cursor", index, docId);
       };
 
+      // A null range means the editor lost focus: clear this user's caret for the others.
       quill.on("selection-change", (range: QuillRange | null) => {
-        const index = range?.index ?? 0;
-        setCurrentUserCursorIndex(index); // Update your own cursor index
-        emitCursorUpdate(index); // Still emit for others
+        const index = range ? range.index : null;
+        setCurrentUserCursorIndex(index);
+        emitCursorUpdate(index);
       });
 
       // Each edit goes to the server right away; the server keeps and stores the document.
@@ -264,7 +256,7 @@ const TextEditorPage = () => {
             (c: { userId: string; username: string; cursorIndex: number }) => ({
               ...c,
 
-              color: createColorForUser(c.username),
+              color: userColor(c.username),
             })
           )
         );
@@ -300,7 +292,9 @@ const TextEditorPage = () => {
         setEditable(true);
         setTitle(document.title);
         setRole(document.role);
-        emitCursorUpdate(quill.getSelection()?.index ?? 0);
+        // Report a cursor only if the editor already has a selection; otherwise others see none
+        const initialRange = quill.getSelection();
+        if (initialRange) emitCursorUpdate(initialRange.index);
       });
 
       // Read-only until the server admits the next connection.
@@ -334,11 +328,19 @@ const TextEditorPage = () => {
     };
   }, [socketConnection, docId, userId]);
 
-  // Title change handler
+  // One title send in flight at a time, latest value wins, so the stored title ends as typed
+  const sendTitle = useMemo(
+    () =>
+      socketConnection &&
+      createTitleSender((value, settled) =>
+        socketConnection.timeout(TITLE_ACK_TIMEOUT).emit("update-title", value, () => settled())
+      ),
+    [socketConnection]
+  );
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newTitle = event.target.value;
+    const newTitle = event.target.value.slice(0, TITLE_MAX);
     setTitle(newTitle);
-    if (editable) socketConnection?.emit("update-title", newTitle);
+    if (editable) sendTitle?.(newTitle);
   };
   // Reflect title changes in real time
   useEffect(() => {
@@ -372,7 +374,7 @@ const TextEditorPage = () => {
     if (!socketConnection || !userId) return;
 
     const handler = (users: Array<{ userId: string; username: string }>) => {
-      // Filter out current user and ensure unique entries
+      // The server lists each user once; hide the current user.
       const filtered = users.filter((u) => u.userId !== userId);
       setActiveUsers(filtered);
     };
@@ -391,9 +393,9 @@ const TextEditorPage = () => {
     const quill = quillInstanceRef.current;
     const cursorsLayer = cursorsLayerRef.current;
 
-    // Get positions relative to the editor container
-    const editorRect = quill.container.getBoundingClientRect();
-    const contentRect = quill.root.getBoundingClientRect();
+    // Measured on every draw: the toolbar above the container changes height when it wraps
+    const containerRect = quill.container.getBoundingClientRect();
+    const layerRect = cursorsLayer.getBoundingClientRect();
 
     // Clear previous cursors
     cursorsLayer.innerHTML = "";
@@ -403,9 +405,8 @@ const TextEditorPage = () => {
         const bounds = quill.getBounds(cursorIndex);
         if (!bounds) return;
 
-        // Calculate final position with scroll offset
-        const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
-        const finalLeft = bounds.left - 1;
+        // Shift by the container's offset inside the cursors layer
+        const { top: finalTop, left: finalLeft } = cursorPosition(bounds, containerRect, layerRect);
 
         // Create cursor element
         const cursorEl = document.createElement("div");
@@ -443,18 +444,6 @@ const TextEditorPage = () => {
     });
   }, [userCursors]);
 
-  // For Resizing issues
-  useEffect(() => {
-    const handler = debouncedResizeHandler.current; // Store current ref value
-
-    if (handler) {
-      window.addEventListener("resize", handler);
-      return () => {
-        window.removeEventListener("resize", handler);
-      };
-    }
-  }, []); // No dependencies needed since ref doesn't trigger re-renders
-
   // To render the current users cursor
   useEffect(() => {
     if (
@@ -467,8 +456,8 @@ const TextEditorPage = () => {
 
     const quill = quillInstanceRef.current;
     const cursorsLayer = cursorsLayerRef.current;
-    const editorRect = quill.container.getBoundingClientRect();
-    const contentRect = quill.root.getBoundingClientRect();
+    const containerRect = quill.container.getBoundingClientRect();
+    const layerRect = cursorsLayer.getBoundingClientRect();
 
     // Remove any previous current user cursor
     const previousCurrentUserCursor = cursorsLayer.querySelector(
@@ -486,8 +475,7 @@ const TextEditorPage = () => {
         const bounds = quill.getBounds(selection.index);
 
         if (bounds) {
-          const finalTop = bounds.top + (contentRect.top - editorRect.top) + 25;
-          const finalLeft = bounds.left - 1;
+          const { top: finalTop, left: finalLeft } = cursorPosition(bounds, containerRect, layerRect);
           const yourColor = "#800080"; // You can choose a specific color
           const cursorEl = document.createElement("div");
 
@@ -572,6 +560,10 @@ const TextEditorPage = () => {
             value={title}
             onChange={handleTitleChange}
             disabled={!editable}
+            maxLength={TITLE_MAX}
+            placeholder="Untitled document"
+            aria-label="Document title"
+            title={title || undefined}
             className="docTitle"
           />{" "}
           <div className="activeUsers">
@@ -580,7 +572,7 @@ const TextEditorPage = () => {
               {activeUsers?.map((user) => (
                 <li
                   key={user.userId}
-                  style={{ color: createColorForUser(user.username) }}
+                  style={{ color: userColor(user.username) }}
                 >
                   {user.username}
                 </li>

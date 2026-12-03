@@ -25,7 +25,8 @@ const deltaOp = z.union([
 ]);
 // A change to the server copy as it was at `version`.
 const change = z.object({ version: z.number().int().nonnegative(), ops: z.array(deltaOp) });
-const cursorIndex = z.number().int().nonnegative();
+// null clears the cursor (editor blurred); presence.cursors leaves it out
+const cursorIndex = z.number().int().nonnegative().nullable();
 const jsonBytes = (delta) => Buffer.byteLength(JSON.stringify(delta.ops));
 // Refuses a change that takes the document over the size cap, or grows it while storage is nearly full.
 function refuse(next, current) {
@@ -157,10 +158,16 @@ export function attachSockets(io, session) {
       if (typeof ack === "function") ack();
     }));
 
-    socket.on("update-title", inDoc(async (docId, value) => {
-      const title = z.string().max(200).parse(value);
-      await DocumentModel.updateOne({ _id: docId }, { title });
-      io.to(docId).emit("document-title-updated", title);
+    // Sent to the other sockets only: the sender already shows what it typed. The optional ack
+    // fires once the title is handled (stored or rejected), so a client can send its next one.
+    socket.on("update-title", inDoc(async (docId, value, ack) => {
+      try {
+        const title = z.string().max(200).parse(value);
+        await DocumentModel.updateOne({ _id: docId }, { title });
+        socket.broadcast.to(docId).emit("document-title-updated", title);
+      } finally {
+        if (typeof ack === "function") ack();
+      }
     }));
 
     socket.on("disconnect", leave);

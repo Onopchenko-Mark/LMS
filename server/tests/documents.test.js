@@ -17,6 +17,7 @@ import { createApp } from "../src/app.js";
 import { attachSockets, SOCKET_OPTIONS } from "../src/features/documents/documents.socket.js";
 import { google } from "../src/features/auth/google.service.js";
 import { limits, resetStorageCache, storageFull } from "../src/lib/quotas.js";
+import * as presence from "../src/features/documents/presence.js";
 import { DocumentModel } from "../models/documentSchema.js";
 import { session } from "./setup.js";
 
@@ -111,8 +112,12 @@ describe("document sockets", () => {
     b.emit("send-changes", { version, ops: [{ insert: "hi" }] });
     expect((await first(a, "receive-changes"))[1]).to.deep.equal({ version: version + 1, ops: [{ insert: "hi" }] });
     await b.timeout(4000).emitWithAck("save-document", null);
-    b.emit("update-title", "doc_title");
-    await first(a, "document-title-updated");
+    let echoed = false;
+    b.on("document-title-updated", () => { echoed = true; });
+    const relayed = first(a, "document-title-updated");
+    await b.timeout(4000).emitWithAck("update-title", "doc_title");
+    expect((await relayed)[1]).to.equal("doc_title");
+    expect(echoed, "sender got its own title back").to.equal(false);
     expect(await DocumentModel.findById(f.courseId, "-_id title data").lean()).to.deep.equal({ title: "doc_title", data: { ops: [{ insert: "hi\n" }] } });
     b.close();
     expect((await first(a, "active-users"))[1].map((u) => u.username)).to.deep.equal(["doc_instructor"]);
@@ -171,10 +176,11 @@ describe("document sockets", () => {
     const renamed = usersUntil(watcher, (names) => names.includes("doc_renamed"));
     expect((await renamer.agent.patch("/api/users/me").send({ name: "doc_renamed" })).status).to.equal(200);
     expect(await renamed).to.not.include("doc_renamer");
-    const joined = usersUntil(watcher, (names) => names.filter((n) => n === "doc_renamed").length === 2);
+    // One entry per user: the stale session's join must not bring the old name back.
+    const joined = first(watcher, "active-users");
     const [c, [ev]] = await openDoc(stale);
     expect(ev).to.equal("load-document");
-    expect(await joined).to.not.include("doc_renamer");
+    expect((await joined)[1].map((u) => u.username)).to.include("doc_renamed").and.not.include("doc_renamer");
     c.emit("request-user-info");
     expect((await first(c, "user-info"))[1].username).to.equal("doc_renamed");
   });
@@ -354,6 +360,65 @@ describe("document sockets", () => {
     expect(err).to.be.instanceOf(Error);
     s.emit("get-document", id);
     expect((await first(s, "load-document"))[1].data).to.deep.equal({ ops: [{ insert: "\n" }] });
+  });
+
+  it("a title of 200 characters is stored; a longer one is refused but still acknowledged", async () => {
+    const [s] = await openDoc(f.student.cookie);
+    const stored = async () => (await DocumentModel.findById(f.courseId, "title").lean()).title;
+    await s.timeout(4000).emitWithAck("update-title", "t".repeat(200));
+    expect(await stored()).to.equal("t".repeat(200));
+    const error = first(s, "document-error", "document-title-updated");
+    await s.timeout(4000).emitWithAck("update-title", "t".repeat(201));
+    expect(await error).to.deep.equal(["document-error", "Invalid request"]);
+    expect(await stored()).to.equal("t".repeat(200));
+  });
+
+  it("a null cursor clears the caret; invalid cursors are rejected", async () => {
+    const [a] = await openDoc(f.instructor.cookie);
+    const [b] = await openDoc(f.student.cookie);
+    b.emit("update-cursor", 3, f.courseId);
+    expect((await first(a, "receive-cursors"))[1].map((c) => c.username)).to.deep.equal(["doc_student"]);
+    b.emit("update-cursor", null, f.courseId);
+    expect((await first(a, "receive-cursors"))[1]).to.deep.equal([]);
+    for (const bad of [-1, "2", 1.5]) {
+      b.emit("update-cursor", bad, f.courseId);
+      expect((await first(b, "document-error"))[1], String(bad)).to.equal("Invalid request");
+    }
+  });
+
+  it("presence.users lists each user once, latest username, first-joined order", () => {
+    presence.join("p1", "s1", { userId: "u1", username: "A" });
+    presence.join("p1", "s2", { userId: "u2", username: "B" });
+    presence.join("p1", "s3", { userId: "u1", username: "A2" });
+    expect(presence.users("p1")).to.deep.equal([{ userId: "u1", username: "A2" }, { userId: "u2", username: "B" }]);
+    presence.leave("p1", "s3");
+    expect(presence.users("p1").map((u) => u.userId)).to.deep.equal(["u1", "u2"]);
+    presence.leave("p1", "s1");
+    presence.leave("p1", "s2");
+    expect(presence.users("p1")).to.deep.equal([]);
+  });
+
+  it("presence lists a user once however many tabs they have open", async () => {
+    const times = (list, name) => list.filter((u) => u.username === name).length;
+    const watcher = open(f.student.cookie);
+    let next = first(watcher, "active-users");
+    watcher.emit("get-document", f.courseId);
+    await next;
+    next = first(watcher, "active-users");
+    const tab1 = open(f.instructor.cookie);
+    tab1.emit("get-document", f.courseId);
+    await next;
+    next = first(watcher, "active-users");
+    const tab2 = open(f.instructor.cookie);
+    tab2.emit("get-document", f.courseId);
+    const users = (await next)[1];
+    expect(times(users, "doc_instructor")).to.equal(1);
+    expect(times(users, "doc_student")).to.equal(1);
+    next = first(watcher, "active-users");
+    tab2.close();
+    expect(times((await next)[1], "doc_instructor")).to.equal(1);
+    tab1.close();
+    watcher.close();
   });
 
   it("signout disconnects that session's sockets only", async () => {

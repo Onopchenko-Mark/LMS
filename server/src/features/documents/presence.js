@@ -30,7 +30,10 @@ export function rename(userId, username) {
   return [...changed];
 }
 
-export const users = (docId) => entries(docId).map(({ userId, username }) => ({ userId, username }));
+// One entry per user, however many sockets (tabs, devices) they have in the document.
+export const users = (docId) => [
+  ...new Map(entries(docId).map(({ userId, username }) => [userId, { userId, username }])).values(),
+];
 export const cursors = (docId) => entries(docId).filter((e) => e.cursorIndex !== null);
 
 // Moves the other users' cursors behind an edit by the length the edit (Quill delta ops) adds.

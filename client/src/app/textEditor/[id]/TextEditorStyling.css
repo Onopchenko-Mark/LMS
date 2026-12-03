@@ -20,9 +20,9 @@ body {
   width: min(8.5in, 100%);
   min-height: 11in;
   border-radius: 8px;
-  box-shadow: 0 0 5px, 0 rgba(0, 0, 0, 1);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
   background-color: white;
-  padding: 0.5in;
+  padding: clamp(1rem, 6vw, 0.5in);
   margin: 1rem auto;
 }
 
@@ -41,7 +41,8 @@ body {
   background-color: #f3f3f3;
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* Above .cursors-layer (z-index 2) so carets scroll under the pinned toolbar */
+  z-index: 3;
 }
 
 .ql-toolbar.ql-snow .ql-formats {
@@ -75,7 +76,10 @@ body {
   border-radius: 4px;
   text-align: center;
   text-overflow: ellipsis; /* overflow text will ... */
-  width: fit-content;
+  /* Grow into the header's free space; an input's own width is fixed at ~20 chars */
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 40rem;
 }
 
 .docTitle:focus {
@@ -83,19 +87,6 @@ body {
 }
 
 /* Styling for the Active Document Editors*/
-.cursorsLayer {
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.cursorIndicator {
-  z-index: 10;
-}
-
 .activeUsers {
   display: flex;
   flex-direction: column;
@@ -129,12 +120,13 @@ body {
 
 .editor {
   position: relative;
-  width: 80%;
+  width: 100%;
 }
 
+/* Quill positions its tooltip inside .ql-container using coordinates relative
+   to it, so .ql-container must stay positioned (Quill sets position: relative). */
 .ql-container {
   height: 100%;
-  position: static !important; /* Fix positioning context */
 }
 
 .cursors-layer {
@@ -159,19 +151,14 @@ body {
 @media print {
   /* Hiding elements for print */
   .documentHeader,
-  .activeUsers
-    .editor
-    .cursor-indicator
-    .nextjs-static-indicator-toast-wrapper {
+  .cursors-layer,
+  .nextjs-static-indicator-toast-wrapper {
     display: none !important;
   }
   /* Hide the toolbar */
   .container .ql-toolbar.ql-snow {
     border: none;
     display: none;
-  }
-  .cursor-indicator > div {
-    display: none !important;
   }
 
   /* Hiding elements for print */
