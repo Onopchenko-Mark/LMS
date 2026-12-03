@@ -138,9 +138,27 @@ body {
   width: 100%;
   height: 100%;
 }
+/* A caret in the cursors layer (CursorsLayer.tsx): color, height and position are set inline.
+   It jumps to a new position, so it never trails the text. */
 .cursor-indicator {
-  position: relative;
-  transition: left 0.05s linear, top 0.05s linear;
+  position: absolute;
+  width: 2px;
+}
+
+/* This user's own caret, above the others' */
+.cursor-indicator.own {
+  z-index: 10;
+}
+
+.cursor-label {
+  position: absolute;
+  top: -20px;
+  left: 2px;
+  color: white;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 /* CSS of the printed document*/
