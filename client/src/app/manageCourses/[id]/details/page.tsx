@@ -11,9 +11,12 @@ import Button from "@/components/Buttons/Button";
 import { difficultyOptions, visibilityOptions } from "@/constants/options";
 import { useCourseContext } from "@/context/CourseContext";
 import { toDateInput } from "@/utils/dueDate";
+import { useAuth } from "@/context/AuthContext";
 
 const EditInfoPage = () => {
   const { course, fetchCourse } = useCourseContext();
+  // The server refuses demo accounts a visibility change: the demo courses are shared.
+  const demo = useAuth().user?.demo === true;
   const [tempCourse, setTempCourse] = useState<Course | null>(course);
   // The toggle starts on when the course has either date.
   const [hasDates, setHasDates] = useState<boolean>(!!(course?.startDate || course?.endDate));
@@ -84,6 +87,8 @@ const EditInfoPage = () => {
             label={"Course Visibility"}
             name={"course_visibility"}
             options={visibilityOptions}
+            disabled={demo}
+            description={demo ? "Demo accounts cannot change who can see the demo courses." : undefined}
             value={tempCourse.visibility ? tempCourse.visibility : "Default"}
             onChange={(e) => updateCourse("visibility", e.target.value)}
           />
@@ -140,7 +145,7 @@ const EditInfoPage = () => {
               placeholder="Prerequisite Name"
               className="w-full"
               description={
-                "Please add all the prerequisites that are required to take this course, i.e. 'JavaScript', 'React', 'Node.js'"
+                "Please add all the prerequisites that are required to take this course, e.g. 'JavaScript', 'React', 'Node.js'"
               }
               value={prerequisite}
               onChange={(e) => setPrerequisite(e.target.value)}
