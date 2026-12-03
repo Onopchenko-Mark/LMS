@@ -41,7 +41,7 @@ services:
       args:
         NEXT_PUBLIC_SERVER_URL: http://localhost:8080
         NEXT_PUBLIC_SOCKET_URL: http://localhost:8080
-        # `NEXT_PUBLIC_DEMO=true docker compose up --build` shows the demo sign-in buttons (see README)
+        # `NEXT_PUBLIC_DEMO=true docker compose up --build` shows the demo sign-in buttons on the landing and login pages (see README)
         NEXT_PUBLIC_DEMO: ${NEXT_PUBLIC_DEMO:-false}
     ports:
       - 3000:3000

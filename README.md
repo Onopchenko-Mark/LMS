@@ -18,7 +18,7 @@ CourseNest is a learning management system for programming courses: instructors 
 Stack: Next.js 15, React 19, TypeScript and Tailwind CSS (client); Express 5, Mongoose and Socket.IO (server); MongoDB.
 
 ## Demo
-When the frontend is built with `NEXT_PUBLIC_DEMO=true`, the login page offers "Try the demo" with two shared accounts (password `coursenest-demo` for both, public by design):
+When the frontend is built with `NEXT_PUBLIC_DEMO=true`, the landing and login pages offer "Try the demo" with two shared accounts (password `coursenest-demo` for both, public by design):
 
 | Button | Email | Role |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ The course also has a TA (`ta@demo.coursenest.dev`, same password) and six class
 
 `npm run demo:seed` (in `server/`, on the database for `NODE_ENV`) creates the demo when there are no demo users. `npm run demo:reset` deletes everything the demo users touched (the courses they teach with all their content, their submissions, quiz attempts, memberships in other courses, sessions and profile pictures, then the users) and seeds again. Demo data is found by the users' `demo` flag: the courses demo users teach are deleted with everything in them (including other users' work there); outside those courses only the demo users' own records are removed. The demo course is private, so other users cannot join it from Explore; anyone can join the two public demo courses, and what they do there is deleted with them at the next reset. Production runs the reset every night (see [Demo accounts](#demo-accounts) below). With the Docker dev stack:
 ```sh
-NEXT_PUBLIC_DEMO=true docker compose up -d --build   # the login page shows "Try the demo"
+NEXT_PUBLIC_DEMO=true docker compose up -d --build   # the landing and login pages show "Try the demo"
 docker compose exec backend npm run demo:seed        # or demo:reset to start over
 ```
 
@@ -140,7 +140,7 @@ Only one release runs at a time, in the order they were started, so an older com
    ```
    Leave the values unquoted (`backup.sh` reads `MONGO_URI_PROD` literally).
 5. **GitHub.** In the repository settings:
-   - Under Secrets and variables > Actions > Variables, add `NEXT_PUBLIC_SERVER_URL` and `NEXT_PUBLIC_SOCKET_URL`, both `https://api.coursenest.dev` (no trailing slash), and `NEXT_PUBLIC_DEMO`, `true` to show the demo buttons on the login page (see [Demo](#demo)) or `false` to hide them. The release stops within seconds if one of the three is missing or malformed.
+   - Under Secrets and variables > Actions > Variables, add `NEXT_PUBLIC_SERVER_URL` and `NEXT_PUBLIC_SOCKET_URL`, both `https://api.coursenest.dev` (no trailing slash), and `NEXT_PUBLIC_DEMO`, `true` to show the demo buttons on the landing and login pages (see [Demo](#demo)) or `false` to hide them. The release stops within seconds if one of the three is missing or malformed.
    - Under Environments, create `production`, limited to the branch `main` and the tags `v*` (so a workflow on any other branch cannot read its secrets), with the secrets `DEPLOY_HOST` (the static IP), `DEPLOY_USER` (`deploy`), `DEPLOY_SSH_KEY` (the whole private key file `lms-deploy`) and `DEPLOY_KNOWN_HOSTS` (the line `add-app.sh` printed). Then delete the private key from your machine; a new pair can always be added with `add-app.sh`.
 6. **First release.** Run Actions > Release on `main` with "deploy" ticked, or merge a pull request. Certificates are issued within a minute or two of the containers starting. Then create the demo accounts right away (see [Demo accounts](#demo-accounts)).
 7. **Google sign-in (optional).** In the OAuth client, add the redirect URI `https://api.coursenest.dev/api/auth/google/callback`; on the consent screen, set the home page `https://coursenest.dev`, the privacy policy `https://coursenest.dev/privacy` and the authorized domain `coursenest.dev`. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.prod`, then deploy again.
