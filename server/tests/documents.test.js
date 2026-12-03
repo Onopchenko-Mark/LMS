@@ -1,5 +1,5 @@
-// Step 12 (document sockets): only signed-in course members open a course document (C4), the id is
-// validated ({$ne: null}), bad input answers document-error and never crashes (H10), and signout
+// Document sockets: only signed-in course members open a course document, the id is validated
+// (no {$ne: null} operator), bad input answers document-error and never crashes, and signout
 // disconnects that browser session's sockets only. Signing out elsewhere (password change, Google
 // link) drops the other sessions' sockets, a member who leaves or is removed leaves the document,
 // and a rename reaches open documents. Edits are versioned changes the server transforms, applies

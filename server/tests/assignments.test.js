@@ -1,15 +1,14 @@
-// Step 11a (assignments CRUD): members read, the instructor writes, students never see
-// submission ids (C6), the weight cap leaves out the edited assignment and answers once (H8),
-// weight 0 and empty fields are saved (RC7), and deletes leave no submission, File doc or
-// GridFS blob. Step 11b (submissions): only enrolled students submit (C8), each one reaches only
-// their own submission (C6), late work is accepted and flagged, files are replaced and removed
-// without orphans. Step 11c (grades): staff list and grade submissions (H8), also as multipart
-// and for a student with no submission; only the instructor deletes, and only a former student's
-// submissions in this course (C7) with their files. Phase 3 step 1b: due dates are Dates (a
-// date-only one ends at 23:59:59.999 UTC-12), late flags follow due date changes, a graded
-// submission is locked, one submission per student (unique index), and the migration script.
-// Phase 3 step 2: staff release grades per assignment; until then the student sees no mark or
-// feedback and cannot fetch feedback files.
+// Assignments: members read, the instructor writes, students never see submission ids, the
+// weight cap leaves out the edited assignment and answers once, weight 0 and empty fields are
+// saved, and deletes leave no submission, File doc or GridFS blob. Submissions: only enrolled
+// students submit, each one reaches only their own submission, late work is accepted and
+// flagged, files are replaced and removed without orphans. Grades: staff list and grade
+// submissions, also as multipart and for a student with no submission; only the instructor
+// deletes, and only a former student's submissions in this course with their files. Due dates
+// are Dates (a date-only one ends at 23:59:59.999 UTC-12), late flags follow due date changes, a
+// graded submission is locked, one submission per student (unique index), and the migration
+// script. Staff release grades per assignment; until then the student sees no mark or feedback
+// and cannot fetch feedback files.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";
@@ -102,7 +101,7 @@ describe("assignments feature", () => {
       expect((await ok(call("instructor", "GET", `${A}/${VALID}`), 404)).message).to.equal("Course not found");
     });
 
-    it("C6: students get no submission ids; staff get unpopulated ids", async () => {
+    it("students get no submission ids; staff get unpopulated ids", async () => {
       for (const res of [await call("student", "GET", `${A}/:courseId`), await call("student", "GET", `${A}/:courseId/:assignmentId`)]) {
         expect(res.text).to.include(f.assignmentId).and.not.include(f.gradeId);
         expect([res.body].flat()[0]).to.not.have.property("grades");
@@ -141,7 +140,7 @@ describe("assignments feature", () => {
       await ok(call("instructor", "DELETE", `${A}/:courseId/${race}`));
     });
 
-    it("H8: weight overflow plus another error answers once and the server stays up", async () => {
+    it("weight overflow plus another error answers once and the server stays up", async () => {
       expect((await create({ weight: 150 }, 400)).message).to.equal("Missing assignment title or total mark.");
       expect((await create({ title: "asg_1", weight: 50 }, 409)).message).to.include("already exists");
       expect((await create({ title: "asg_x", weight: 41 }, 400)).message).to.equal("Total weight of assignments and quizzes cannot exceed 100.");
@@ -249,7 +248,7 @@ describe("submissions", () => {
     f.sub = await submit("student", f.subAsg);
   });
 
-  it("C8: only enrolled students submit; staff, outsiders and other courses' assignments are refused", async () => {
+  it("only enrolled students submit; staff, outsiders and other courses' assignments are refused", async () => {
     expect((await request.agent(server).post(fill(`${S}/${f.subAsg}`))).status).to.equal(401);
     for (const who of ["outsider", "instructor", "ta"]) await submit(who, f.subAsg, 403);
     await submit("student", f.otherAsg, 404);
@@ -265,7 +264,7 @@ describe("submissions", () => {
     expect((await ok(call("student", "GET", `${S}/${f.subAsg}`)))._id).to.equal(f.sub._id);
   });
 
-  it("C6: a classmate gets only their own submission and cannot touch another's", async () => {
+  it("a classmate gets only their own submission and cannot touch another's", async () => {
     await ok(call("classmate", "GET", `${S}/${f.subAsg}`), 404);
     const mine = await submit("classmate", f.subAsg);
     expect((await ok(call("classmate", "GET", `${S}/${f.subAsg}`)))._id).to.equal(mine._id);
@@ -605,7 +604,7 @@ describe("grades", () => {
     await GradeModel.updateOne({ _id: f.gSub._id }, { mark: -1, feedbackComments: [] });
   });
 
-  it("H8: staff get every submission with its student and file DTOs", async () => {
+  it("staff get every submission with its student and file DTOs", async () => {
     for (const who of ["instructor", "ta"]) {
       const list = await ok(call(who, "GET", `${G}/${f.gAsg}`));
       expect(list.map((s) => [s._id, s.student, s.submissionFiles])).to.deep.equal([
@@ -682,7 +681,7 @@ describe("grades", () => {
     expect(await GradeModel.countDocuments({ assignment: f.gAsg })).to.equal(2);
   });
 
-  it("C7: deletes only a former student's submissions in this course, with their files", async () => {
+  it("deletes only a former student's submissions in this course, with their files", async () => {
     await del(`/grades/:courseId/${f.gAsg}/${f.gSub._id}`, 403);
     await del(`/grades/:courseId/${f.student.id}`, 403);
     await ok(call("student", "POST", `/api/courses/${f.otherCourse}/join`));

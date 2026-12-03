@@ -1,4 +1,4 @@
-// Step 1 (boot split): src/app.js has no import side effects, src/index.js boots and
+// Boot (app.js and index.js are split): src/app.js has no import side effects, src/index.js boots and
 // fails fast, and an order-dependent suite reruns cleanly, even after a killed run.
 // Child processes use their own database so they never touch this run's data.
 import "mocha";

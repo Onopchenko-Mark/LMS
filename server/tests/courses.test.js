@@ -1,9 +1,9 @@
-// Step 5 (courses feature): 401/403 per caller, the Public+Published summary for non-members,
-// PUT ignores status/instructor/students (C1, H9), safe populates (C2), joins only into
-// Published courses, and delete leaves no child documents. Step 13: the legacy test.js course flow.
-// Phase 3 step 4: the instructor adds and removes students and TAs by email, TAs list their
-// courses under My Courses, and TAs cannot write course details, status, content or members.
-// Step 9: only a student may leave a course; their work stays, and they may rejoin.
+// Courses: 401/403 per caller, the Public+Published summary for non-members, PUT ignores
+// status/instructor/students, populated members carry no hashes or (for students) emails, joins
+// only into Published courses, and delete leaves no child documents. The instructor adds and
+// removes students and TAs by email, TAs list their courses under My Courses, and TAs cannot
+// write course details, status, content or members. Only a student may leave a course; their
+// work stays, and they may rejoin. Last, the end-to-end course flow from the original test.js.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

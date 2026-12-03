@@ -1,6 +1,6 @@
-// Step 9 (modules feature): members read, the instructor writes, the description can be cleared
-// (RC7), a same-name re-upload replaces the file, deletes leave no File doc or GridFS blob, and
-// the list keeps the course's `modules` order. Phase 3 step 9: the instructor reorders modules.
+// Modules: members read, the instructor writes, the description can be cleared (an empty value
+// is saved), a same-name re-upload replaces the file, deletes leave no File doc or GridFS blob,
+// the list keeps the course's `modules` order, and the instructor reorders modules.
 import "mocha";
 import { expect } from "chai";
 import { request } from "chai-http";

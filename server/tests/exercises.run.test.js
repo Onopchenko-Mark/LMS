@@ -1,4 +1,4 @@
-// Phase 4 step 5 (code runner): POST .../exercises/:exerciseId/run sends the program to Piston
+// Code runner: POST .../exercises/:exerciseId/run sends the program to Piston
 // (a local stub here) with the hidden tests added server-side, maps its answer to a small
 // result (only the verdict for students), answers 503 when Piston is missing, failing or busy
 // and 429 past 10 runs a minute or one run in flight per user.
