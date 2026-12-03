@@ -74,6 +74,12 @@ describe("ToGradeList", () => {
     expect(screen.getByText("1 late")).toHaveClass("text-red-600");
     expect(screen.getByText("was due 3 days ago")).not.toHaveClass("text-red-500");
     expect(screen.getByText("no due date")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Algorithms -/)).toHaveLength(3);
+  });
+
+  it("leaves the course out unless showCourse is set", () => {
+    render(<ToGradeList items={[item("hw1", 2, 1, 0)]} empty="none" />);
+    expect(screen.queryByText(/Algorithms/)).toBeNull();
   });
 
   it("shows the empty message", () => {
