@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { requireAuth, loadCourse, requireMember, requireStaff, requireInstructor } from "../../middleware/auth.js";
-import { upload } from "../../middleware/upload.js";
+import { MAX_FILES, upload } from "../../middleware/upload.js";
 import { uploadLimit, uploadQuota } from "../../lib/quotas.js";
 import * as assignments from "./assignments.controller.js";
 import { createBody, releaseBody, updateBody } from "./assignments.schemas.js";
@@ -11,7 +11,7 @@ const router = Router();
 ["courseId", "assignmentId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const multipart = upload();
 // Upload rate limit before multer reads the body, storage quota after it parsed the files.
-const files = [uploadLimit, multipart.array("files", 5), uploadQuota];
+const files = [uploadLimit, multipart.array("files", MAX_FILES), uploadQuota];
 const member = [requireAuth(), loadCourse(), requireMember];
 const instructor = [requireAuth(), loadCourse(), requireInstructor];
 const editOne = [instructor, assignments.loadAssignment];

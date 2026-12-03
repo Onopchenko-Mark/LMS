@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { checkObjectId, validate } from "../../middleware/validate.js";
 import { requireAuth, loadCourse, requireRole } from "../../middleware/auth.js";
-import { upload } from "../../middleware/upload.js";
+import { MAX_FILES, upload } from "../../middleware/upload.js";
 import { rateLimit } from "../../lib/rateLimit.js";
 import { uploadQuota } from "../../lib/quotas.js";
 import { loadAssignment } from "./assignments.controller.js";
@@ -16,7 +16,7 @@ import { submissionBody } from "./assignments.schemas.js";
 const router = Router();
 ["courseId", "assignmentId", "submissionId", "fileId"].forEach((p) => router.param(p, checkObjectId));
 const writeLimit = rateLimit({ limit: 30, windowMs: 10 * 60000, key: (req) => req.user._id, message: "Too many submissions, try again in a few minutes" });
-const files = [writeLimit, upload().array("files", 5), uploadQuota];
+const files = [writeLimit, upload().array("files", MAX_FILES), uploadQuota];
 const body = validate({ body: submissionBody });
 const student = [requireAuth(), loadCourse(), requireRole("student"), loadAssignment];
 const own = [student, submissions.loadOwn];
