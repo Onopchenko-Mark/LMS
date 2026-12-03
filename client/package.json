@@ -48,6 +48,9 @@
   "overrides": {
     "next": {
       "postcss": "$postcss"
+    },
+    "engine.io-client": {
+      "ws": "^8.23.1"
     }
   }
 }
