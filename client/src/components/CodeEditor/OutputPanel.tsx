@@ -1,10 +1,10 @@
 "use client";
 import useEditor from "./EditorContext";
-import { AlertTriangle, CheckCircle, Terminal } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Terminal } from "lucide-react";
 import RunButton from "./RunButton";
 
 const OutputPanel = () => {
-  const { output, error, isRunning } = useEditor();
+  const { output, error, notice, isRunning } = useEditor();
 
   return (
     <div className="flex min-w-0 flex-col lg:min-h-0">
@@ -24,6 +24,13 @@ const OutputPanel = () => {
               <AlertTriangle size={16} className="shrink-0" /> The run failed
             </div>
             <pre className="whitespace-pre-wrap break-words font-mono text-red-200/80">{error}</pre>
+          </div>
+        ) : notice ? (
+          <div className="flex flex-col gap-2 text-amber-300">
+            <div className="flex items-center gap-2 font-medium">
+              <Clock size={16} className="shrink-0" /> Your code was not run
+            </div>
+            <p className="max-w-prose break-words text-amber-100/80">{notice}</p>
           </div>
         ) : output !== null ? (
           <div className="flex flex-col gap-2">

@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react";
+import { AxiosError, AxiosResponse } from "axios";
 import api from "@/utils/axiosInstance";
 import useEditor, { CodeEditorState, EditorContextProvider } from "../EditorContext";
 
@@ -112,5 +113,21 @@ describe("running", () => {
     await runWith({ stage: "run", ok: false, output: "", exitCode: 1, signal: null });
     expect(ctx.output).toBeNull();
     expect(ctx.error).toBe("The run failed (exit code 1)");
+  });
+
+  it("shows a refused run (403, 429) as a notice and other errors as a failed run", async () => {
+    const refuse = (status: number, message: string) =>
+      (api.post as jest.Mock).mockRejectedValueOnce(
+        new AxiosError("", "", undefined, undefined, { status, data: { message } } as AxiosResponse)
+      );
+    value = "code";
+    for (const status of [403, 429]) {
+      refuse(status, `refused ${status}`);
+      await act(() => ctx.runCode());
+      expect([ctx.notice, ctx.error]).toEqual([`refused ${status}`, null]);
+    }
+    refuse(503, "Code runner unavailable");
+    await act(() => ctx.runCode());
+    expect([ctx.notice, ctx.error]).toEqual([null, "Code runner unavailable"]);
   });
 });
