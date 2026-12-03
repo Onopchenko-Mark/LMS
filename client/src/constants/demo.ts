@@ -5,3 +5,5 @@ export const DEMO_ACCOUNTS = [
   { role: "Instructor", email: "instructor@demo.coursenest.dev" },
   { role: "Student", email: "student@demo.coursenest.dev" },
 ];
+// Read when called, not at import, so tests can switch it; Next inlines it in the build.
+export const isDemo = () => process.env.NEXT_PUBLIC_DEMO === "true";

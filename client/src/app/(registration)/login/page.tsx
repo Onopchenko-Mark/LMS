@@ -12,7 +12,7 @@ import toast from "react-hot-toast";
 import GoogleButton from "@/components/Buttons/GoogleButton";
 import useGoogleLogin from "@/hooks/useGoogleLogin";
 import { hasIntent } from "@/utils/signInIntent";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/constants/demo";
+import DemoSignIn from "@/components/DemoSignIn";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -120,23 +120,7 @@ export default function LoginPage() {
           Create an account
         </Link>
       </p>
-      {process.env.NEXT_PUBLIC_DEMO === "true" && (
-        <section aria-label="Try the demo" className="flex flex-col gap-2 w-[80vw] sm:w-80">
-          <h4 className="label-bold">Try the demo</h4>
-          <div className="flex gap-2">
-            {DEMO_ACCOUNTS.map(({ role, email }) => (
-              <Button
-                key={role}
-                text={role}
-                appearance="hollow"
-                className="flex-1"
-                onClick={() => signIn(email, DEMO_PASSWORD)}
-              />
-            ))}
-          </div>
-          <p className="text-sm text-lms-black-300">Demo data resets every night.</p>
-        </section>
-      )}
+      <DemoSignIn className="w-[80vw] sm:w-80" />
       <Link
         href="/privacy"
         className="justify-self-center w-fit text-sm text-lms-black-300 underline underline-offset-1"
