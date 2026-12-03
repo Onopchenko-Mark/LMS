@@ -1,0 +1,38 @@
+# Weekly version updates: minor and patch bumps come as one pull request per ecosystem, majors
+# one pull request each. A release must be a week old before it is proposed; security updates
+# are not delayed. Not covered: the mongo images (CI service, docker-compose.yml, backup.sh) and
+# the Piston digest, which are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/server", "/client", "/e2e"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: ["/server", "/client"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
