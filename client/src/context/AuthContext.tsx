@@ -4,6 +4,7 @@ import api, { setOnSignedOut } from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 import { clearIntent, saveIntent, takeIntent } from "@/utils/signInIntent";
 import { writeSessionHint } from "@/utils/sessionHint";
+import { isPrivatePath } from "@/constants/paths";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -28,9 +29,6 @@ type AuthContextType = {
   // The server refused or ended the session outside an API request (the document socket).
   sessionEnded: () => void;
 };
-
-// Pages that work signed out: a missing session there is not an error.
-export const PUBLIC_PATHS = ["/", "/login", "/signup", "/privacy"];
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -108,16 +106,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Sends a visitor without a session to log in, remembering the private page they were on.
   const toLogin = useCallback(() => {
     const path = pathRef.current;
-    if (!PUBLIC_PATHS.includes(path)) saveIntent({ path: path + window.location.search });
+    if (isPrivatePath(path)) saveIntent({ path: path + window.location.search });
     router.push("/login");
   }, [router]);
 
-  // A page without a session: the landing page drops a pending intent, other public pages
-  // work signed out, a private page sends the visitor to log in.
+  // A page without a session: the landing page drops a pending intent, a private page sends the
+  // visitor to log in, and any other page (public, or an unknown URL's 404) works signed out.
   const signedOutHere = useCallback(() => {
     const path = pathRef.current;
     if (path === "/") clearIntent();
-    else if (!PUBLIC_PATHS.includes(path)) toLogin();
+    else if (isPrivatePath(path)) toLogin();
   }, [toLogin]);
 
   // Check the session once, when the app loads (a page load or refresh). Client navigations
@@ -127,7 +125,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       .get("/session")
       .then((response) => setUser(response.data.user))
       .catch((error) => {
-        if (error.response?.status === 401 || PUBLIC_PATHS.includes(pathRef.current)) signedOutHere();
+        if (error.response?.status === 401 || !isPrivatePath(pathRef.current)) signedOutHere();
         else handleAxiosError(error);
         setUser(null);
       })

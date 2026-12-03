@@ -1,6 +1,9 @@
+import fs from "fs";
+import path from "path";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 import { AuthProvider, useAuth } from "../AuthContext";
+import { PUBLIC_PATHS, isPrivatePath } from "@/constants/paths";
 import api, { setOnSignedOut } from "@/utils/axiosInstance";
 import { hasIntent, saveIntent, takeIntent } from "@/utils/signInIntent";
 import LoginPage from "@/app/(registration)/login/page";
@@ -28,6 +31,8 @@ const renderAt = async (path: string, session?: object) => {
 };
 
 describe("AuthProvider signed out", () => {
+  afterEach(() => sessionStorage.clear());
+
   it.each(["/", "/login", "/signup", "/privacy"])("stays on the public page %s without a toast", async (path) => {
     await renderAt(path);
     expect(push).not.toHaveBeenCalled();
@@ -37,6 +42,26 @@ describe("AuthProvider signed out", () => {
   it("sends a private page to the login page", async () => {
     await renderAt("/dashboard");
     expect(push).toHaveBeenCalledWith("/login");
+  });
+
+  it.each(["/no-such-page", "/dashboards", "/courses/c1", "/login/extra"])(
+    "leaves the unknown URL %s to the 404 page, without a toast or a saved page",
+    async (path) => {
+      await renderAt(path);
+      expect(push).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(hasIntent()).toBe(false);
+    }
+  );
+
+  it("shows no error on an unknown URL when the server cannot be reached", async () => {
+    cleanup();
+    pathname = "/no-such-page";
+    (api.get as jest.Mock).mockRejectedValue(new Error("Network Error"));
+    render(<AuthProvider><Status /></AuthProvider>);
+    await waitFor(() => expect(screen.getByText("done")).toBeInTheDocument());
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("sends an action that needs a session to the login page", async () => {
@@ -170,6 +195,13 @@ describe("AuthProvider across navigations", () => {
     expect(sessionCalls()).toBe(1);
   });
 
+  it("signed out, moving to an unknown URL does nothing", async () => {
+    const navigate = await start("/");
+    navigate("/no-such-page");
+    expect(push).not.toHaveBeenCalled();
+    expect(hasIntent()).toBe(false);
+  });
+
   it("signed out, moving between public pages does nothing", async () => {
     const navigate = await start("/login");
     navigate("/signup");
@@ -289,5 +321,31 @@ describe("AuthProvider when the server ends the session", () => {
     expect(result.current.user).toBeNull();
     expect(push).toHaveBeenCalledWith("/login");
     expect(hasIntent()).toBe(false);
+  });
+});
+
+describe("isPrivatePath", () => {
+  it.each(["/dashboard", "/currentCourses", "/currentCourses/c1/grades", "/manageCourses/c1", "/createCourse", "/exploreCourses", "/textEditor/d1"])(
+    "%s is private",
+    (path) => expect(isPrivatePath(path)).toBe(true)
+  );
+
+  it.each(["/", "/login", "/signup", "/privacy", "/no-such-page", "/dashboards", "/currentCoursesX/c1"])(
+    "%s is not",
+    (path) => expect(isPrivatePath(path)).toBe(false)
+  );
+
+  // A new top-level page must be listed as private or added here as public, or a signed-out
+  // visitor sees it without being sent to log in.
+  it("covers every top-level route in src/app", () => {
+    const routes = (dir: string): string[] =>
+      fs
+        .readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
+        .flatMap((e) => (e.name.startsWith("(") ? routes(path.join(dir, e.name)) : [`/${e.name}`]));
+    const unlisted = routes(path.join(__dirname, "../../app")).filter(
+      (r) => !isPrivatePath(r) && !PUBLIC_PATHS.includes(r)
+    );
+    expect(unlisted).toEqual([]);
   });
 });

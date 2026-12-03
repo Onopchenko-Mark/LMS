@@ -6,7 +6,8 @@ import Privacy from "../privacy/page";
 import NotFound from "../not-found";
 import robots from "../robots";
 import sitemap from "../sitemap";
-import { PUBLIC_PATHS, useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
+import { PUBLIC_PATHS } from "@/constants/paths";
 import { SITE_URL } from "@/utils/siteUrl";
 import useLoadCourses from "@/hooks/useLoadCourses";
 

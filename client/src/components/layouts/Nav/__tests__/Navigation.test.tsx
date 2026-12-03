@@ -5,7 +5,7 @@ import api from "@/utils/axiosInstance";
 
 let pathname = "/dashboard";
 jest.mock("next/navigation", () => ({ usePathname: () => pathname }));
-jest.mock("@/context/AuthContext", () => ({ PUBLIC_PATHS: ["/", "/login", "/signup", "/privacy"], useAuth: jest.fn() }));
+jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("@/utils/axiosInstance", () => ({ __esModule: true, default: { get: jest.fn(), patch: jest.fn() } }));
 jest.mock("react-hot-toast", () => ({ __esModule: true, default: { error: jest.fn(), success: jest.fn() } }));
 
@@ -32,8 +32,8 @@ describe("Navigation while the session is checked", () => {
     expect(screen.getByRole("link", { name: "CourseNest" })).toBeInTheDocument();
   });
 
-  it("keeps a single row on a public page", () => {
-    pathname = "/";
+  it.each(["/", "/no-such-page"])("keeps a single row on %s, which is not private", (path) => {
+    pathname = path;
     auth(null, true);
     render(<Navigation />);
     expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
