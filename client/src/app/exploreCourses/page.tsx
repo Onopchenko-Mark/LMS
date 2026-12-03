@@ -66,9 +66,7 @@ const ExplorePage = () => {
       ) : (
         <div className="w-full h-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {shown.map((course: Course) => (
-            <div key={course._id}>
-              <Card type="explore" course={course} />
-            </div>
+            <Card key={course._id} type="explore" course={course} />
           ))}
         </div>
       )}

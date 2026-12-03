@@ -56,27 +56,15 @@ const ExploreCourseCard: React.FC<CommonCardProps> = ({ course }) => {
           {price ? `$${price}` : "Free"}
         </h3>
       </div>
-      {/* INFO SECTION */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-2 items-start justify-start">
-          {difficulty && (
-            <DetailsRow
-              // Capitalize first letter of level
-              text={difficulty}
-              icon={"level"}
-              highlightColor={
-                difficulty === "Beginner"
-                  ? "green"
-                  : difficulty === "Intermediate"
-                  ? "yellow"
-                  : "red"
-              }
-            />
-          )}
-
-          {/* <DetailsRow text={duration} icon={"duration"} /> */}
-        </div>
-        {/* BUTTON SECTION */}
+      {/* FOOTER: the level above the button in every card, on the card's bottom edge */}
+      <div className="mt-auto flex flex-col items-start gap-4">
+        {difficulty && (
+          <DetailsRow
+            text={difficulty}
+            icon="level"
+            highlightColor={difficulty === "Beginner" ? "green" : difficulty === "Intermediate" ? "yellow" : "red"}
+          />
+        )}
         <LinkButton
           className="whitespace-nowrap"
           text={joining ? "Joining..." : "Enrol Now"}

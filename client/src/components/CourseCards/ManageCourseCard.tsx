@@ -89,7 +89,7 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
         {/* <DetailsRow text={duration} icon="duration" /> */}
       </div>
       {/* BUTTON SECTION */}
-      <div className="flex flex-wrap justify-between items-center gap-4 w-full">
+      <div className="mt-auto flex flex-wrap justify-between items-center gap-4 w-full">
         <div className="flex h-fit gap-2 items-center">
           <History color="var(--black-100)" />
           <div className="label-sm whitespace-nowrap" data-testid="updated-at">
