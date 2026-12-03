@@ -25,6 +25,8 @@ type AuthContextType = {
   logout: () => void;
   // Reloads the signed-in user from the server (e.g. after a profile save), without a loading state.
   refreshUser: () => Promise<void>;
+  // The server refused or ended the session outside an API request (the document socket).
+  sessionEnded: () => void;
 };
 
 // Pages that work signed out: a missing session there is not an error.
@@ -146,6 +148,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (!loading) writeSessionHint(!!user);
   }, [user, loading]);
 
+  // Forgets the user and goes to log in, without remembering the page, like a fresh visit to /login
+  const sessionEnded = useCallback(() => {
+    setUser(null);
+    router.push("/login");
+  }, [router]);
+
   // A request refused for lack of a session (never signed in, or it expired)
   useEffect(() => {
     setOnSignedOut(() => {
@@ -167,7 +175,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [user, loading, router]);
 
   return (
-    <AuthContext.Provider value={{ user, signup, login, logout, loading, refreshUser }}>
+    <AuthContext.Provider value={{ user, signup, login, logout, loading, refreshUser, sessionEnded }}>
       {children}
     </AuthContext.Provider>
   );

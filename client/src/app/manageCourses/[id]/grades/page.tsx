@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
 import { serverUrl } from "@/constants/server_urls";
 import type { Gradebook, GradebookRow, GradeCell, GradeTotals } from "@/schema/gradebook.types";
-import api from "@/utils/axiosInstance";
 import { formatMark, formatPercent, formatPoints, needsQuizTag, statusLabel } from "@/utils/gradebook";
-import handleAxiosError from "@/utils/handleAxiosError";
+import useFetch from "@/hooks/useFetch";
 import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table, { Column } from "@/components/Table";
@@ -39,29 +37,9 @@ const Total = ({ row, format, pick }: { row: GradebookRow; format: (value: numbe
 // former students with work follow, marked withdrawn.
 const GradebookPage = () => {
   const courseId = useCourseContext().course?._id;
-  const [book, setBook] = useState<Gradebook | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { data: book, failed, retry } = useFetch<Gradebook>(courseId ? `/courses/${courseId}/gradebook` : null);
 
-  useEffect(() => {
-    if (!courseId) return;
-    let ignore = false;
-    setBook(null);
-    setFailed(false);
-    api
-      .get<Gradebook>(`/courses/${courseId}/gradebook`)
-      .then(({ data }) => !ignore && setBook(data))
-      .catch((error) => {
-        if (ignore) return;
-        handleAxiosError(error);
-        setFailed(true);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [courseId, attempt]);
-
-  if (failed) return <LoadError text="Could not load the gradebook." onRetry={() => setAttempt((n) => n + 1)} />;
+  if (failed) return <LoadError text="Could not load the gradebook." onRetry={retry} />;
   if (!book)
     return <LoadingSpinner text="Loading gradebook..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 

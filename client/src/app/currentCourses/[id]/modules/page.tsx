@@ -23,9 +23,12 @@ const CourseModules = () => {
   const courseId = course?._id;
   // State for storing modules and loading status
   const [modules, setModules] = useState<Module[]>([]);
-  const [loadingModules, setLoadingModules] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Loading until the request for the current course, role and attempt has settled
+  const request = `${courseId} ${role} ${attempt}`;
+  const [settled, setSettled] = useState<string | null>(null);
+  const loadingModules = settled !== request;
   // Track which modules are expanded/collapsed
   const [collapsedModules, setCollapsedModules] = useState<{
     [key: string]: boolean;
@@ -41,7 +44,6 @@ const CourseModules = () => {
   useEffect(() => {
     if (!courseId) return;
     let current = true;
-    setLoadingModules(true);
     Promise.all([
       api.get<Module[]>(`/modules/${courseId}`),
       role === "student"
@@ -59,11 +61,11 @@ const CourseModules = () => {
         handleAxiosError(error);
         setFailed(true);
       })
-      .finally(() => current && setLoadingModules(false));
+      .finally(() => current && setSettled(request));
     return () => {
       current = false;
     };
-  }, [courseId, role, attempt]);
+  }, [courseId, role, request]);
 
   // Toggle module expansion state
   const toggleModule = (moduleId: string) => {

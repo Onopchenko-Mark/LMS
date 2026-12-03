@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
 import type { GradedItem, MyGrades } from "@/schema/gradebook.types";
-import api from "@/utils/axiosInstance";
 import { formatMark, formatPercent, formatPoints, needsQuizTag, statusLabel } from "@/utils/gradebook";
-import handleAxiosError from "@/utils/handleAxiosError";
+import useFetch from "@/hooks/useFetch";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
 import EmptyState from "@/components/EmptyState";
@@ -23,29 +21,9 @@ const Figure = ({ label, value, about }: { label: string; value: string; about: 
 // A student's own grades: released marks only, with both totals.
 const MyGradesPage = () => {
   const courseId = useCourseContext().course?._id;
-  const [grades, setGrades] = useState<MyGrades | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { data: grades, failed, retry } = useFetch<MyGrades>(courseId ? `/courses/${courseId}/grades/me` : null);
 
-  useEffect(() => {
-    if (!courseId) return;
-    let ignore = false;
-    setGrades(null);
-    setFailed(false);
-    api
-      .get<MyGrades>(`/courses/${courseId}/grades/me`)
-      .then(({ data }) => !ignore && setGrades(data))
-      .catch((error) => {
-        if (ignore) return;
-        handleAxiosError(error);
-        setFailed(true);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [courseId, attempt]);
-
-  if (failed) return <LoadError text="Could not load your grades." onRetry={() => setAttempt((n) => n + 1)} />;
+  if (failed) return <LoadError text="Could not load your grades." onRetry={retry} />;
   if (!grades)
     return <LoadingSpinner text="Loading grades..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 

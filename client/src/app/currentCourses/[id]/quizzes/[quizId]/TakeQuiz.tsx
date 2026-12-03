@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import Quiz, { QuizAttempt, QuizQuestion } from "@/schema/quiz.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
-import { canStillSubmit, formatCountdown, plural, savedAnswers, timeLeft, unanswered } from "@/utils/quiz";
+import { canStillSubmit, formatCountdown, plural, savedAnswers, timeLeft, unanswered, withinGrace } from "@/utils/quiz";
 import Button from "@/components/Buttons/Button";
 import Modal from "@/components/layouts/Modal";
 import QuizQuestionCard from "@/components/QuizQuestionCard";
@@ -53,25 +53,33 @@ const TakeQuiz = ({ url, quiz, questions, startedAt, skew, onDone }: TakeQuizPro
   );
 
   const submit = useCallback(
-    async (final: (number | null)[]) => {
+    (final: (number | null)[]) => {
       if (sending.current) return;
       sending.current = true;
-      setConfirming(false);
-      try {
-        const { data } = await api.post<QuizAttempt>(`${url}/submit`, { answers: final });
-        toast.success("Quiz submitted");
-        done(data);
-      } catch (error) {
-        handleAxiosError(error);
-        if (isAxiosError(error) && error.response?.status === 409) done();
-        else {
-          sending.current = false;
-          setFailures((n) => n + 1);
-        }
-      }
+      api
+        .post<QuizAttempt>(`${url}/submit`, { answers: final })
+        .then(({ data }) => {
+          toast.success("Quiz submitted");
+          done(data);
+        })
+        .catch((error) => {
+          handleAxiosError(error);
+          if (isAxiosError(error) && error.response?.status === 409) done();
+          else {
+            sending.current = false;
+            setFailures((n) => n + 1);
+          }
+        });
     },
     [url, done]
   );
+
+  // Time running out closes the confirmation, as the attempt submits itself
+  const [wasExpired, setWasExpired] = useState(expired);
+  if (expired !== wasExpired) {
+    setWasExpired(expired);
+    if (expired) setConfirming(false);
+  }
 
   useEffect(() => {
     storage((s) => s.setItem(key, JSON.stringify(answers)));
@@ -106,10 +114,15 @@ const TakeQuiz = ({ url, quiz, questions, startedAt, skew, onDone }: TakeQuizPro
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
+  const confirmSubmit = () => {
+    setConfirming(false);
+    submit(answers);
+  };
+
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-lms-white">
       {confirming && (
-        <Modal title="Submit quiz?" closeModal={() => setConfirming(false)} footer={<Button text="Submit" onClick={() => submit(answers)} />}>
+        <Modal title="Submit quiz?" closeModal={() => setConfirming(false)} footer={<Button text="Submit" onClick={confirmSubmit} />}>
           <p className="label text-center">
             {missing ? `${plural(missing, "question")} ${missing === 1 ? "is" : "are"} unanswered.` : "You have answered every question."}{" "}
             You cannot change your answers after submitting.
@@ -132,7 +145,7 @@ const TakeQuiz = ({ url, quiz, questions, startedAt, skew, onDone }: TakeQuizPro
         </header>
         {expired && failures > 0 && (
           <p role="alert" className="label text-red-500">
-            Your answers have not been submitted yet. {canStillSubmit(startedAt, quiz.timeLimit, Date.now() + skew) ? "Trying again..." : "Press Submit quiz to try again."}
+            Your answers have not been submitted yet. {withinGrace(left) ? "Trying again..." : "Press Submit quiz to try again."}
           </p>
         )}
         {questions.map((q, i) => (

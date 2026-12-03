@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -16,8 +16,6 @@ export default function SignupForm() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  // state for smoother transition to the dashboard and no flickering
-  const [redirecting, setRedirecting] = useState(false);
 
   const router = useRouter();
   const { loading, signup, user } = useAuth();
@@ -31,17 +29,19 @@ export default function SignupForm() {
   };
 
   // Redirect once: the user is set again when it is completed after sign-in, by which time
-  // AuthProvider has already taken the pending intent.
+  // AuthProvider has already taken the pending intent. Signed in, the page stays a spinner until
+  // the navigation lands.
+  const redirected = useRef(false);
   useEffect(() => {
-    if (user && !loading && !redirecting) {
-      setRedirecting(true);
+    if (user && !loading && !redirected.current) {
+      redirected.current = true;
       // AuthProvider carries on with a pending intent instead.
       if (!hasIntent()) router.replace("/dashboard");
     }
-  }, [user, loading, redirecting, router]);
+  }, [user, loading, router]);
 
   // Wait for the Google check too, so the button does not pop in and shift the form.
-  if (loading || redirecting || google === undefined) return <LoadingSpinner text="Loading..." />;
+  if (loading || user || google === undefined) return <LoadingSpinner text="Loading..." />;
 
   return (
     <div className="w-full min-h-page grid place-content-center bg-lms-white gap-2">

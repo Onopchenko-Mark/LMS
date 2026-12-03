@@ -13,25 +13,32 @@ const useLoadCourses = ({ coursesType }: useLoadCoursesProps) => {
   // Set after a failed load, so callers show an error instead of an empty list
   const [failed, setFailed] = useState(false);
 
-  const fetchCourses = useCallback(async () => {
-    setLoadingCourses(true);
-    setFailed(false);
-    try {
-      const response = await api.get(`/courses/${coursesType}`);
-      setCourses(response.data);
-    } catch (error) {
-      handleAxiosError(error);
-      // Signed out: the axios instance is already sending the user to log in.
-      if (!(error as { signedOut?: boolean })?.signedOut) setFailed(true);
-    }
-    setLoadingCourses(false);
-  }, [coursesType]);
+  // Sets state only once the request settles: the flags start out right, and refetch resets them
+  const load = useCallback(
+    () =>
+      api
+        .get<Course[]>(`/courses/${coursesType}`)
+        .then(({ data }) => setCourses(data))
+        .catch((error) => {
+          handleAxiosError(error);
+          // Signed out: the axios instance is already sending the user to log in.
+          if (!error?.signedOut) setFailed(true);
+        })
+        .finally(() => setLoadingCourses(false)),
+    [coursesType]
+  );
 
   useEffect(() => {
-    fetchCourses();
-  }, [fetchCourses]);
+    load();
+  }, [load]);
 
-  return { courses, loadingCourses, failed, refetch: fetchCourses };
+  const refetch = useCallback(() => {
+    setLoadingCourses(true);
+    setFailed(false);
+    return load();
+  }, [load]);
+
+  return { courses, loadingCourses, failed, refetch };
 };
 
 export default useLoadCourses;

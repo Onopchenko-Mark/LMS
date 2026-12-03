@@ -1,7 +1,7 @@
 "use client";
 import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { EditorFile, ReadMeContent } from "./constants";
 import { AxiosError } from "axios";
 import api from "@/utils/axiosInstance";
@@ -57,7 +57,6 @@ export const EditorContextProvider = ({
   const [originalExercise, setOriginalExercise] = useState<
     Exercise | undefined | null
   >(undefined);
-  const [isFileEdited, setIsFileEdited] = useState(false);
   const [selectedFile, setSelectedFile] = useState<EditorFile>("starterCode");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [output, setOutput] = useState<string | null>(null);
@@ -68,14 +67,8 @@ export const EditorContextProvider = ({
     null
   );
 
-  // When a file is selected, check if the code has been edited
-  useEffect(() => {
-    if (originalExercise && exercise) {
-      const originalCode = originalExercise[selectedFile];
-      const editedCode = exercise[selectedFile];
-      setIsFileEdited(editedCode !== originalCode);
-    }
-  }, [originalExercise, exercise, selectedFile]);
+  // Whether the selected file differs from the last loaded or saved version
+  const isFileEdited = !!originalExercise && !!exercise && exercise[selectedFile] !== originalExercise[selectedFile];
 
   // FUNCTIONS
   // Stable, so the page effect that calls it runs once per exercise (it looped).
@@ -122,7 +115,6 @@ export const EditorContextProvider = ({
     setExercise((prevExercise) =>
       prevExercise ? { ...prevExercise, [selectedFile]: original } : null
     );
-    setIsFileEdited(false);
   };
 
   const getCode = () => editor?.getValue() || "";

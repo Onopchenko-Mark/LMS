@@ -19,9 +19,12 @@ export const clockSkew = (serverNow: string | undefined, now = Date.now()) => {
   return Number.isFinite(server) ? server - now : 0;
 };
 
-// Whether the server still accepts a submit: untimed, or within the time limit plus its 60s grace.
+// Whether the server still accepts a submit with `left` (timeLeft) to go: untimed (null), or
+// within the time limit plus its 60s grace.
+export const withinGrace = (left: number | null) => (left ?? 0) > -6e4;
+
 export const canStillSubmit = (startedAt: string, timeLimit: number | null, now = Date.now()) =>
-  (timeLeft(startedAt, timeLimit, now) ?? 0) > -6e4;
+  withinGrace(timeLeft(startedAt, timeLimit, now));
 
 // "1 question", "3 questions".
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

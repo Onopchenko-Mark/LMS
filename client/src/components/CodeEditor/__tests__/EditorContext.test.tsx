@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { AxiosError, AxiosResponse } from "axios";
 import api from "@/utils/axiosInstance";
 import useEditor, { CodeEditorState, EditorContextProvider } from "../EditorContext";
@@ -9,20 +9,16 @@ jest.mock("@/context/CourseContext", () => ({ useCourseContext: () => ({ role: "
 jest.mock("@monaco-editor/react", () => ({}));
 jest.mock("monaco-editor", () => ({}));
 
-let ctx: CodeEditorState;
-const Probe = () => {
-  ctx = useEditor();
-  return null;
-};
+let ctx: { current: CodeEditorState };
 
 // A stand-in for Monaco: typing sets `value` and calls onChange
 let value = "";
 const fakeEditor = { getValue: () => value, setValue: jest.fn((v: string) => (value = v)) };
 const type = (text: string) => {
   value = text;
-  act(() => ctx.onChange());
+  act(() => ctx.current.onChange());
 };
-const select = (file: CodeEditorState["selectedFile"]) => act(() => ctx.setSelectedFile(file));
+const select = (file: CodeEditorState["selectedFile"]) => act(() => ctx.current.setSelectedFile(file));
 
 beforeEach(async () => {
   value = "";
@@ -30,49 +26,49 @@ beforeEach(async () => {
     data: { _id: "e1", course: "c1", language: "python", title: "T", description: "d0", starterCode: "s0", testingCode: "t0" },
   });
   (api.patch as jest.Mock).mockResolvedValue({ data: {} });
-  render(<EditorContextProvider><Probe /></EditorContextProvider>);
+  ctx = renderHook(useEditor, { wrapper: EditorContextProvider }).result;
   await act(async () => {
-    ctx.handleMount(fakeEditor as never, {} as never);
-    await ctx.fetchExercise("c1", "e1");
+    ctx.current.handleMount(fakeEditor as never, {} as never);
+    await ctx.current.fetchExercise("c1", "e1");
   });
 });
 
 describe("saving", () => {
   it("makes the saved code the new baseline", async () => {
     type("s1");
-    expect(ctx.isFileEdited).toBe(true);
-    await act(() => ctx.saveCode());
+    expect(ctx.current.isFileEdited).toBe(true);
+    await act(() => ctx.current.saveCode());
     expect(api.patch).toHaveBeenCalledWith("/courses/c1/exercises/e1", { starterCode: "s1" });
-    expect(ctx.isFileEdited).toBe(false);
+    expect(ctx.current.isFileEdited).toBe(false);
     type("s2");
-    act(() => ctx.revertChanges());
+    act(() => ctx.current.revertChanges());
     expect(fakeEditor.setValue).toHaveBeenLastCalledWith("s1");
-    expect(ctx.exercise?.starterCode).toBe("s1");
+    expect(ctx.current.exercise?.starterCode).toBe("s1");
   });
 
   it("makes the saved description the new baseline", async () => {
     select("description");
     type("d1");
-    await act(() => ctx.saveDescription());
+    await act(() => ctx.current.saveDescription());
     expect(api.patch).toHaveBeenCalledWith("/courses/c1/exercises/e1", { description: "d1" });
-    expect(ctx.isFileEdited).toBe(false);
+    expect(ctx.current.isFileEdited).toBe(false);
   });
 
   it("keeps another file's unsaved edit flagged", async () => {
     type("s1");
     select("testingCode");
     type("t1");
-    await act(() => ctx.saveCode());
+    await act(() => ctx.current.saveCode());
     select("starterCode");
-    expect(ctx.isFileEdited).toBe(true);
+    expect(ctx.current.isFileEdited).toBe(true);
   });
 
   it("keeps the old baseline when the save fails", async () => {
     (api.patch as jest.Mock).mockRejectedValue(new Error("down"));
     type("s1");
-    await act(() => ctx.saveCode());
-    expect(ctx.isFileEdited).toBe(true);
-    act(() => ctx.revertChanges());
+    await act(() => ctx.current.saveCode());
+    expect(ctx.current.isFileEdited).toBe(true);
+    act(() => ctx.current.revertChanges());
     expect(fakeEditor.setValue).toHaveBeenLastCalledWith("s0");
   });
 });
@@ -83,11 +79,11 @@ describe("reverting", () => {
     type("t EDIT");
     select("starterCode");
     type("s EDIT");
-    act(() => ctx.revertChanges());
-    expect(ctx.exercise).toMatchObject({ starterCode: "s0", testingCode: "t EDIT" });
-    expect(ctx.isFileEdited).toBe(false);
+    act(() => ctx.current.revertChanges());
+    expect(ctx.current.exercise).toMatchObject({ starterCode: "s0", testingCode: "t EDIT" });
+    expect(ctx.current.isFileEdited).toBe(false);
     select("testingCode");
-    expect(ctx.isFileEdited).toBe(true);
+    expect(ctx.current.isFileEdited).toBe(true);
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -97,22 +93,22 @@ describe("running", () => {
   const runWith = async (data: object) => {
     (api.post as jest.Mock).mockResolvedValue({ data });
     value = "code";
-    await act(() => ctx.runCode());
+    await act(() => ctx.current.runCode());
   };
 
   it("tells a silent successful run apart from no run", async () => {
-    expect(ctx.output).toBeNull();
+    expect(ctx.current.output).toBeNull();
     await runWith({ stage: "run", ok: true, output: "", exitCode: 0, signal: null });
     expect(api.post).toHaveBeenCalledWith("/courses/c1/exercises/e1/run", { code: "code", file: "starterCode" });
-    expect(ctx.output).toBe("");
+    expect(ctx.current.output).toBe("");
     await runWith({ stage: "run", ok: true, output: "hi\n", exitCode: 0, signal: null });
-    expect(ctx.output).toBe("hi");
+    expect(ctx.current.output).toBe("hi");
   });
 
   it("shows a failed run as an error", async () => {
     await runWith({ stage: "run", ok: false, output: "", exitCode: 1, signal: null });
-    expect(ctx.output).toBeNull();
-    expect(ctx.error).toBe("The run failed (exit code 1)");
+    expect(ctx.current.output).toBeNull();
+    expect(ctx.current.error).toBe("The run failed (exit code 1)");
   });
 
   it("shows a refused run (403, 429) as a notice and other errors as a failed run", async () => {
@@ -123,11 +119,11 @@ describe("running", () => {
     value = "code";
     for (const status of [403, 429]) {
       refuse(status, `refused ${status}`);
-      await act(() => ctx.runCode());
-      expect([ctx.notice, ctx.error]).toEqual([`refused ${status}`, null]);
+      await act(() => ctx.current.runCode());
+      expect([ctx.current.notice, ctx.current.error]).toEqual([`refused ${status}`, null]);
     }
     refuse(503, "Code runner unavailable");
-    await act(() => ctx.runCode());
-    expect([ctx.notice, ctx.error]).toEqual([null, "Code runner unavailable"]);
+    await act(() => ctx.current.runCode());
+    expect([ctx.current.notice, ctx.current.error]).toEqual([null, "Code runner unavailable"]);
   });
 });

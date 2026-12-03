@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useCourseContext } from "@/context/CourseContext";
 import Assignment from "@/schema/assignment.types";
-import api from "@/utils/axiosInstance";
-import handleAxiosError from "@/utils/handleAxiosError";
+import useFetch from "@/hooks/useFetch";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import Table from "@/components/Table";
 import EmptyState from "@/components/EmptyState";
@@ -14,29 +12,9 @@ import { dueLabel } from "@/utils/dueDate";
 
 const CourseAssignments = () => {
   const courseId = useCourseContext().course?._id;
-  const [assignments, setAssignments] = useState<Assignment[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { data: assignments, failed, retry } = useFetch<Assignment[]>(courseId ? `/assignments/${courseId}` : null);
 
-  useEffect(() => {
-    if (!courseId) return;
-    let ignore = false;
-    setAssignments(null);
-    setFailed(false);
-    api
-      .get(`/assignments/${courseId}`)
-      .then(({ data }) => !ignore && setAssignments(data))
-      .catch((error) => {
-        if (ignore) return;
-        handleAxiosError(error);
-        setFailed(true);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [courseId, attempt]);
-
-  if (failed) return <LoadError text="Could not load the assignments." onRetry={() => setAttempt((n) => n + 1)} />;
+  if (failed) return <LoadError text="Could not load the assignments." onRetry={retry} />;
   if (!assignments)
     return <LoadingSpinner text="Loading assignments..." className="w-full flex items-center justify-center flex-col gap-4 py-8" />;
 
