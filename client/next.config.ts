@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { MONACO_CDN } from "./src/constants/monaco";
 
 // The API and Socket.IO origins (baked in at build time like every NEXT_PUBLIC_ value), plus
 // their ws:/wss: forms for the socket.
@@ -10,12 +9,12 @@ const sockets = api.map((origin) => origin.replace(/^http/, "ws"));
 
 // Next.js bootstraps every page with inline scripts. Allowing them by nonce needs middleware that
 // renders every page dynamically, so scripts allow 'unsafe-inline' ('unsafe-eval' only in dev,
-// where React needs it). Monaco loads scripts and styles from its CDN, inlines its icon font as
-// data: and starts its workers from blob: URLs; FileView frames API files and shows API images.
+// where React needs it). Monaco is served from /monaco, inlines its icon font as data: and starts
+// its workers from blob: URLs; FileView frames API files and shows API images.
 const csp = Object.entries({
   "default-src": ["'self'"],
-  "script-src": ["'self'", "'unsafe-inline'", process.env.NODE_ENV === "development" && "'unsafe-eval'", MONACO_CDN],
-  "style-src": ["'self'", "'unsafe-inline'", MONACO_CDN],
+  "script-src": ["'self'", "'unsafe-inline'", process.env.NODE_ENV === "development" && "'unsafe-eval'"],
+  "style-src": ["'self'", "'unsafe-inline'"],
   "font-src": ["'self'", "data:"],
   "img-src": ["'self'", "data:", "blob:", ...api],
   "connect-src": ["'self'", ...api, ...sockets],
