@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/utils/siteUrl";
+import { PUBLIC_PATHS } from "@/constants/paths";
 
-// The pages anyone can open (PUBLIC_PATHS in AuthContext)
+// The pages anyone can open
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["/", "/privacy", "/login", "/signup"].map((path) => ({ url: `${SITE_URL}${path}` }));
+  return PUBLIC_PATHS.map((path) => ({ url: `${SITE_URL}${path}` }));
 }

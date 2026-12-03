@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
-import { PUBLIC_PATHS, useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
+import { isPrivatePath } from "@/constants/paths";
 import ProfileModal from "./ProfileModal";
 
 // The site pages. `also` is a route outside the page's own URL that belongs to the same section.
@@ -92,7 +93,7 @@ const Navigation = () => {
         ) : checking ? (
           <>
             {/* A private page is most likely signed in: keep the row of pages it will show on small screens */}
-            {!PUBLIC_PATHS.includes(pathname) && (
+            {isPrivatePath(pathname) && (
               <div aria-hidden="true" data-nav-pages data-testid="nav-pages-placeholder" className="order-last h-11 w-full md:hidden" />
             )}
             <span aria-hidden="true" data-testid="nav-avatar-placeholder" className="ml-auto flex h-10 items-center pl-1 pr-3">
