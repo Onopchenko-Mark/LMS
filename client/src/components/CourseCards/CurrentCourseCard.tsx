@@ -26,6 +26,7 @@ const CurrentCourseCard = ({ course }: CommonCardProps) => {
 
       {/* BUTTON SECTION */}
       <LinkButton
+        className="mt-auto"
         text={"Go to Class"}
         href={`/currentCourses/${_id}/modules`}
       />
