@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import mongoose from "mongoose";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import authRouter from "./features/auth/auth.routes.js";
@@ -18,6 +19,18 @@ import deadlineRouter from "./features/deadlines/deadlines.routes.js";
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session }) {
   const app = express();
+  app.disable("x-powered-by");
+  // The API answers JSON and files, never pages: nothing may load or frame it (files relax this in
+  // streamFile). The frontend is same-site (api.coursenest.dev, or another localhost port in dev),
+  // so same-site CORP still lets it show files in <img>. nginx-proxy already sends HSTS.
+  app.use(
+    helmet({
+      contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      crossOriginResourcePolicy: { policy: "same-site" },
+      xFrameOptions: { action: "deny" },
+      strictTransportSecurity: false,
+    })
+  );
   // Behind the nginx proxy in production: trust its X-Forwarded-Proto so secure cookies are set.
   if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
   // Container healthcheck: before the session, so it never reads or writes the session store.
