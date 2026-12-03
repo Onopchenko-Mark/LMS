@@ -15,6 +15,13 @@ describe("Table", () => {
     expect(screen.getByText("Linus")).toBeInTheDocument();
   });
 
+  it("puts a column's sub line under its header", () => {
+    const withSub: Column<Row>[] = [{ header: "Quiz 1", sub: "10%, not released", cell: (row) => row.name }];
+    render(<Table columns={withSub} rows={[{ id: "1", name: "Ada" }]} rowKey={(r) => r.id} />);
+    expect(screen.getByRole("columnheader")).toHaveTextContent("Quiz 110%, not released");
+    expect(screen.getByText("10%, not released")).toBeInTheDocument();
+  });
+
   it("shows the empty message and its hint instead of a table when there are no rows", () => {
     render(<Table columns={columns} rows={[]} rowKey={(r) => r.id} empty="No students yet" emptyHint="Add one by email" />);
     expect(screen.getByText("No students yet")).toBeInTheDocument();

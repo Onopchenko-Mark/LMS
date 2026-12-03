@@ -5,7 +5,7 @@ import { useCourseContext } from "@/context/CourseContext";
 import { serverUrl } from "@/constants/server_urls";
 import type { Gradebook, GradebookRow, GradeCell, GradeTotals } from "@/schema/gradebook.types";
 import api from "@/utils/axiosInstance";
-import { formatMark, formatPercent, formatPoints, statusLabel } from "@/utils/gradebook";
+import { formatMark, formatPercent, formatPoints, needsQuizTag, statusLabel } from "@/utils/gradebook";
 import handleAxiosError from "@/utils/handleAxiosError";
 import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -74,10 +74,12 @@ const GradebookPage = () => {
       />
     );
 
+  // The totals come right after the name, so they stay in view while the items scroll sideways.
   const columns: Column<GradebookRow>[] = [
     {
       header: "Student",
-      className: "sticky left-0 z-10 bg-lms-white",
+      // Stays in view while the marks scroll sideways under it
+      className: "sticky left-0 z-10 bg-lms-white shadow-[6px_0_6px_-6px_rgba(104,112,192,0.5)]",
       cell: (row) => (
         <span title={row.email} className="whitespace-nowrap">
           {row.username}
@@ -85,23 +87,26 @@ const GradebookPage = () => {
         </span>
       ),
     },
+    { header: "Current grade", className: "whitespace-nowrap", cell: (row) => <Total row={row} pick="currentGrade" format={formatPercent} /> },
+    { header: "Final so far", className: "whitespace-nowrap", cell: (row) => <Total row={row} pick="finalSoFar" format={formatPoints} /> },
     ...book.items.map((item, k) => ({
-      header: `${item.kind === "quiz" ? "Quiz: " : ""}${item.title} (${item.weight}%)${item.released ? "" : ", not released"}`,
+      key: item._id,
+      header: needsQuizTag(item) ? `Quiz: ${item.title}` : item.title,
+      sub: `${item.weight}%${item.released ? "" : ", not released"}`,
+      className: "min-w-36",
       cell: (row: GradebookRow) => <Mark cell={row.cells[k]} total={item.total} />,
     })),
-    { header: "Current grade", cell: (row) => <Total row={row} pick="currentGrade" format={formatPercent} /> },
-    { header: "Final so far", cell: (row) => <Total row={row} pick="finalSoFar" format={formatPoints} /> },
   ];
 
   return (
     <div className="w-full min-w-0 flex flex-col gap-8">
-      <section className="min-w-0 w-full flex flex-col gap-4 px-8 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
+      <section className="min-w-0 w-full flex flex-col gap-4 px-4 sm:px-6 py-6 rounded-lg bg-white/10 outline outline-2 outline-white/50 shadow-medium">
         <div className="flex flex-col items-start sm:flex-row sm:justify-between sm:items-center gap-4">
           <p className="label-sm">
             Current grade: the weighted average of the graded items. Final so far: points out of 100, with missing and
             ungraded work counted as 0. Items with weight 0 do not count.
           </p>
-          <LinkButton text="Download CSV" href={`${serverUrl}/api/courses/${courseId}/gradebook?format=csv`} />
+          <LinkButton className="shrink-0 whitespace-nowrap" text="Download CSV" href={`${serverUrl}/api/courses/${courseId}/gradebook?format=csv`} />
         </div>
         <Table columns={columns} rows={book.students} rowKey={(row) => row._id} empty="No students are enrolled yet"
           emptyHint="Each student gets a row here, with a mark for every assignment and quiz." />

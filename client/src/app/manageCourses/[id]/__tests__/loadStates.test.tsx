@@ -48,6 +48,22 @@ describe("manage gradebook", () => {
     expect(get).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("puts the totals after the name and labels each item once, with its weight below", async () => {
+    const item = { total: 10, dueDate: null, released: false };
+    const items = [
+      { ...item, _id: "q1", kind: "quiz", title: "Quiz 1: Basics", weight: 10 },
+      { ...item, _id: "q2", kind: "quiz", title: "Loops", weight: 5, released: true },
+    ];
+    const cell = { mark: null, late: false, submitted: false, status: "open" };
+    const totals = { currentGrade: null, finalSoFar: 0 };
+    const students = [{ _id: "s1", username: "Ada", withdrawn: false, cells: [cell, cell], totals, studentTotals: totals }];
+    get.mockResolvedValueOnce({ data: { items, students } });
+    render(<GradebookPage />);
+    await screen.findByText("Ada");
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(
+      ["Student", "Current grade", "Final so far", "Quiz 1: Basics10%, not released", "Quiz: Loops5%"]);
+  });
 });
 
 describe("manage assignments", () => {
