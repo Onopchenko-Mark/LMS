@@ -5,14 +5,22 @@ import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "react-hot-toast";
 import Navigation from "@/components/layouts/Nav/Navigation";
 import { SESSION_HINT_SCRIPT } from "@/utils/sessionHint";
+import { SITE_URL } from "@/utils/siteUrl";
 import { TITLE_TEMPLATE } from "@/components/layouts/TitleLayout";
 
 const inter = Inter({ subsets: ["latin"] });
 
+const description =
+  "CourseNest is a learning management system for programming courses: modules, assignments, quizzes, a gradebook, live notes and coding exercises.";
+
+// Pages set only a title; link previews use opengraph-image.png beside this file
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "CourseNest", template: TITLE_TEMPLATE },
-  description:
-    "CourseNest is a learning management system for programming courses: modules, assignments, quizzes, a gradebook, live notes and coding exercises.",
+  description,
+  applicationName: "CourseNest",
+  openGraph: { type: "website", siteName: "CourseNest", title: "CourseNest", description },
+  twitter: { card: "summary_large_image", title: "CourseNest", description },
 };
 
 export default function RootLayout({
