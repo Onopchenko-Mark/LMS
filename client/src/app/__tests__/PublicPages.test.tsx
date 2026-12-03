@@ -1,12 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import LandingPage from "../LandingPage";
 import Privacy from "../privacy/page";
+import NotFound from "../not-found";
+import robots from "../robots";
+import sitemap from "../sitemap";
+import { PUBLIC_PATHS } from "@/context/AuthContext";
 import { useAuth } from "@/context/AuthContext";
 import useLoadCourses from "@/hooks/useLoadCourses";
 
 const replace = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn() }));
+jest.mock("@/context/AuthContext", () => ({ ...jest.requireActual("@/context/AuthContext"), useAuth: jest.fn() }));
 jest.mock("@/hooks/useLoadCourses", () => jest.fn());
 jest.mock("@/components/CourseCards/Card", () => function Card({ course }: { course: { title: string } }) {
   return <p>{course.title}</p>;
@@ -134,5 +138,22 @@ describe("Privacy", () => {
     const contact = screen.getAllByRole("link", { name: "privacy@coursenest.dev" });
     expect(contact).toHaveLength(3);
     expect(contact[0]).toHaveAttribute("href", "mailto:privacy@coursenest.dev");
+  });
+});
+
+describe("NotFound", () => {
+  it("says the page is missing and links back home", () => {
+    render(<NotFound />);
+    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to CourseNest/ })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("robots and sitemap", () => {
+  it("lists the public pages and keeps crawlers out of the app pages", () => {
+    expect(sitemap().map(({ url }) => new URL(url).pathname).sort()).toEqual([...PUBLIC_PATHS].sort());
+    const { rules, sitemap: map } = robots();
+    expect(rules).toMatchObject({ allow: "/", disallow: expect.arrayContaining(["/dashboard", "/manageCourses"]) });
+    expect(map).toBe("http://localhost:3000/sitemap.xml");
   });
 });
