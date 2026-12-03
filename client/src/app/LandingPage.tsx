@@ -1,10 +1,12 @@
 "use client";
 import SearchBar from "@/components/Inputs/SearchBar";
-import FloatingText from "./FloatingText";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Terminal, Users } from "lucide-react";
+import { ClipboardCheck, Sheet, Terminal, Users } from "lucide-react";
+import DemoSignIn from "@/components/DemoSignIn";
+import LinkButton from "@/components/Buttons/LinkButton";
+import { isDemo } from "@/constants/demo";
 import { useAuth } from "@/context/AuthContext";
 import { Course } from "@/schema/course.types";
 import Card from "@/components/CourseCards/Card";
@@ -12,6 +14,15 @@ import useLoadCourses from "@/hooks/useLoadCourses";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
+
+const HIGHLIGHTS = [
+  { Icon: Terminal, text: "Code checked against hidden tests" },
+  { Icon: Users, text: "Course notes edited live together" },
+  { Icon: ClipboardCheck, text: "Assignments, quizzes and feedback" },
+  { Icon: Sheet, text: "Weighted gradebook with CSV export" },
+];
+
+const GITHUB_URL = "https://github.com/Onopchenko-Mark/LMS";
 
 const ROLES = [
   {
@@ -67,24 +78,35 @@ const LandingPage = () => {
         className="landing-checking w-full h-page items-center justify-center flex-col gap-4"
       />
       <div className="landing-content">
-        <div className="relative pt-[20vh] px-4 flex items-center justify-center flex-col gap-6">
-          <h1 className="text-center text-5xl font-normal sm:text-8xl">CourseNest</h1>
-          <p className="label-sm text-center max-w-xl">
-            A learning management system for programming courses. Instructors run
-            courses, TAs help with grading, and students hand in work, practise
-            code and follow their grades and deadlines.
-          </p>
-          <FloatingText
-            positionStyles="left-[6vw] top-[calc(20vh+1rem)]"
-            Icon={Users}
-            text="Notes edited live together"
-          />
-          <FloatingText
-            positionStyles="right-[6vw] top-[calc(20vh+6rem)]"
-            Icon={Terminal}
-            text="Code runs on the server"
-          />
-        </div>
+        <section aria-labelledby="hero-title" className="pt-[12vh] px-4 flex items-center flex-col gap-8">
+          <div className="flex flex-col items-center gap-4">
+            <h1 id="hero-title" className="text-center text-5xl font-normal sm:text-8xl">CourseNest</h1>
+            <p className="text-center text-lg sm:text-xl text-lms-black-300 max-w-2xl">
+              Run a programming course in one place, from the first assignment to the final grade.
+            </p>
+          </div>
+          {isDemo() ? (
+            <DemoSignIn appearance="normal" className="w-full max-w-sm items-center text-center" />
+          ) : (
+            <div className="flex gap-3">
+              <LinkButton href="/signup" text="Sign up" />
+              <Link href="/login" className="flex items-center rounded-lg px-8 py-3 label shadow-small outline outline-lms-black-600 button-hover-effect">
+                Log in
+              </Link>
+            </div>
+          )}
+          <ul aria-label="Highlights" className="flex flex-wrap justify-center gap-3 max-w-3xl">
+            {HIGHLIGHTS.map(({ Icon, text }) => (
+              <li
+                key={text}
+                className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/40 rounded-full backdrop-blur-sm shadow-small label text-sm text-lms-black-200"
+              >
+                <Icon size={18} color="#6870c0" aria-hidden />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section
           aria-label="What CourseNest does"
@@ -138,6 +160,7 @@ const LandingPage = () => {
             <Link href="/privacy" className={link}>Privacy</Link>
             <Link href="/login" className={link}>Log in</Link>
             <Link href="/signup" className={link}>Sign up</Link>
+            <a href={GITHUB_URL} aria-label="CourseNest source code on GitHub" className={link}>GitHub</a>
           </nav>
           <p>CourseNest is a portfolio project by Mark Onopchenko. It started as a UTSC CSCC01 team project.</p>
         </footer>

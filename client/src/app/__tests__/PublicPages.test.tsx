@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import LandingPage from "../LandingPage";
 import Privacy from "../privacy/page";
 import { useAuth } from "@/context/AuthContext";
@@ -12,7 +12,9 @@ jest.mock("@/components/CourseCards/Card", () => function Card({ course }: { cou
   return <p>{course.title}</p>;
 });
 
-const signedIn = (user: object | null) => (useAuth as jest.Mock).mockReturnValue({ user });
+const login = jest.fn();
+const signedIn = (user: object | null) => (useAuth as jest.Mock).mockReturnValue({ user, loading: false, login });
+const hero = () => screen.getByRole("region", { name: "CourseNest" });
 
 beforeEach(() => (useLoadCourses as jest.Mock).mockReturnValue({ courses: [], loadingCourses: true }));
 
@@ -25,7 +27,8 @@ describe("LandingPage", () => {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     expect(screen.getByText("Loading courses...")).toBeInTheDocument();
     const footer = screen.getByRole("navigation", { name: "Footer" });
-    expect([...footer.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/privacy", "/login", "/signup"]);
+    expect([...footer.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/privacy", "/login", "/signup", "https://github.com/Onopchenko-Mark/LMS"]);
+    expect(screen.getByRole("link", { name: "CourseNest source code on GitHub" })).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -66,12 +69,51 @@ describe("LandingPage", () => {
     expect(screen.getByText('No public courses match "zzz"')).toBeInTheDocument();
   });
 
-  it("styles the hero pills with the label class", () => {
+  it("pitches CourseNest in one line with four highlights", () => {
     signedIn(null);
     render(<LandingPage />);
-    const pill = screen.getByText("Code runs on the server");
-    expect(pill).toHaveClass("label");
-    expect(pill).not.toHaveClass("label-reg");
+    expect(within(hero()).getByText(/from the first assignment to the final grade/)).toBeInTheDocument();
+    const pills = within(screen.getByRole("list", { name: "Highlights" })).getAllByRole("listitem");
+    expect(pills).toHaveLength(4);
+    expect(pills[0]).toHaveClass("label");
+  });
+
+  it("offers sign up and log in in the hero when the demo is off", () => {
+    signedIn(null);
+    render(<LandingPage />);
+    expect(within(hero()).getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
+    expect(within(hero()).getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("region", { name: /try the demo/i })).toBeNull();
+  });
+
+  describe("with NEXT_PUBLIC_DEMO=true", () => {
+    beforeEach(() => (process.env.NEXT_PUBLIC_DEMO = "true"));
+    afterEach(() => delete process.env.NEXT_PUBLIC_DEMO);
+
+    it("shows the demo buttons instead of sign up and log in", () => {
+      signedIn(null);
+      render(<LandingPage />);
+      const demo = within(hero()).getByRole("region", { name: /try the demo/i });
+      expect(within(demo).getAllByRole("button").map((b) => b.textContent)).toEqual(["Instructor", "Student"]);
+      expect(within(hero()).queryByRole("link", { name: "Sign up" })).toBeNull();
+    });
+
+    it("signs in as the chosen demo account and opens the dashboard", async () => {
+      signedIn(null);
+      login.mockImplementationOnce(async () => signedIn({ _id: "u1", username: "demo" }));
+      const { rerender } = render(<LandingPage />);
+      fireEvent.click(screen.getByRole("button", { name: "Instructor" }));
+      await waitFor(() => expect(login).toHaveBeenCalledWith("instructor@demo.coursenest.dev", "coursenest-demo"));
+      rerender(<LandingPage />);
+      expect(replace).toHaveBeenCalledWith("/dashboard");
+    });
+
+    it("ignores a click while the session is still loading", () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: null, loading: true, login });
+      render(<LandingPage />);
+      fireEvent.click(screen.getByRole("button", { name: "Student" }));
+      expect(login).not.toHaveBeenCalled();
+    });
   });
 
   it("sends a signed-in user to the dashboard", () => {
