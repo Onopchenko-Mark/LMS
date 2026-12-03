@@ -56,14 +56,6 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
             </span>
           )}
         </div>
-        {/* TODO: get rating for course */}
-        {/* {rating ? (
-            <div className="label-bold ">
-              {rating}/5 <span className="label-sm">({reviews} reviews)</span>
-            </div>
-          ) : ( */}
-        <div className="label-bold text-lms-black-100"> No Reviews</div>
-        {/* )} */}
       </div>
       {/* INFO SECTION */}
       <div className="grid grid-cols-2 w-full h-fit gap-2 place-content-center">
@@ -97,10 +89,10 @@ const ManageCourseCard = ({ course, onDelete }: CommonCardProps) => {
         {/* <DetailsRow text={duration} icon="duration" /> */}
       </div>
       {/* BUTTON SECTION */}
-      <div className="flex justify-between items-center w-full ">
+      <div className="flex flex-wrap justify-between items-center gap-4 w-full">
         <div className="flex h-fit gap-2 items-center">
           <History color="var(--black-100)" />
-          <div className="label-sm" data-testid="updated-at">
+          <div className="label-sm whitespace-nowrap" data-testid="updated-at">
             Updated: <br />
             {formatDateTime(updatedAt)}
           </div>

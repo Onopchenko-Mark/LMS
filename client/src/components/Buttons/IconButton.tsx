@@ -1,6 +1,5 @@
 "use client";
 import {
-  Heart,
   Pencil,
   X,
   Eye,
@@ -17,7 +16,6 @@ import {
 import { FC, SVGProps } from "react";
 
 type IconType =
-  | "heart"
   | "edit"
   | "close"
   | "eye"
@@ -32,7 +30,6 @@ type IconType =
   | "down";
 
 const iconMap: Record<IconType, FC<SVGProps<SVGSVGElement>>> = {
-  heart: Heart,
   edit: Pencil,
   close: X,
   eye: Eye,
