@@ -3,7 +3,7 @@ import { DocumentModel } from "../../../models/documentSchema.js";
 import { UserModel, USER_PUBLIC } from "../../../models/userSchema.js";
 import { HttpError, duplicateTitleAs } from "../../lib/http-error.js";
 import { getCourseRole } from "../../lib/courseRole.js";
-import { staffUserSelect } from "../../lib/demo.js";
+import { isDemo, staffUserSelect } from "../../lib/demo.js";
 import { limits } from "../../lib/quotas.js";
 import { closeCourseDocument } from "../documents/documents.socket.js";
 import { logger } from "../../lib/logger.js";
@@ -82,7 +82,11 @@ export async function getCourse(req, res) {
   res.json(await courseView(req.course._id, req.courseRole, req.user?._id));
 }
 
+// Demo accounts are shared: one visitor must not hide the demo courses from the others until the
+// nightly reset by unpublishing them or making them private (the UI disables both controls).
 export async function updateCourse(req, res) {
+  if (req.body.visibility && req.body.visibility !== req.course.visibility && (await isDemo(req.user._id)))
+    throw new HttpError(403, "Demo accounts cannot change a course's visibility.");
   if (req.body.title) await assertTitleFree(req.course.instructor, req.body.title, req.course._id);
   // Document save (not findByIdAndUpdate) so the endDate > startDate validator sees the document.
   const course = await CourseModel.findById(req.course._id);
@@ -91,12 +95,13 @@ export async function updateCourse(req, res) {
 }
 
 export async function updateStatus(req, res) {
+  if (await isDemo(req.user._id)) throw new HttpError(403, "Demo accounts cannot change a course's status.");
   res.json(await CourseModel.findByIdAndUpdate(req.course._id, { status: req.body.status }, { new: true }));
 }
 
 // The demo course must survive until the nightly reset, which also deletes demo users' own courses.
 export async function removeCourse(req, res) {
-  if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot delete courses.");
+  if (await isDemo(req.user._id)) throw new HttpError(403, "Demo accounts cannot delete courses.");
   await deleteCourse(req.course._id);
   res.status(204).end();
 }
@@ -137,7 +142,7 @@ const CANNOT_LEAVE = {
 // A student leaves; their submissions and quiz attempts stay (the gradebook lists them as
 // withdrawn) and rejoining a public course makes them a normal student again.
 export async function leaveCourse(req, res) {
-  if (await UserModel.exists({ _id: req.user._id, demo: true })) throw new HttpError(403, "Demo accounts cannot leave courses.");
+  if (await isDemo(req.user._id)) throw new HttpError(403, "Demo accounts cannot leave courses.");
   if (CANNOT_LEAVE[req.courseRole]) throw new HttpError(403, CANNOT_LEAVE[req.courseRole]);
   await CourseModel.updateOne({ _id: req.course._id }, { $pull: { students: req.user._id } });
   closeCourseDocument(req.course._id, req.user._id);

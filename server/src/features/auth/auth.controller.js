@@ -78,7 +78,7 @@ export async function getSession(req, res) {
   const { _id, username, email, about } = user;
   const mime = picture && (await fileTypeFromBuffer(picture))?.mime;
   const profilePicture = picture && `data:${IMAGES.includes(mime) ? mime : "image/jpeg"};base64,${picture.toString("base64")}`;
-  res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash), hasGoogle: Boolean(user.googleId) } });
+  res.json({ user: { _id, username, email, about, profilePicture, hasPassword: Boolean(user.hash), hasGoogle: Boolean(user.googleId), demo: Boolean(user.demo) } });
 }
 
 export async function updateMe(req, res) {
