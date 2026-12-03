@@ -136,7 +136,7 @@ const StatusControls = ({ courseId, status }: { courseId: string; status: Course
           />
         ))}
       </div>
-      {demo && <p className="label-sm">The demo course stays published for every visitor.</p>}
+      {demo && <p className="label-sm">{"Demo accounts cannot change a course's status."}</p>}
     </div>
   );
 };

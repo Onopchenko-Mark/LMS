@@ -84,6 +84,6 @@ describe("course status buttons", () => {
     await renderLayout("Published");
     expect(screen.getByRole("button", { name: "Set to Draft" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Set to Archived" })).toBeDisabled();
-    expect(screen.getByText("The demo course stays published for every visitor.")).toBeInTheDocument();
+    expect(screen.getByText("Demo accounts cannot change a course's status.")).toBeInTheDocument();
   });
 });
