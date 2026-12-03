@@ -84,16 +84,17 @@ const ANNOUNCEMENTS = [
     content: "This week only, office hours are on Thursday at 3 pm." },
 ];
 
-// Marks are per student, the signed-in demo student first; null: no submission.
+// Marks are per student, the signed-in demo student first; null: no submission; -1: handed in,
+// waiting for a mark (on the staff's "To grade" list).
 const ASSIGNMENTS = [
   { module: 0, title: "Assignment 1: Hello, world", due: -10, total: 10, weight: 15, released: true,
     description: "Write a program that prints a greeting with your name.",
     marks: [9, 10, 8, 7, 9, 6, 10], feedback: "Clear and correct. Watch the spacing in your output." },
   { module: 1, title: "Assignment 2: Temperature converter", due: -2, total: 20, weight: 20, released: false,
     description: "Convert between Celsius and Fahrenheit, rounding to one decimal place.",
-    marks: [17, 18, 14, 20, null, 12, 16], feedback: "Good conversions; handle negative input too." },
+    marks: [17, 18, 14, -1, null, -1, 16], feedback: "Good conversions; handle negative input too." },
   { module: 3, title: "Assignment 3: Word counter", due: 5, total: 20, weight: 25, released: false,
-    description: "Count the words in a text file and print the five most common ones.", marks: [] },
+    description: "Count the words in a text file and print the five most common ones.", marks: [null, -1, null, null, -1] },
 ];
 
 const QUIZZES = [
@@ -328,10 +329,11 @@ async function addCourse(c, staff, { tas = [], students = [] } = {}) {
     ({ ...a, ...ref, dueDate: day(due) })));
   const grades = await GradeModel.create(c.assignments.flatMap(({ marks = [], feedback, due }, i) => {
     const marked = day(Math.min(due + 2, -1)); // two days after the deadline, but always before today
+    // Handed in the day before the deadline (student 3 the day after, late), never after yesterday
     return marks.flatMap((mark, s) => mark === null ? [] : [{
       ...ref, assignment: assignments[i]._id, student: students[s]._id, mark, submissionComments: "Here is my solution.",
-      feedbackComments: [{ comment: feedback, date: marked }], submissionDate: day(s === 3 ? due + 1 : due - 1), late: s === 3,
-      feedbackDate: marked,
+      feedbackComments: mark === -1 ? [] : [{ comment: feedback, date: marked }],
+      submissionDate: day(Math.min(s === 3 ? due + 1 : due - 1, -1)), late: s === 3, feedbackDate: marked,
     }]);
   }));
   await Promise.all(assignments.map((a) => a.updateOne({ grades: idsOf(grades.filter((g) => g.assignment.equals(a._id))) })));
