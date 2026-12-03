@@ -29,7 +29,7 @@ const ReleaseControl = <T extends { released: boolean }>({ url, released, status
   };
 
   return (
-    <div className="flex justify-between items-center gap-4">
+    <div className="flex flex-wrap justify-between items-center gap-4">
       {confirming && (
         <Modal
           title={released ? "Unrelease grades?" : "Release grades?"}
@@ -39,10 +39,11 @@ const ReleaseControl = <T extends { released: boolean }>({ url, released, status
           <p className="label text-center">{confirm}</p>
         </Modal>
       )}
-      <span className="label-sm">{status}</span>
+      <span className="label-sm min-w-0 flex-1 basis-48">{status}</span>
       <Button
         text={released ? "Unrelease grades" : "Release grades"}
         appearance={released ? "hollow" : "normal"}
+        className="shrink-0 whitespace-nowrap"
         onClick={() => setConfirming(true)}
       />
     </div>
