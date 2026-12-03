@@ -111,19 +111,19 @@ describe("running", () => {
     expect(ctx.current.error).toBe("The run failed (exit code 1)");
   });
 
-  it("shows a refused run (403, 429) as a notice and other errors as a failed run", async () => {
+  it("shows a refused or unavailable run (403, 429, 503) as a notice and other errors as a failed run", async () => {
     const refuse = (status: number, message: string) =>
       (api.post as jest.Mock).mockRejectedValueOnce(
         new AxiosError("", "", undefined, undefined, { status, data: { message } } as AxiosResponse)
       );
     value = "code";
-    for (const status of [403, 429]) {
+    for (const status of [403, 429, 503]) {
       refuse(status, `refused ${status}`);
       await act(() => ctx.current.runCode());
       expect([ctx.current.notice, ctx.current.error]).toEqual([`refused ${status}`, null]);
     }
-    refuse(503, "Code runner unavailable");
+    refuse(500, "Internal server error");
     await act(() => ctx.current.runCode());
-    expect([ctx.current.notice, ctx.current.error]).toEqual([null, "Code runner unavailable"]);
+    expect([ctx.current.notice, ctx.current.error]).toEqual([null, "Internal server error"]);
   });
 });
