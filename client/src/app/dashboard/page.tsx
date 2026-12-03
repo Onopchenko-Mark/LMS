@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import useProtectedPage from "@/hooks/useProtectedPage";
-import useDeadlines from "@/hooks/useDeadlines";
+import useDeadlines, { useToGrade } from "@/hooks/useDeadlines";
 import useLoadCourses from "@/hooks/useLoadCourses";
 import Card from "@/components/CourseCards/Card";
-import DeadlineList from "@/components/DeadlineList";
+import DeadlineList, { ToGradeList } from "@/components/DeadlineList";
 import { emptyLink, NestArt } from "@/components/EmptyState";
 import LinkButton from "@/components/Buttons/LinkButton";
 import LoadingSpinner from "@/components/layouts/LoadingSpinner";
@@ -16,16 +16,49 @@ import LoadError from "@/components/LoadError";
 const ROLES = { student: "Student", ta: "TA", instructor: "Instructor" };
 const spinner = "w-full flex items-center justify-center flex-col gap-4 py-8";
 
-// The signed-in home: upcoming deadlines across the courses the user takes, and all their courses.
-// With no courses yet it is a way in instead: where to find one, and a few that are open to join.
+type PanelProps<T> = {
+  title: string;
+  hint: string;
+  what: string; // "Could not load <what>.", "Loading <what>..."
+  data: T | null;
+  failed: boolean;
+  retry: () => void;
+  compact?: boolean;
+  children: (data: T) => React.ReactNode;
+};
+
+// A section of the main column: its heading, what it holds, and its data once loaded.
+const Panel = <T,>({ title, hint, what, data, failed, retry, compact, children }: PanelProps<T>) => (
+  <section className="flex min-w-0 flex-col gap-4">
+    <div>
+      <h3 className="text-lms-purple-600">{title}</h3>
+      <p className="label-sm">{hint}</p>
+    </div>
+    {data ? (
+      children(data)
+    ) : failed ? (
+      <LoadError compact={compact} text={`Could not load ${what}.`} onRetry={retry} />
+    ) : (
+      <LoadingSpinner text={`Loading ${what}...`} className={spinner} />
+    )}
+  </section>
+);
+
+// The signed-in home: upcoming deadlines across the courses the user takes and, for the courses
+// they teach or assist in, the work waiting for a mark and what is due next; then all their
+// courses. With no courses yet it is a way in instead: where to find one, and a few to join.
 const Dashboard = ({ username }: { username: string }) => {
   const { deadlines, failed: deadlinesFailed, retry } = useDeadlines();
+  const { toGrade, failed: toGradeFailed, retry: retryToGrade } = useToGrade();
   const enrolled = useLoadCourses({ coursesType: "enrolled" });
   const managing = useLoadCourses({ coursesType: "managing" });
   const loading = enrolled.loadingCourses || managing.loadingCourses;
   const courses = [...enrolled.courses.map((c) => ({ ...c, role: "student" as const })), ...managing.courses];
   const failed = enrolled.failed || managing.failed;
   const isNew = !loading && !failed && !courses.length;
+  const teaching = managing.courses.length > 0;
+  const learning = !teaching || enrolled.courses.length > 0;
+  const own = (student: boolean) => deadlines && deadlines.filter((d) => (d.role === "student") === student);
 
   return (
     <div className="p-page flex flex-col gap-8">
@@ -37,25 +70,75 @@ const Dashboard = ({ username }: { username: string }) => {
         <GetStarted />
       ) : (
         <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[2fr_1fr]">
-          <section className="flex min-w-0 flex-col gap-4">
-            <div>
-              <h3 className="text-lms-purple-600">Upcoming</h3>
-              <p className="label-sm">Due in the next 14 days, plus anything from the last week you have not handed in</p>
-            </div>
-            {deadlines ? (
-              <DeadlineList
-                deadlines={deadlines}
-                showCourse
-                emptyArt="bird"
-                empty="Nothing due in the next 14 days"
-                emptyHint="Assignments and quizzes from the courses you take show up here as their due dates get close."
-              />
-            ) : deadlinesFailed ? (
-              <LoadError text="Could not load deadlines." onRetry={retry} />
-            ) : (
+          <div className="flex min-w-0 flex-col gap-10">
+            {loading ? (
               <LoadingSpinner text="Loading deadlines..." className={spinner} />
+            ) : (
+              <>
+                {learning && (
+                  <Panel
+                    title="Upcoming"
+                    hint="Due in the next 14 days, plus anything from the last week you have not handed in"
+                    what="deadlines"
+                    data={own(true)}
+                    failed={deadlinesFailed}
+                    retry={retry}
+                    compact={teaching}
+                  >
+                    {(list) => (
+                      <DeadlineList
+                        deadlines={list}
+                        showCourse
+                        emptyArt={teaching ? undefined : "bird"}
+                        empty="Nothing due in the next 14 days"
+                        emptyHint="Assignments and quizzes from the courses you take show up here as their due dates get close."
+                      />
+                    )}
+                  </Panel>
+                )}
+                {teaching && (
+                  <>
+                    <Panel
+                      title="To grade"
+                      hint="Submissions waiting for a mark in the courses you teach, newest due date first"
+                      what="submissions to grade"
+                      data={toGrade}
+                      failed={toGradeFailed}
+                      retry={retryToGrade}
+                      compact
+                    >
+                      {(items) => (
+                        <ToGradeList
+                          items={items}
+                          showCourse
+                          empty="Nothing to grade"
+                          emptyHint="Work your students hand in shows up here until it has a mark."
+                        />
+                      )}
+                    </Panel>
+                    <Panel
+                      title="Teaching"
+                      hint="Due in the next 14 days in the courses you teach"
+                      what="deadlines"
+                      data={own(false)}
+                      failed={deadlinesFailed}
+                      retry={retry}
+                      compact
+                    >
+                      {(list) => (
+                        <DeadlineList
+                          deadlines={list}
+                          showCourse
+                          empty="Nothing due in the next 14 days"
+                          emptyHint="Assignments and quizzes in the courses you teach show up here as their due dates get close."
+                        />
+                      )}
+                    </Panel>
+                  </>
+                )}
+              </>
             )}
-          </section>
+          </div>
           <section className="flex min-w-0 flex-col gap-4">
             <h3 className="text-lms-purple-600">Your courses</h3>
             {loading ? (

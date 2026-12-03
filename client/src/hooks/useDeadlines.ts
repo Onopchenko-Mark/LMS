@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Deadline } from "@/schema/deadline.types";
+import type { Deadline, ToGrade } from "@/schema/deadline.types";
 import api from "@/utils/axiosInstance";
 import handleAxiosError from "@/utils/handleAxiosError";
 
-// The caller's deadlines (null until the first load); course narrows them to one course, and a
-// new version reloads them without clearing the current list. A superseded response is dropped.
-// failed is set when the last request failed: a list loaded earlier is kept, so callers show the
-// error only when there is no list; retry sends the request again.
-const useDeadlines = (course?: string, days = 14, version = 0) => {
-  const [deadlines, setDeadlines] = useState<Deadline[] | null>(null);
+// GET path (null until the first load); a new version reloads it without clearing the current
+// data, and a superseded response is dropped. failed is set when the last request failed: data
+// loaded earlier is kept, so callers show the error only when there is none; retry sends the
+// request again.
+function useGet<T>(path: string, params: { course?: string; days?: number }, version: number) {
+  const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { course, days } = params;
 
   useEffect(() => {
     let ignore = false;
     api
-      .get<Deadline[]>("/deadlines", { params: { course, days } })
+      .get<T>(path, { params: { course, days } })
       .then(({ data }) => {
         if (ignore) return;
-        setDeadlines(data);
+        setData(data);
         setFailed(false);
       })
       .catch((error) => {
@@ -29,14 +30,26 @@ const useDeadlines = (course?: string, days = 14, version = 0) => {
     return () => {
       ignore = true;
     };
-  }, [course, days, version, attempt]);
+  }, [path, course, days, version, attempt]);
 
   const retry = useCallback(() => {
     setFailed(false);
     setAttempt((n) => n + 1);
   }, []);
 
-  return { deadlines, failed, retry };
+  return { data, failed, retry };
+}
+
+// The caller's deadlines; course narrows them to one course.
+const useDeadlines = (course?: string, days = 14, version = 0) => {
+  const { data, failed, retry } = useGet<Deadline[]>("/deadlines", { course, days }, version);
+  return { deadlines: data, failed, retry };
+};
+
+// The submissions waiting for a mark in the courses the caller teaches or assists in.
+export const useToGrade = () => {
+  const { data, failed, retry } = useGet<ToGrade[]>("/deadlines/to-grade", {}, 0);
+  return { toGrade: data, failed, retry };
 };
 
 export default useDeadlines;
