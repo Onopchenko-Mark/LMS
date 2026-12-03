@@ -151,7 +151,8 @@ export const EditorContextProvider = ({
     } catch (error) {
       if (!(error instanceof AxiosError))
         setError("An error occurred while running the code");
-      else if ([403, 429].includes(error.response?.status ?? 0))
+      // Refused (403, 429) or no runner available (503): the code never ran
+      else if ([403, 429, 503].includes(error.response?.status ?? 0))
         setNotice(error.response?.data?.message || error.message);
       else setError(error.response?.data?.message || error.message);
     }
