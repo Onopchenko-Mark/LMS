@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import mongoose from "mongoose";
+import { rateLimit, MemoryStore } from "express-rate-limit";
+import { onResetRateLimits } from "./lib/rateLimit.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import authRouter from "./features/auth/auth.routes.js";
 import courseRouter from "./features/courses/courses.routes.js";
@@ -16,8 +18,11 @@ import gradeRouter from "./features/assignments/grades.routes.js";
 import gradebookRouter from "./features/gradebook/gradebook.routes.js";
 import deadlineRouter from "./features/deadlines/deadlines.routes.js";
 
+// API requests per minute per client address: room for gradebook and dashboard bursts.
+export const API_LIMIT = 600;
+
 // Builds the Express app. No listen, no DB connection, no side effects on import.
-export function createApp({ session }) {
+export function createApp({ session, apiLimit = API_LIMIT }) {
   const app = express();
   app.disable("x-powered-by");
   // The API answers JSON and files, never pages: responses load nothing and nothing may frame them
@@ -39,8 +44,14 @@ export function createApp({ session }) {
     const ok = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
     res.status(ok ? 200 : 503).json({ ok });
   });
-  app.use(session);
   app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true, exposedHeaders: ["Content-Disposition"] }));
+  // Every other API request counts (preflights end in cors). After cors so the browser can read the 429,
+  // before the session so a flood never reaches the session store.
+  const store = new MemoryStore();
+  onResetRateLimits(() => store.resetAll());
+  const message = { message: "Too many requests, try again in a minute" };
+  app.use("/api", rateLimit({ windowMs: 60000, limit: apiLimit, store, standardHeaders: "draft-8", legacyHeaders: false, message }));
+  app.use(session);
   app.use(express.json());
 
   app.use("/api", authRouter);

@@ -1,14 +1,16 @@
 import { HttpError } from "./http-error.js";
 
-const all = new Set();
+const resets = new Set();
 // Tests call this between cases; the limiters are module singletons shared by every app instance.
-export const resetRateLimits = () => all.forEach((windows) => windows.clear());
+export const resetRateLimits = () => resets.forEach((reset) => reset());
+// Lets another limiter (the per-app API cap) clear with these.
+export const onResetRateLimits = (reset) => resets.add(reset);
 
 // Fixed-window limiter keyed per request (e.g. by user or IP), kept in this process's memory.
 // skipSuccessful: true gives back the count of responses below 400 (counts failures only).
 export function rateLimit({ limit, windowMs, key, message, skipSuccessful = false }) {
   const windows = new Map();
-  all.add(windows);
+  resets.add(() => windows.clear());
   let nextSweep = 0;
   return (req, res, next) => {
     const now = Date.now();

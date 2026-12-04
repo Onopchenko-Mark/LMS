@@ -1,5 +1,6 @@
 // Sign-in and sign-up are rate limited per client address (X-Forwarded-For, trusted in production)
-// and failed sign-ins per address and account; plus the fixed-window limiter helper itself.
+// and failed sign-ins per address and account; plus the fixed-window limiter helper itself and the
+// per-address cap on every API request (built here with a limit of 2).
 // setup.js resets every limiter before each test.
 import "mocha";
 import { expect } from "chai";
@@ -18,6 +19,7 @@ const saved = process.env.NODE_ENV;
 process.env.NODE_ENV = "production"; // trust proxy, so X-Forwarded-For becomes req.ip
 const server = createServer(createApp({ session: createSessionMiddleware(client) })).listen(0, "127.0.0.1");
 process.env.NODE_ENV = saved;
+const capped = createServer(createApp({ session: (req, res, next) => next(), apiLimit: 2 })).listen(0, "127.0.0.1");
 
 const fixed = rateLimit({ limit: 2, windowMs: 50, key: () => "k", message: "slow down" });
 const failures = rateLimit({ limit: 2, windowMs: 60000, skipSuccessful: true, key: () => "k", message: "slow down" });
@@ -26,7 +28,7 @@ probe.get("/fixed", fixed, (req, res) => res.json({}));
 probe.get("/failures/:status", failures, (req, res) => res.status(Number(req.params.status)).json({}));
 probe.use(errorHandler);
 const probeServer = createServer(probe).listen(0, "127.0.0.1");
-await Promise.all([once(server, "listening"), once(probeServer, "listening")]);
+await Promise.all([server, probeServer, capped].map((s) => once(s, "listening")));
 
 // Production cookies are Secure, so these assert on status and message only.
 const post = (ip, path, body) => request.execute(server).keepOpen().post(path).set("X-Forwarded-For", ip).send(body);
@@ -45,7 +47,7 @@ const fail10 = async (ip, email = EMAIL) => {
 
 describe("auth rate limits", () => {
   before(async () => expect((await post("198.51.100.1", "/api/signup", { username: "rl_user", email: EMAIL, password: PASSWORD })).status).to.equal(201));
-  after(() => [server, probeServer].forEach((s) => s.close()));
+  after(() => [server, probeServer, capped].forEach((s) => s.close()));
 
   it("the 11th failed sign-in for one email from one address is a 429, and then the right password is refused too", async () => {
     await fail10("203.0.113.1");
@@ -85,6 +87,16 @@ describe("auth rate limits", () => {
   it("malformed and refused sign-ups count", async () => {
     for (let i = 0; i < 20; i++) expect((await post("203.0.113.8", "/api/signup", {})).status).to.equal(400);
     expect(await result(post("203.0.113.8", "/api/signup", { username: "rl_late", email: "rl_late@test.com", password: PASSWORD }))).to.deep.equal(SIGNUP);
+  });
+
+  it("the API cap answers the 3rd request with a JSON 429 and RateLimit headers, and never counts /api/health", async () => {
+    const get = (path) => request.execute(capped).keepOpen().get(path);
+    for (let i = 0; i < 3; i++) expect((await get("/api/health")).status).to.equal(200);
+    for (let i = 0; i < 2; i++) expect((await get("/api/nope")).status).to.equal(404);
+    const res = await get("/api/nope");
+    expect([res.status, res.body]).to.deep.equal([429, { message: "Too many requests, try again in a minute" }]);
+    expect(res.headers["ratelimit-policy"]).to.match(/q=2; w=60/);
+    expect(Number(res.headers["retry-after"])).to.be.above(0);
   });
 
   it("the helper: windows expire, skipSuccessful counts failures only, and reset clears every limiter", async () => {
