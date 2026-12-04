@@ -18,8 +18,8 @@ import { client } from "./setup.js";
 const saved = process.env.NODE_ENV;
 process.env.NODE_ENV = "production"; // trust proxy, so X-Forwarded-For becomes req.ip
 const server = createServer(createApp({ session: createSessionMiddleware(client) })).listen(0, "127.0.0.1");
-process.env.NODE_ENV = saved;
 const capped = createServer(createApp({ session: (req, res, next) => next(), apiLimit: 2 })).listen(0, "127.0.0.1");
+process.env.NODE_ENV = saved;
 
 const fixed = rateLimit({ limit: 2, windowMs: 50, key: () => "k", message: "slow down" });
 const failures = rateLimit({ limit: 2, windowMs: 60000, skipSuccessful: true, key: () => "k", message: "slow down" });
@@ -89,14 +89,16 @@ describe("auth rate limits", () => {
     expect(await result(post("203.0.113.8", "/api/signup", { username: "rl_late", email: "rl_late@test.com", password: PASSWORD }))).to.deep.equal(SIGNUP);
   });
 
-  it("the API cap answers the 3rd request with a JSON 429 and RateLimit headers, and never counts /api/health", async () => {
-    const get = (path) => request.execute(capped).keepOpen().get(path);
+  it("the API cap answers an address's 3rd request with a JSON 429 and RateLimit headers, and never counts /api/health", async () => {
+    const get = (path, ip = "192.0.2.1") => request.execute(capped).keepOpen().get(path).set("X-Forwarded-For", ip);
     for (let i = 0; i < 3; i++) expect((await get("/api/health")).status).to.equal(200);
     for (let i = 0; i < 2; i++) expect((await get("/api/nope")).status).to.equal(404);
-    const res = await get("/api/nope");
+    // The proxy appends the real address, so a forged entry before it changes nothing.
+    const res = await get("/api/nope", "198.51.100.9, 192.0.2.1");
     expect([res.status, res.body]).to.deep.equal([429, { message: "Too many requests, try again in a minute" }]);
     expect(res.headers["ratelimit-policy"]).to.match(/q=2; w=60/);
     expect(Number(res.headers["retry-after"])).to.be.above(0);
+    expect((await get("/api/nope", "192.0.2.2")).status).to.equal(404);
   });
 
   it("the helper: windows expire, skipSuccessful counts failures only, and reset clears every limiter", async () => {
