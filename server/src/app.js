@@ -20,6 +20,7 @@ import deadlineRouter from "./features/deadlines/deadlines.routes.js";
 
 // API requests per minute per client address: room for gradebook and dashboard bursts.
 export const API_LIMIT = 600;
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 // Builds the Express app. No listen, no DB connection, no side effects on import.
 export function createApp({ session, apiLimit = API_LIMIT }) {
@@ -51,6 +52,13 @@ export function createApp({ session, apiLimit = API_LIMIT }) {
   onResetRateLimits(() => store.resetAll());
   const message = { message: "Too many requests, try again in a minute" };
   app.use("/api", rateLimit({ windowMs: 60000, limit: apiLimit, store, standardHeaders: "draft-8", legacyHeaders: false, message }));
+  // CSRF: the SameSite=Lax cookie already stays off cross-site posts; as a second check, a browser
+  // request that changes state must come from the frontend (browsers always send Origin on those).
+  app.use("/api", (req, res, next) => {
+    const origin = req.get("Origin");
+    if (SAFE_METHODS.has(req.method) || !origin || origin === process.env.FRONTEND_URL) return next();
+    res.status(403).json({ message: "Cross-site request refused" });
+  });
   app.use(session);
   app.use(express.json());
 
