@@ -58,7 +58,7 @@
       "ws": "^8.23.1"
     },
     "monaco-editor": {
-      "dompurify": "~3.4.18"
+      "dompurify": "~3.5.0"
     }
   }
 }
